@@ -88,7 +88,9 @@ function haversineKm(a,b){const R=6371,dLat=(b.lat-a.lat)*Math.PI/180,dLng=(b.ln
 function levelOf(xp){let level=1,need=100,rest=xp||0;while(rest>=need){rest-=need;level++;need=Math.round(100*Math.pow(level,1.35));}return{level,xpInLevel:rest,xpForNext:need};}
 function isPremium(u){return u.moderator||(u.premiumUntil||0)>now();}
 function creditedActs(userId){return mem.activities.filter(a=>a.userId===userId&&!a.manual);}
-function statsFor(userId){const acts=creditedActs(userId);const km=acts.reduce((s,a)=>s+(a.creditedKm||0),0);const days=new Set(acts.map(a=>new Date(a.createdAt).toDateString()));let streak=0;const d=new Date();if(!days.has(d.toDateString()))d.setDate(d.getDate()-1);while(days.has(d.toDateString())){streak++;d.setDate(d.getDate()-1);}const u=mem.users.find(x=>x.id===userId);return{activities:acts.length,totalKm:+km.toFixed(2),streak,badges:badgesFor(acts,km,streak),premiumBadges:u?premiumBadgesFor(u,acts,km,streak):[]};}
+function statsFor(userId){const acts=creditedActs(userId);const km=acts.reduce((s,a)=>s+(a.creditedKm||0),0);const days=new Set(acts.map(a=>new Date(a.createdAt).toDateString()));let streak=0;const d=new Date();if(!days.has(d.toDateString()))d.setDate(d.getDate()-1);while(days.has(d.toDateString())){streak++;d.setDate(d.getDate()-1);}
+ const sorted=[...days].map(x=>new Date(x)).sort((a,b)=>a-b);let bestStreak=0,run=0,prev=null;for(const day of sorted){run=prev&&Math.round((day-prev)/864e5)===1?run+1:1;bestStreak=Math.max(bestStreak,run);prev=day;}
+ const u=mem.users.find(x=>x.id===userId);return{activities:acts.length,totalKm:+km.toFixed(2),streak,bestStreak:Math.max(bestStreak,streak),badges:badgesFor(acts,km,bestStreak),premiumBadges:u?premiumBadgesFor(u,acts,km,bestStreak):[]};}
 function badgesFor(acts,km,streak){const b=[];if(acts.length)b.push('Pierwszy trening');if(km>=10)b.push('10 km');if(km>=50)b.push('50 km');if(km>=100)b.push('100 km');if(streak>=3)b.push('Seria 3 dni');if(streak>=7)b.push('Seria 7 dni');if(acts.some(a=>a.tookOver))b.push('Zdobywca strefy');return b;}
 const PREMIUM_BADGES=[
  {id:'p-100km',name:'Premium: 100 km',test:(acts,km)=>km>=100},
