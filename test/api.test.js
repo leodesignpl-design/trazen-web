@@ -303,6 +303,9 @@ function check(name, cond) {
   const fakeElements = [];
   for (let i = 1; i <= 18; i++) fakeElements.push({ id: 1000 + i, tags: { name: `Dzielnica ${i} Kraków`, admin_level: '9' }, members: [{ type: 'way', role: 'outer', geometry: square(50.0 + i * 0.02, 19.9) }] });
   for (let i = 1; i <= 220; i++) fakeElements.push({ id: 2000 + i, tags: { name: `Osiedle ${i}`, admin_level: '10' }, members: [{ type: 'way', role: 'outer', geometry: square(50.0 + i * 0.001, 20.1) }] });
+  fakeElements.push({ id: 3001, tags: { name: 'Dzielnica 1 Kraków', admin_level: '8' }, members: [{ type: 'way', role: 'outer', geometry: square(50.5, 19.9) }] });
+  fakeElements.push({ id: 3002, tags: { name: 'Złotniki', admin_level: '8' }, members: [{ type: 'way', role: 'outer', geometry: square(50.6, 19.9) }] });
+  fakeElements.push({ id: 3003, tags: { name: 'Złotniki', admin_level: '10' }, members: [{ type: 'way', role: 'outer', geometry: square(50.7, 19.9) }] });
   let overpassCalls = 0;
   global.fetch = async (url, opts) => {
     const u = String(url);
@@ -314,6 +317,7 @@ function check(name, cond) {
   r = await a('/api/zone-boundaries?lat=50.0647&lng=19.945');
   check('granice Krakowa: 18 dzielnic na początku mimo 220 osiedli', r.status === 200 && r.data.countsByAdminLevel['9'] === 18 && r.data.features.slice(0, 18).every(f => f.properties.adminLevel === '9') && r.data.center.lat === 50.0647);
   check('granice Krakowa: brak Warszawy w podglądzie', !r.data.features.some(f => /warszaw/i.test(f.properties.name)));
+  check('granice: ta sama nazwa na kilku poziomach tylko raz', r.data.features.filter(f => f.properties.name === 'Dzielnica 1 Kraków').length === 1 && r.data.features.filter(f => f.properties.name === 'Złotniki').length === 1);
   const callsAfterFirst = overpassCalls;
   r = await a('/api/zone-boundaries?lat=50.0647&lng=19.945');
   check('granice: cache działa (bez drugiego Overpass)', r.data.cached === true && overpassCalls === callsAfterFirst);
