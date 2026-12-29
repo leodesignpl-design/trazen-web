@@ -118,20 +118,29 @@ function needUser(req,res){const u=sessionUser(req);if(!u)send(res,401,{error:'Z
 function isTestAccount(x){return !!x&&(/^(test[_-]|audit)/i.test(x.username||'')||/@example\.com$/i.test(x.email||''));}
 function activityView(a,me){const owner=mem.users.find(u=>u.id===a.userId);const {points,...rest}=a;return{...rest,avatar:owner?owner.avatar:'',skin:owner?owner.skin:'podstawowy',character:owner?owner.character:'chlopak',kudosCount:mem.kudos.filter(k=>k.activityId===a.id).length,kudoed:mem.kudos.some(k=>k.activityId===a.id&&k.userId===me.id),comments:mem.comments.filter(c=>c.activityId===a.id).slice(-20)};}
 function periodStart(period){const d=new Date();if(period==='week'){d.setDate(d.getDate()-((d.getDay()+6)%7));d.setHours(0,0,0,0);return d.getTime();}if(period==='month')return new Date(d.getFullYear(),d.getMonth(),1).getTime();return 0;}
-function challengesFor(u){const startW=periodStart('week'),startM=periodStart('month');const sum=(from,disc)=>creditedActs(u.id).filter(a=>a.createdAt>=from&&(!disc||a.discipline===disc)).reduce((s,a)=>s+(a.creditedKm||0),0);const count=from=>creditedActs(u.id).filter(a=>a.createdAt>=from).length;const defs=[
- {id:'w-km5',period:'week',name:'Zrób 5 km w tym tygodniu',target:5,value:sum(startW),reward:5,xp:30},
- {id:'w-3',period:'week',name:'3 treningi w tym tygodniu',target:3,value:count(startW),reward:5,xp:30},
- {id:'w-bieg3',period:'week',name:'3 km biegu w tym tygodniu',target:3,value:sum(startW,'bieg'),reward:5,xp:30},
- {id:'m-km25',period:'month',name:'Zrób 25 km w tym miesiącu',target:25,value:sum(startM),reward:15,xp:100},
- {id:'m-10',period:'month',name:'10 treningów w tym miesiącu',target:10,value:count(startM),reward:15,xp:100},
- {id:'m-km50',period:'month',name:'Zrób 50 km w tym miesiącu',target:50,value:sum(startM),reward:25,xp:180},
- {id:'p-w-km15',period:'week',premium:true,name:'Premium: 15 km w tym tygodniu',target:15,value:sum(startW),reward:10,xp:60},
- {id:'p-w-5',period:'week',premium:true,name:'Premium: 5 treningów w tym tygodniu',target:5,value:count(startW),reward:10,xp:60},
- {id:'p-w-rower30',period:'week',premium:true,name:'Premium: 30 km roweru w tym tygodniu',target:30,value:sum(startW,'rower'),reward:10,xp:60},
- {id:'p-m-km100',period:'month',premium:true,name:'Premium: 100 km w tym miesiącu',target:100,value:sum(startM),reward:30,xp:220}];
+function challengesFor(u){const startW=periodStart('week'),startM=periodStart('month');
+ const acts=creditedActs(u.id);
+ const runKm=from=>acts.filter(a=>a.createdAt>=from&&a.discipline==='bieg').reduce((s,a)=>s+(a.creditedKm||0),0);
+ const totalKm=from=>acts.filter(a=>a.createdAt>=from).reduce((s,a)=>s+(a.creditedKm||0),0);
+ const count1km=from=>acts.filter(a=>a.createdAt>=from&&(a.creditedKm||0)>=1).length;
+ const activeDays=from=>{const byDay={};acts.filter(a=>a.createdAt>=from).forEach(a=>{const k=new Date(a.createdAt).toDateString();byDay[k]=(byDay[k]||0)+(a.creditedKm||0);});
+  return Object.values(byDay).filter(km=>km>=1).length;};
+ const runDesc='Sam bieg',actDesc='Bieg, marsz albo rower, każda min. 1 km',totDesc='Bieg, marsz i rower razem',dayDesc='Dzień liczy się od 1 km aktywności';
+ const defs=[
+ {id:'w-bieg5',period:'week',name:'Przebiegnij 5 km',description:runDesc+', w tym tygodniu',target:5,value:runKm(startW),reward:15,xp:30},
+ {id:'w-akt3',period:'week',name:'3 aktywności',description:actDesc,target:3,value:count1km(startW),reward:15,xp:30},
+ {id:'w-km20',period:'week',name:'20 km łącznie',description:totDesc,target:20,value:totalKm(startW),reward:20,xp:40},
+ {id:'m-bieg40',period:'month',name:'Przebiegnij 40 km',description:runDesc+', w tym miesiącu',target:40,value:runKm(startM),reward:60,xp:120},
+ {id:'m-dni12',period:'month',name:'12 aktywnych dni',description:dayDesc,target:12,value:activeDays(startM),reward:50,xp:100},
+ {id:'m-km100',period:'month',name:'100 km łącznie',description:totDesc,target:100,value:totalKm(startM),reward:70,xp:150},
+ {id:'p-w-bieg15',period:'week',premium:true,name:'Przebiegnij 15 km',description:runDesc+', w tym tygodniu',target:15,value:runKm(startW),reward:40,xp:80},
+ {id:'p-w-akt5',period:'week',premium:true,name:'5 aktywności',description:actDesc,target:5,value:count1km(startW),reward:35,xp:70},
+ {id:'p-w-km40',period:'week',premium:true,name:'40 km łącznie',description:totDesc,target:40,value:totalKm(startW),reward:45,xp:90},
+ {id:'p-m-bieg80',period:'month',premium:true,name:'Przebiegnij 80 km',description:runDesc+', w tym miesiącu',target:80,value:runKm(startM),reward:130,xp:260},
+ {id:'p-m-dni20',period:'month',premium:true,name:'20 aktywnych dni',description:dayDesc,target:20,value:activeDays(startM),reward:120,xp:240},
+ {id:'p-m-km200',period:'month',premium:true,name:'200 km łącznie',description:totDesc,target:200,value:totalKm(startM),reward:150,xp:300}];
  const keyBase=new Date().toISOString().slice(0,7)+'-W'+Math.ceil(new Date().getDate()/7);
  return defs.map(c=>({...c,premium:!!c.premium,locked:!!c.premium&&!isPremium(u),value:+c.value.toFixed(2),done:c.value>=c.target,claimed:u.challengeClaims.includes(c.id+'|'+(c.period==='week'?keyBase:keyBase.slice(0,7))),claimKey:c.id+'|'+(c.period==='week'?keyBase:keyBase.slice(0,7))}));}
-
 // ---------- pomocnicze: statystyki, rekordy, Premium, anti-cheat ----------
 function dayStart(ts=now()){const d=new Date(ts);d.setHours(0,0,0,0);return d.getTime();}
 function summarizeActs(acts){const byDiscipline={};for(const d of DISCIPLINES){const x=acts.filter(a=>a.discipline===d);byDiscipline[d]={activities:x.length,km:+x.reduce((s,a)=>s+(a.creditedKm||0),0).toFixed(2),durationSec:x.reduce((s,a)=>s+(a.durationSec||0),0)};}
@@ -516,6 +525,7 @@ const routes={
   let list=mem.activities.filter(a=>scope==='friends'?(friendIds.has(a.userId)&&a.published!==false):scope==='all'?((a.userId===u.id)||(friendIds.has(a.userId)&&a.published!==false)):a.userId===u.id);
   list=list.filter(a=>(!disc||a.discipline===disc)&&(!source||a.source===source)&&(!zone||(a.zoneName||'').toLowerCase().includes(zone))&&(!from||a.createdAt>=from)&&(!to||a.createdAt<=to)&&(!q||(a.title||'').toLowerCase().includes(q)||(a.zoneName||'').toLowerCase().includes(q)||(a.city||'').toLowerCase().includes(q)||a.username.toLowerCase().includes(q)||a.discipline.includes(q)));
   send(res,200,{activities:list.slice(0,200).map(a=>activityView(a,u)),total:list.length});},
+ 'POST /api/activities/title':async(req,res,body)=>{const u=needUser(req,res);if(!u)return;const a=mem.activities.find(x=>x.id===body.activityId&&x.userId===u.id);if(!a)return send(res,404,{error:'Nie ma takiej aktywności.'});const title=String(body.title||'').trim().slice(0,80);if(!title)return send(res,400,{error:'Podaj tytuł aktywności.'});a.title=title;saveSoon();send(res,200,{ok:true,activity:activityView(a,u)});},
  'POST /api/activities/delete':async(req,res,body)=>{const u=needUser(req,res);if(!u)return;const r=deleteActivity(u,body.activityId);if(!r.ok)return send(res,r.status,{error:r.error});send(res,200,{ok:true,user:publicUser(u,u)});},
  'GET /api/feed':async(req,res)=>{const u=needUser(req,res);if(!u)return;const ids=new Set([...mem.friendships.flatMap(f=>f.a===u.id?[f.b]:f.b===u.id?[f.a]:[]),...mem.follows.filter(f=>f.followerId===u.id).map(f=>f.followingId)]);send(res,200,{feed:mem.activities.filter(a=>ids.has(a.userId)&&a.published!==false).slice(0,50).map(a=>activityView(a,u)),mine:mem.activities.filter(a=>a.userId===u.id).slice(0,30).map(a=>activityView(a,u))});},
  'POST /api/activities/kudos':async(req,res,body)=>{const u=needUser(req,res);if(!u)return;const a=mem.activities.find(x=>x.id===body.activityId);if(!a||(a.userId!==u.id&&!areFriends(u.id,a.userId)))return send(res,404,{error:'Nie ma takiej aktywności.'});const i=mem.kudos.findIndex(k=>k.activityId===a.id&&k.userId===u.id);if(i>=0)mem.kudos.splice(i,1);else{mem.kudos.push({activityId:a.id,userId:u.id,createdAt:now()});if(a.userId!==u.id)notify(a.userId,`${u.username} dał Ci kudos.`);}saveSoon();send(res,200,{activity:activityView(a,u)});},
