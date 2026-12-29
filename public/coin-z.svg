@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 96 96" role="img" aria-label="Moneta TRAZKÓW">
+  <defs>
+    <radialGradient id="gold" cx="35%" cy="27%" r="80%">
+      <stop offset="0%" stop-color="#efdb9a"/>
+      <stop offset="36%" stop-color="#d3af55"/>
+      <stop offset="70%" stop-color="#ab8430"/>
+      <stop offset="100%" stop-color="#7a5714"/>
+    </radialGradient>
+    <linearGradient id="zgreen" x1="0" y1="0" x2="0.25" y2="1">
+      <stop offset="0%" stop-color="#bfff4d"/>
+      <stop offset="52%" stop-color="#76e31a"/>
+      <stop offset="100%" stop-color="#3f9d07"/>
+    </linearGradient>
+  </defs>
+  <circle cx="48" cy="48" r="45" fill="url(#gold)" stroke="#5b410c" stroke-width="2.5"/>
+  <circle cx="48" cy="48" r="39.5" fill="none" stroke="#86631a" stroke-width="2.2"/>
+  <circle cx="48" cy="48" r="36.8" fill="none" stroke="#f7dd8d" stroke-opacity=".5" stroke-width="1.5"/>
+  <ellipse cx="34" cy="25" rx="22" ry="8.5" fill="#fff" opacity=".13" transform="rotate(-24 34 25)"/>
+  <!-- Zielone Z z logo TRAZEN: pochylone, z cienką błyskawicą tnącą przekątną. -->
+  <path d="M33 30h34l-6 12H48l-11 21h29l-3.5 12H28l6-12h13l11-21H30z" fill="url(#zgreen)" stroke="#1e4d05" stroke-width="2.3" stroke-linejoin="round"/>
+  <path d="M61 21 40.5 80l3.8 1L65 24.5z" fill="#fff" opacity=".9"/>
+</svg>
