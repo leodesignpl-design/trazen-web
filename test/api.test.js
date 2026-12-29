@@ -42,6 +42,11 @@ function check(name, cond) {
   r = await c('/api/login', post({ email: 'dawid@test.pl', password: 'zlehaslo' }));
   check('złe hasło odrzucone', r.status === 401);
 
+  // presence: bez osobnej zgody na zywo pozycja sie nie publikuje
+  r = await a('/api/presence', post({ share: true, lat: 50.287, lng: 21.424, city: 'Mielec', training: true, discipline: 'bieg' }));
+  check('lokalizacja na żywo tylko za osobną zgodą', r.data.sharing === false);
+  await a('/api/profile', post({ settings: { location: true } }));
+  await b('/api/profile', post({ settings: { location: true } }));
   // presence: Dawid Mielec, kolega Kraków
   await a('/api/presence', post({ share: true, lat: 50.287, lng: 21.424, city: 'Mielec', training: true, discipline: 'bieg' }));
   await b('/api/presence', post({ share: true, lat: 50.0647, lng: 19.945, city: 'Kraków', training: true, discipline: 'bieg' }));
@@ -228,6 +233,20 @@ function check(name, cond) {
   check('moje strefy z moimi km', r.data.zones.some(z => z.zoneKey === 'krakow|nowa huta' && z.myKm > 0.3));
   r = await e('/api/teams/podium?discipline=bieg');
   check('podium drużyn per dyscyplina', r.data.podium.length === 3 && r.data.perDiscipline.marsz.length === 3 && r.data.perDiscipline.rower.length === 3);
+  // podium i ranking Stref ida za ogladanym regionem, nie miastem konta
+  r = await a('/api/teams/podium?discipline=bieg&city=' + encodeURIComponent('Kraków') + '&country=Polska&lat=50.0647&lng=19.945');
+  check('podium podglądu Krakowa tylko z Krakowa', r.data.city === 'Kraków'
+    && r.data.teams.find(x => x.team === 'plomien').km > 0.5
+    && r.data.teams.find(x => x.team === 'fala').km === 0);
+  r = await a('/api/teams/podium?discipline=bieg&city=Mielec&country=Polska&lat=50.287&lng=21.424');
+  check('podium Mielca bez kilometrów z Krakowa', r.data.teams.find(x => x.team === 'fala').km > 0.3
+    && r.data.teams.find(x => x.team === 'blysk').km === 0);
+  r = await a('/api/rankings?scope=city&period=all&discipline=bieg&city=' + encodeURIComponent('Kraków') + '&country=Polska&lat=50.0647&lng=19.945');
+  check('ranking Stref podglądu Krakowa z graczami Krakowa', r.data.rankings.some(x => x.username === 'NormalnyKRK' && x.km > 0.3)
+    && !r.data.rankings.some(x => x.username === 'Sztunia13'));
+  r = await a('/api/zones?city=' + encodeURIComponent('Kraków') + '&country=Polska&lat=50.0647&lng=19.945&discipline=bieg');
+  check('historia przejęć tylko oglądanego regionu', r.data.history.every(h => h.city === 'Kraków')
+    && r.data.zones.every(z => z.city === 'Kraków'));
   r = await e('/api/rankings/countries?period=month');
   check('ranking krajów', r.data.countries.some(c => c.country === 'Polska' && c.km > 0));
 
@@ -267,7 +286,7 @@ function check(name, cond) {
   r = await b('/api/followers');
   check('lista obserwujących', r.data.followers.some(x => x.username === 'NormalnyKRK'));
   r = await e('/api/feed');
-  check('feed zawiera aktywności obserwowanych', r.data.feed.some(x => x.username === 'KolegaKRK'));
+  check('feed tylko zaakceptowanych znajomych, bez obserwowanych', !r.data.feed.some(x => x.username === 'KolegaKRK'));
 
   // szczegóły / GPX / szukaj / filtry / usuwanie aktywności
   r = await e('/api/activities?scope=mine&q=Nowa&discipline=bieg');
@@ -397,6 +416,19 @@ function check(name, cond) {
     check(`przyciski map w ekranie ${viewport} px`, trainLeft >= 0 && buttonRight <= viewport - 12);
   }
   check('podgląd całego świata odsłania mapę', appJs.includes("explicitPreview=true;desiredViews.zones={lat:52.1,lng:19.4,zoom:6}"));
+  check('podium i ranking Stref za oglądanym regionem', appJs.includes('function viewedRegion()')
+    && appJs.includes('/api/teams/podium?discipline=${discipline}&${regionQuery(r)}')
+    && appJs.includes("const scope=region.city?'city':region.country?'country':'global'")
+    && html.includes('id="mapRankRegion"'));
+  check('wsie admin_level=10 klikalne na mapie', appJs.includes('function onMapZoneClick(latlng)')
+    && appJs.includes("const prio={'9':0,'10':1,'8':2}")
+    && appJs.includes("map.on('click',e=>onMapZoneClick(e.latlng))"));
+  check('prywatność: feed i szczegóły tylko dla zaakceptowanych znajomych', !appJs.includes('canViewActivity')
+    && fs.readFileSync(require('path').join(__dirname, '..', 'server.js'), 'utf8').includes('a.published!==false&&areFriends(u.id,a.userId)'));
+  check('wybrana strefa z podglądu nie używana przy finiszu', appJs.includes('trainingZone=zone?{...zone}:null')
+    && appJs.includes('zone:trainingZone?{...trainingZone}:null')
+    && !appJs.includes('zone={zoneKey:`${co}|${c}|')
+    && !appJs.includes('zone={zoneKey:`${viewCountry||country}|'));
   const buttonIds = [...html.matchAll(/<button[^>]*id="([^"]+)"/g)].map(m => m[1]);
   check('każdy przycisk z id ma obsługę w JS', buttonIds.length >= 80 && buttonIds.every(id => appJs.includes(id)));
   const allIds = [...html.matchAll(/ id="([^"]+)"/g)].map(m => m[1]);
