@@ -81,7 +81,7 @@ $('modalClose').onclick=hideModal;
 $('modal').addEventListener('click',e=>{if(e.target===$('modal')&&!$('modal').classList.contains('full'))hideModal();});
 const TERMS=`<h2>Regulamin TRAZEN</h2><p>TRAZEN służy do treningu marszu, biegu i roweru oraz przejmowania stref przez drużyny. Nie oszukuj GPS, nie podszywaj się pod innych i nie używaj wulgarnych nicków. Kilometry ponad limit prędkości dyscypliny nie liczą się do stref. Płatności w wersji webowej nie są podłączone, przyciski płatne niczego nie pobierają.</p><h2>Polityka prywatności</h2><p>E-mail, ID gracza, data urodzenia, wiek, wzrost i waga nie są publiczne. Lokalizacja na żywo działa tylko po Twoim włączeniu i jest widoczna dla graczy z miasta i 25 km dookoła albo miasta otwartego w Strefach. Zgody na lokalizację, powiadomienia i marketing są dobrowolne i możesz je wycofać w ustawieniach. Wyłączenie lokalizacji usuwa pozycję. Możesz usunąć konto w Profilu.</p>`;
 $('termsLink').onclick=e=>{e.preventDefault();showModal(TERMS);};
-$('termsBtn').onclick=()=>showModal(TERMS);$('privacyBtn').onclick=()=>showModal(TERMS);
+$('termsBtn').onclick=()=>showModal(TERMS.split('<h2>Polityka')[0]);$('privacyBtn').onclick=()=>showModal('<h2>Polityka'+TERMS.split('<h2>Polityka')[1]);
 function hideSplash(){const sp=$('splash');if(sp){sp.classList.add('gone');sp.style.display='none';sp.remove();}}
 function goTab(tab){document.querySelector(`#nav button[data-tab="${tab}"]`)?.click();window.scrollTo({top:0});}
 
@@ -256,7 +256,7 @@ document.querySelectorAll('#nav button').forEach(b=>b.onclick=()=>{
  if(b.dataset.tab==='home'){renderHome();refreshRanking();}
  if(b.dataset.tab==='challenges'){refreshChallenges();refreshCountryRanking();}
  if(b.dataset.tab==='profile'){renderProfile();refreshShop();}
- $('topbar').classList.toggle('hidden',b.dataset.tab!=='home');
+ $('topbar').classList.toggle('hidden',b.dataset.tab!=='home');document.body.className='tab-'+b.dataset.tab;
  window.scrollTo({top:0});});
 function mountMap(tab){const wrap=$('mapWrap');mapMode=tab;ensureMap();
  $(tab==='train'?'trainMapSlot':'zonesMapSlot').appendChild(wrap);
@@ -333,24 +333,24 @@ function renderHome(){if(!me)return;const now=new Date(),h=now.getHours();
  const calHtml=perDay.map((x,i)=>`<div class="${x.d.toDateString()===now.toDateString()?'today':''} ${x.count?'done':''}"><span class="cal-lab">${labels[i]}</span><b>${x.d.getDate()}</b><span class="cal-dots">${'<i></i>'.repeat(Math.min(3,x.count))}</span></div>`).join('');
  $('weekCal').innerHTML=calHtml;
  $('streakCal').className='streak-mini';
- $('streakCal').innerHTML=perDay.map((x,i)=>`<div class="${x.count?'done':x.d.toDateString()===now.toDateString()?'today':''}"><span class="cal-lab">${labels[i]}</span><i>${x.count?FLAME:''}</i></div>`).join('');
+ $('streakCal').innerHTML=perDay.map((x,i)=>`<div class="${x.count?'done':x.d.toDateString()===now.toDateString()?'today':''}"><span class="cal-lab">${['PN','WT','ŚR','CZ','PT','SO','ND'][i]}</span><i>${x.count?FLAME:''}</i></div>`).join('');
  $('streakCardTitle').innerHTML=`<b class="streak-num">${me.streak||0}</b> <span class="muted">${me.streak===1?'dzień':'dni'} serii</span>`;
  const todayDone=perDay.some(x=>x.d.toDateString()===now.toDateString()&&x.count>0);$('streakCardText').textContent=todayDone?'Seria na dziś zabezpieczona. Dobra robota!':(me.streak||0)>0?`Zrób dziś aktywność, żeby utrzymać serię ${me.streak} ${me.streak===1?'dzień':'dni'}.`:'Zrób dziś pierwszą aktywność i zacznij serię.';
  $('streakRecord').textContent=me.bestStreak??me.streak??0;
  weekKm=perDay.reduce((s,x)=>s+x.km,0);$('weekSummary').textContent=`${fmtKm(weekKm)} km · ${perDay.reduce((s,x)=>s+x.count,0)} aktywności`;
  $('weekDays').innerHTML=perDay.map((x,i)=>{const acts=myActivities.filter(a=>!a.manual&&new Date(a.createdAt).toDateString()===x.d.toDateString());
   const disc=acts[0];
-  return `<div class="day-row week-day ${x.d.toDateString()===now.toDateString()?'today-row':''}"><span class="week-dot ${x.count?'on':''}"></span><span class="week-day-name"><b>${dayNames[i]}</b><br><span class="muted">${x.d.getDate()}.</span></span><span class="muted grow">${x.count?`${DISC_LABEL[disc?.discipline]||''} (${x.count}) · ${esc(activityTitle(disc))}`:x.d.toDateString()===now.toDateString()?'Dziś jeszcze nic':x.d>now?'Przed Tobą':'Brak aktywności'}</span><b class="week-day-km">${x.count?fmtKm(x.km)+' km':'–'}</b></div>`;}).join('');
+  return `<div class="day-row week-day ${x.d.toDateString()===now.toDateString()?'today-row':''}"><span class="week-dot ${x.count?'on':''}"></span><span class="week-day-name"><b>${dayNames[i]}</b><br><span class="muted">${x.d.getDate()}.${x.d.toDateString()===now.toDateString()?' · dziś':''}</span></span><span class="muted grow">${x.count?`${DISC_LABEL[disc?.discipline]||''} (${x.count}) · ${esc(activityTitle(disc))}`:x.d.toDateString()===now.toDateString()?'Dziś jeszcze nic':x.d>now?'Przed Tobą':'Brak aktywności'}</span><b class="week-day-km">${x.count?fmtKm(x.km)+' km':'–'}</b></div>`;}).join('');
  const weeks4=[3,2,1,0].map(back=>{const st=new Date(ws);st.setDate(st.getDate()-back*7);const en=new Date(st);en.setDate(en.getDate()+7);
   return{back,km:myActivities.filter(a=>{const d=new Date(a.createdAt);return !a.manual&&d>=st&&d<en;}).reduce((sum,a)=>sum+(+a.creditedKm||0),0)};});
  const maxKm=Math.max(0.1,...weeks4.map(x=>x.km));
- $('weekBars').innerHTML=weeks4.map(x=>`<div><b class="${x.back===0?'cur':''}">${fmtShort(x.km)}</b><div class="bar ${x.back===0?'cur':''}" style="height:${Math.max(6,Math.round(52*x.km/maxKm))}px"></div><span>${x.back===0?'Ten tydz.':x.back+' tyg. temu'}</span></div>`).join('');
+ $('weekBars').innerHTML=weeks4.map(x=>`<div><b class="${x.back===0?'cur':''}">${x.km.toFixed(1).replace('.',',')}</b><div class="bar ${x.back===0?'cur':''}" style="height:${Math.max(6,Math.round(34*x.km/maxKm))}px"></div><span>${x.back===0?'Ten tydz.':x.back+' tyg. temu'}</span></div>`).join('');
  $('homeTeamEmblems').innerHTML=['plomien','fala','blysk'].map(tm=>emblemHtml(tm,true)).join('');
  renderGoal();renderTeamPodium($('homeTeamPodium'));renderProgress();}
 function renderGoal(){const pct=goalKm?Math.min(100,Math.round(weekKm/goalKm*100)):0;
  $('goalBar').style.width=pct+'%';
  $('goalText').textContent=goalKm?`Cel tygodniowy: ${goalKm} km · zrobione ${fmtKm(weekKm)} km (${pct}%)`:`W tym tygodniu masz ${fmtKm(weekKm)} km. Ustal cel poniżej.`;
- $('planSummary').innerHTML=goalKm?`Cel tygodniowy: <b style="color:#fff">${goalKm} km</b> · zrobione ${fmtKm(weekKm)} km (${pct}%)`:'Nie masz jeszcze celu tygodniowego. Zmień cel, żeby ustalić plan.';
+ $('planSummary').innerHTML=goalKm?`Cel tygodniowy: <b style="color:#fff">${goalKm} km</b> · zrobione <b style="color:#fff">${fmtKm(weekKm)} km</b> (${pct}%)`:'Nie masz jeszcze celu tygodniowego. Zmień cel, żeby ustalić plan.';
  if(goalKm&&document.activeElement!==$('goalInput'))$('goalInput').value=goalKm;}
 async function loadGoal(){if(!me)return;
  const localGoal=+localStorage.getItem('trazen_goal_'+me.id)||null;
@@ -430,7 +430,6 @@ function renderUserProfileModal(u,acts,note){const isFriend=friendCache.some(f=>
    ${avatarHtml(u,'avatar profile-avatar')}
    <div class="grow"><h2 style="font-size:28px;margin:0">${esc(u.username)}</h2>
    <p class="muted" style="margin:4px 0">${u.rankPos?`<span class="pos-pill">★ Poz. ${u.rankPos}</span> `:''}${emblemHtml(u.team,true)} Drużyna ${esc(u.teamLabel||TEAM_LABEL[u.team]||'')}${u.country?' · '+esc(u.country):''}</p>
-   ${isFriend||u.relation==='friends'?'<span class="pill">✓ Znajomy</span>':''}
    ${u.moderator?'<span class="pill" style="background:var(--yellow);color:#000">MODERATOR</span>':''}
    ${u.premium?'<span class="pill" style="background:var(--gold);color:#000">PREMIUM</span>':''}</div>
    <div class="profile-trazek">${trazekHtml(u.character,u.skin,{small:true,live:true})}</div></div>
@@ -440,7 +439,7 @@ function renderUserProfileModal(u,acts,note){const isFriend=friendCache.some(f=>
    <div><b>${fmtTime(u.totalSec||0)}</b><span>CZAS</span></div>
    <div><b>${u.zonesHeld??u.zones??0}</b><span>STREF</span></div></div>
   ${me?.moderator&&u.playerId?`<p class="id-full">ID: ${esc(u.playerId)} (tylko admin) ⧉</p>`:''}
-  ${isFriend||u.relation==='friends'?'<span class="pill">✓ Znajomy</span>':u.relation==='sent'?'<span class="pill">Zaproszenie wysłane</span>':u.relation==='received'?'<span class="pill">Czeka na Twoją decyzję w Znajomych</span>':`<button class="btn" id="modalAddFriend">Dodaj do znajomych</button>`}
+  <div style="text-align:center;margin:12px 0">${isFriend||u.relation==='friends'?'<span class="friend-state">✓ Znajomy</span>':u.relation==='sent'?'<span class="friend-state">Zaproszenie wysłane</span>':u.relation==='received'?'<span class="friend-state">Czeka na Twoją decyzję w Znajomych</span>':`<button class="btn" id="modalAddFriend">Dodaj do znajomych</button>`}</div>
   <button class="btn2" id="modalFollow" style="width:100%;margin-top:8px">${u.isFollowing?'Przestań obserwować':'Obserwuj'}</button>
   ${note?`<p class="muted">${esc(note)}</p>`:''}
   <h4>Ostatnie aktywności</h4>${acts&&acts.length?acts.slice(0,10).map(a=>activityCard(a,false)).join(''):'<p class="muted">Brak aktywności z GPS.</p>'}`, 'profile');
@@ -536,7 +535,7 @@ async function previewCity(qCity,qCountry,opts={}){
   viewCenter={lat:g.lat,lng:g.lng};viewCity=newCity;viewCountry=g.country||qCountry||'';
   explicitPreview=!opts.silent&&(sharing||normName(newCity)!==normName(me?.city||'')||normName(viewCountry||g.country||qCountry||'')!==normName(me?.country||'Polska'));desiredViews.zones={lat:g.lat,lng:g.lng,zoom:qCity?11:6};desiredViews.train={lat:g.lat,lng:g.lng,zoom:qCity?15:6};desiredView=desiredViews[mapMode]||desiredViews.zones;
   $('citySearch').value=viewCity;$('countrySearch').value=viewCountry;
-  $('zoneCitySearch').value=viewCity;const zc=$('zoneCountrySearch');zc.value=[...zc.options].some(o=>o.value===viewCountry)?viewCountry:'';
+  $('zoneCitySearch').value=viewCity;const zc=$('zoneCountrySearch');zc.value=viewCountry||'';
   ensureMap();
   /* Najpierw odslon mape, potem ustaw widok. SetView na ukrytej mapie
      zostawial pusty podglad bez kafli, granic i etykiet. */
@@ -613,7 +612,7 @@ async function publishPresence(){if(!sharing||!pos||me?.settings?.location!==tru
 function stopGps(msg){sharing=false;if(!training)pos=null;if(watchId!==null)navigator.geolocation.clearWatch(watchId);watchId=null;
  api('/api/presence',{method:'POST',body:JSON.stringify({share:false})}).catch(()=>{});
  $('gpsState').textContent=msg||'Lokalizacja wyłączona. Nikt Cię nie widzi na żywo.';
- $('gpsBtn').textContent=t('enableLocation');$('gpsAccuracy').textContent='GPS: brak sygnału';
+ $('gpsBtn').textContent=t('enableLocation');$('gpsAccuracy').textContent='GPS: brak sygnału';$('gpsAccuracy').classList.remove('gps-ok');
  updateMapVisibility();regionLabel();refreshLive();}
 $('gpsBtn').onclick=()=>{
  if(sharing){stopGps();return;}
@@ -623,15 +622,15 @@ $('gpsBtn').onclick=()=>{
   sharing=true;pos={lat:p.coords.latitude,lng:p.coords.longitude,accuracy:p.coords.accuracy,heading:p.coords.heading,ts:p.timestamp||Date.now()};
   $('gpsState').textContent=me?.settings?.location?'Lokalizacja włączona. Gracze z Twojego miasta i 25 km widzą Cię na żywo.':'Lokalizacja włączona do treningu. Gracze na żywo: wyłączone, włączysz w Ustawieniach.';
   $('gpsBtn').textContent='Wyłącz lokalizację';
-  $('gpsAccuracy').textContent=p.coords.accuracy?`${p.coords.accuracy<=25?'GPS precyzyjny':p.coords.accuracy<=60?'GPS dobry':'GPS słaby'} · ±${Math.round(p.coords.accuracy)} m`:'GPS aktywny';
+  $('gpsAccuracy').classList.add('gps-ok');$('gpsAccuracy').textContent=p.coords.accuracy?`${p.coords.accuracy<=25?'GPS precyzyjny':p.coords.accuracy<=60?'GPS dobry':'GPS słaby'} · ±${Math.round(p.coords.accuracy)} m`:'GPS aktywny';
   if(explicitPreview)clearStaleBoundaries(me?.city||'');viewCenter=null;viewCity='';viewCountry='';explicitPreview=false;followMap=true;desiredViews.train={lat:pos.lat,lng:pos.lng,zoom:16};desiredViews.zones={lat:pos.lat,lng:pos.lng,zoom:11};desiredView=desiredViews[mapMode];
   updateMapVisibility();if(map){map.invalidateSize();map.setView([pos.lat,pos.lng],mapMode==='train'?16:11);}
   await reverseGeocode(pos.lat,pos.lng);await publishPresence();fetchWeather();refreshLive();refreshZones();refreshMapRanking();refreshTeamPodium();
-  if(watchId===null)watchId=navigator.geolocation.watchPosition(onPosition,err=>{const m=err.code===1?'Telefon odmówił lokalizacji. Mapa zostaje ukryta, możesz podejrzeć inne miasto.':'GPS zgubił sygnał. Wyjdź na zewnątrz, trening nie dolicza metrów bez pozycji.';$('gpsState').textContent=m;$('trainMsg').textContent=m;showMapToast(m);$('gpsAccuracy').textContent='GPS: brak sygnału';},{enableHighAccuracy:true,maximumAge:2000});
+  if(watchId===null)watchId=navigator.geolocation.watchPosition(onPosition,err=>{const m=err.code===1?'Telefon odmówił lokalizacji. Mapa zostaje ukryta, możesz podejrzeć inne miasto.':'GPS zgubił sygnał. Wyjdź na zewnątrz, trening nie dolicza metrów bez pozycji.';$('gpsState').textContent=m;$('trainMsg').textContent=m;showMapToast(m);$('gpsAccuracy').textContent='GPS: brak sygnału';$('gpsAccuracy').classList.remove('gps-ok');},{enableHighAccuracy:true,maximumAge:2000});
  },err=>{$('gpsState').textContent=err.code===1?'Telefon odmówił lokalizacji. W Safari: Ustawienia > Prywatność i ochrona > Usługi lokalizacji > Witryny Safari > Podczas używania. Mapa zostaje ukryta, możesz podejrzeć inne miasto.':'Nie udało się wykryć lokalizacji. Wyjdź na zewnątrz i spróbuj ponownie.';
   updateMapVisibility();},{enableHighAccuracy:true,timeout:15000});};
 function onPosition(p){const np={lat:p.coords.latitude,lng:p.coords.longitude,accuracy:p.coords.accuracy,heading:p.coords.heading,alt:p.coords.altitude,ts:p.timestamp||Date.now()};
- if(p.coords.accuracy)$('gpsAccuracy').textContent=`${p.coords.accuracy<=25?'GPS precyzyjny':p.coords.accuracy<=60?'GPS dobry':'GPS słaby'} · ±${Math.round(p.coords.accuracy)} m`;
+ if(p.coords.accuracy){$('gpsAccuracy').classList.add('gps-ok');$('gpsAccuracy').textContent=`${p.coords.accuracy<=25?'GPS precyzyjny':p.coords.accuracy<=60?'GPS dobry':'GPS słaby'} · ±${Math.round(p.coords.accuracy)} m`;}
  if(p.coords.heading!=null&&!isNaN(p.coords.heading))$('compassBtn').style.transform=`rotate(${Math.round(p.coords.heading-90)}deg)`;
  if(training&&!paused&&points.length){const last=points[points.length-1],d=haversineKm(last,np),
    dtH=Math.max((Date.now()-last.t)/3600e3,0.0001),speed=d/dtH;
@@ -975,8 +974,9 @@ $('pauseBtn').onclick=()=>{if(!training)return;
  saveTraining();publishPresence();drawRoute();};
 $('lockBtn').onclick=()=>$('lockScreen').classList.remove('hidden');
 let unlockTimer=null;
-$('unlockBtn').addEventListener('pointerdown',()=>{unlockTimer=setTimeout(()=>{$('lockScreen').classList.add('hidden');vibrate([80]);},900);});
-['pointerup','pointerleave','pointercancel'].forEach(ev=>$('unlockBtn').addEventListener(ev,()=>clearTimeout(unlockTimer)));
+let unlockStart=0,unlockRaf=0;const unlockTick=()=>{const pct=Math.min(100,(Date.now()-unlockStart)/9);$('unlockBtn').style.setProperty('--hold',pct+'%');if(pct<100)unlockRaf=requestAnimationFrame(unlockTick);};
+$('unlockBtn').addEventListener('pointerdown',()=>{unlockStart=Date.now();unlockTick();unlockTimer=setTimeout(()=>{$('lockScreen').classList.add('hidden');vibrate([80]);},900);});
+['pointerup','pointerleave','pointercancel'].forEach(ev=>$('unlockBtn').addEventListener(ev,()=>{clearTimeout(unlockTimer);cancelAnimationFrame(unlockRaf);$('unlockBtn').style.setProperty('--hold','0%');}));
 $('stopBtn').onclick=async()=>{if(!training)return;
  const sec=elapsedSec();
  finishData={discipline,points:[...points],distanceKm,durationSec:sec,calories:calories(distanceKm,discipline),
@@ -1069,8 +1069,8 @@ function activityCard(a,own){const km=a.manual?(a.distanceKm??0):(a.creditedKm??
    <div><b>${fmtTime(a.durationSec||0)}</b><span>CZAS</span></div>
   </div>
   <div class="act-chips">${chips.map(c=>`<span>${esc(c)}</span>`).join('')}
-   ${a.manual?'':`<button data-kudos="${a.id}" class="${a.kudoed?'kudoed':''}">♥ ${a.kudosCount||0}</button>
-   <button data-comments-toggle="${a.id}">Komentarze: ${(a.comments||[]).length}</button>`}
+   ${a.manual?'':`${(a.kudoed||a.kudosCount>0)?`<button data-kudos="${a.id}" class="${a.kudoed?'kudoed':''}">♥ ${a.kudosCount||0}</button>`:''}
+   ${(a.comments||[]).length?`<button data-comments-toggle="${a.id}">Komentarze: ${(a.comments||[]).length}</button>`:''}`}
   </div>
  </div>`;}
 
@@ -1081,7 +1081,7 @@ function bindActivityButtons(root){const scope=root||document;
    if(inModal)openActivityDetail(b.dataset.kudos);}
   catch(e){alert(e.message);}finally{b.disabled=false;}});
  scope.querySelectorAll('[data-comment]').forEach(b=>b.onclick=async()=>{if(b.disabled)return;b.disabled=true;
-  const input=b.closest('.act-card,.box')?.querySelector('input[placeholder="Komentarz"]')||$('comment-'+b.dataset.comment);const text=input?input.value.trim():'';
+  const input=b.closest('.act-card,.box')?.querySelector('input[placeholder^="Dodaj komentarz"]')||$('comment-'+b.dataset.comment);const text=input?input.value.trim():'';
   if(!text){b.disabled=false;return;}
   try{await api('/api/activities/comment',{method:'POST',body:JSON.stringify({activityId:b.dataset.comment,text})});
    const inModal=b.closest('#modalBody');await refreshFriends();renderActivities();
@@ -1123,22 +1123,23 @@ async function openActivityDetail(id){let a=findActivity(id);if(!a){try{const d=
  try{const d=await api('/api/activities/'+encodeURIComponent(id));if(d.activity)a={...a,...d.activity};}catch{}
  const own=me&&a.userId===me.id,km=a.manual?(a.distanceKm??0):(a.creditedKm??a.distanceKm??0);
  const detailWhen=new Date(a.createdAt).toLocaleDateString('pl-PL',{weekday:'long',day:'numeric',month:'long',year:'numeric'});
- showModal(`<div class="detail-top"><button class="back-btn" id="detailBack" aria-label="Wstecz">←</button>${own?'<button class="detail-edit-btn" id="detailEdit">Edytuj</button>':''}</div>
+ showModal(`<div class="detail-top"><button class="back-btn" id="detailBack" aria-label="Wstecz">‹</button>${own?'<button class="detail-edit-btn" id="detailEdit">Edytuj</button>':''}</div>
   <div class="detail-head">${avatarHtml(a)}<div class="grow"><b>${esc(a.username)}</b><br><span class="muted">${DISC_LABEL[a.discipline]||''} · ${detailWhen.charAt(0).toUpperCase()+detailWhen.slice(1)} · ${new Date(a.createdAt).toLocaleTimeString('pl-PL',{hour:'2-digit',minute:'2-digit'})}</span></div>${trazekHtml(a.character,a.skin,{tiny:true})}</div>
-  <h2 style="margin:8px 0">${esc(activityTitle(a))}</h2>
-  ${(a.points||a.route||[]).length?'<div id="detailMap" style="height:300px;border-radius:20px;border:1px solid var(--line);background:#e8e8e6"></div>':''}
+  <h2 class="detail-title">${esc(activityTitle(a))}</h2>
+  ${(a.points||a.route||[]).length?'<div id="detailMap" style="height:280px;border-radius:24px;background:#e8e8e6"></div>':''}
   <div class="card detail-stats-card"><div class="detail-big">${fmtKm(km)} <small style="font-size:18px;color:var(--muted)">km</small></div>
   <div class="detail-stats">
    <div><b>${fmtTime(a.durationSec||0)}</b><span>Czas</span></div>
    <div><b>${fmtPace(a.durationSec,km)}</b><span>Śr. tempo /km</span></div>
+   <div><b>${fmtPace(a.durationSec,km)}</b><span>Tempo /km</span></div>
    <div><b>${a.durationSec&&km?fmtKm(km/(a.durationSec/3600)):'–'}</b><span>Śr. prędkość km/h</span></div>
    <div><b>${a.maxSpeedKmh?fmtKm(a.maxSpeedKmh):'–'}</b><span>Max prędkość km/h</span></div>
    <div><b>${a.calories??a.kcal??calories(km,a.discipline)}</b><span>Spalone kcal</span></div>
    <div><b>↑ ${Math.round(a.elevationGainM||0)} m</b><span>Przewyższenie</span></div>
    <div><b>↓ ${Math.round(a.elevationLossM||0)} m</b><span>Zniżenie</span></div>
    <div><b>${a.elevationMinM!=null&&a.elevationMaxM!=null?Math.round(a.elevationMinM)+'–'+Math.round(a.elevationMaxM)+' m':'–'}</b><span>Wysokość min–max</span></div>
-  </div></div>
-  ${(a.points||a.route||[]).length?'<button class="btn2" id="detailGpx" style="width:100%;border-radius:99px">↓ Pobierz trasę GPX</button>':''}
+  </div>
+  ${(a.points||a.route||[]).length?'<button class="detail-gpx" id="detailGpx">↓ Pobierz trasę GPX</button>':''}</div>
   <p class="muted" id="detailGpxMsg"></p>
   <div class="xp-card"><span class="xp-circle">XP</span><div>${a.manual?'<b>+0 XP</b> Wpis ręczny nie daje XP, TRAZKÓW, stref ani rankingu.':`<b>+${a.xpGain??Math.round(km*(a.discipline==='bieg'?10:a.discipline==='marsz'?6:3))} XP</b> za tę aktywność. XP buduje Twój poziom w rankingu.`}</div></div>
   ${!a.manual&&a.zoneName&&a.team?`<div class="card" style="margin:10px 0"><span class="dot ${a.team}"></span><b>Dla drużyny ${TEAM_LABEL[a.team]}</b>
@@ -1146,8 +1147,8 @@ async function openActivityDetail(id){let a=findActivity(id);if(!a){try{const d=
   ${a.manual?'<p class="muted">Wpis ręczny jest prywatny: bez kudosów i komentarzy.</p>':`<div class="row" style="align-items:center"><button class="kudos-pill" data-kudos="${a.id}" ${own?'disabled':''}>♥ Kudosy · ${a.kudosCount||0}</button>
   <span class="muted"><svg class="line-ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v11H9l-5 4V5z"/></svg> ${(a.comments||[]).length}</span>
 </div>
-  <div>${(a.comments||[]).map(c=>`<div class="card comment-card" style="margin:8px 0;padding:12px 14px">${avatarHtml({username:c.username,team:c.team,avatar:c.avatar})}<div><b>${esc(c.username)}</b><br>${esc(c.text)}</div>${trazekHtml(c.character,c.skin,{tiny:true})}</div>`).join('')}</div>
-  <div class="row" style="margin-top:10px"><input placeholder="Komentarz" id="comment-${a.id}" style="margin:0"><button class="btn2 smallbtn" data-comment="${a.id}" style="flex:0 0 104px">Dodaj</button></div>`}${own?`<button class="btn-red detail-delete" data-delete-act="${a.id}">Usuń aktywność</button>`:''}`,true);
+  <div>${(a.comments||[]).map(c=>`<div class="card comment-card">${trazekHtml(c.character,c.skin,{tiny:true})}<div><b>${esc(c.username)}</b><br>${esc(c.text)}</div></div>`).join('')}</div>
+  <div class="comment-row"><input placeholder="Dodaj komentarz..." id="comment-${a.id}"><button class="send-btn" data-comment="${a.id}" aria-label="Wyślij komentarz">➤</button></div>`}${own?`<button class="btn-red detail-delete" data-delete-act="${a.id}">Usuń aktywność</button>`:''}`,true);
  $('detailBack').onclick=hideModal;
  if($('detailEdit'))$('detailEdit').onclick=async()=>{const title=prompt('Tytuł aktywności',activityTitle(a));
   if(title==null||!title.trim())return;
@@ -1243,7 +1244,7 @@ $('importBtn').onclick=async()=>{if(!importData){$('importMsg').textContent='Naj
 /* ===== znajomi, feed, wyzwania ===== */
 async function refreshFriends(){if(!me)return;
  try{const[f,feed]=await Promise.all([api('/api/friends'),api('/api/feed')]);
-  friendCache=f.friends||[];myActivities=feed.mine||[];friendActivities=feed.feed||[];
+  friendCache=f.friends||[];myActivities=(feed.mine||[]).map(a=>({username:me?.username,avatar:me?.avatar,team:me?.team,character:me?.character,skin:me?.skin,...a}));friendActivities=feed.feed||[];
   $('pendingBadge').textContent=f.pendingCount;$('pendingBadge').classList.toggle('hidden',!f.pendingCount);
   $('incoming').innerHTML=f.incoming.length?f.incoming.map(r=>`<div class="person"><button class="avatar-btn" data-profile="${r.from.id}" data-username="${esc(r.from.username)}">${avatarHtml(r.from)}</button><div class="grow"><b>${esc(r.from.username)}</b><br><span class="muted">chce dodać Cię do znajomych</span></div></div>
    <div class="row" style="margin-bottom:10px"><button class="btn" data-accept="${r.id}">Akceptuj</button><button class="btn2" data-reject="${r.id}">Odrzuć</button></div>`).join(''):'Brak zaproszeń.';
