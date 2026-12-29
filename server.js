@@ -62,6 +62,54 @@ function challengesFor(u){const startW=periodStart('week'),startM=periodStart('m
  const keyBase=new Date().toISOString().slice(0,7)+'-W'+Math.ceil(new Date().getDate()/7);
  return defs.map(c=>({...c,value:+c.value.toFixed(2),done:c.value>=c.target,claimed:u.challengeClaims.includes(c.id+'|'+(c.period==='week'?keyBase:keyBase.slice(0,7))),claimKey:c.id+'|'+(c.period==='week'?keyBase:keyBase.slice(0,7))}));}
 
+
+const boundaryCache=new Map();
+function stitchRings(ways){
+ const segs=ways.filter(w=>w.length>1).map(w=>w.slice()),rings=[];
+ while(segs.length){
+  let ring=segs.shift();let guard=0;
+  while(guard++<500){
+   const a=ring[0],b=ring[ring.length-1];
+   if(ring.length>3&&Math.abs(a[0]-b[0])<1e-7&&Math.abs(a[1]-b[1])<1e-7)break;
+   let idx=-1,rev=false;
+   for(let i=0;i<segs.length;i++){const w=segs[i],f=w[0],l=w[w.length-1];
+    if(Math.abs(f[0]-b[0])<1e-7&&Math.abs(f[1]-b[1])<1e-7){idx=i;break;}
+    if(Math.abs(l[0]-b[0])<1e-7&&Math.abs(l[1]-b[1])<1e-7){idx=i;rev=true;break;}}
+   if(idx<0)break;
+   const w=segs.splice(idx,1)[0];ring=ring.concat((rev?w.slice().reverse():w).slice(1));
+  }
+  if(ring.length>3)rings.push(ring);
+ }
+ return rings;
+}
+function simplifyRing(ring,max=400){
+ if(ring.length<=max)return ring;
+ const step=Math.ceil(ring.length/max),out=ring.filter((_,i)=>i%step===0);
+ if(out[out.length-1]!==ring[ring.length-1])out.push(ring[ring.length-1]);
+ return out;
+}
+async function fetchBoundaries(lat,lng){
+ const key=`${lat.toFixed(2)},${lng.toFixed(2)}`;
+ const hit=boundaryCache.get(key);
+ if(hit&&Date.now()-hit.at<24*3600e3)return hit.data;
+ const q=`[out:json][timeout:25];(relation["boundary"="administrative"]["admin_level"~"^(8|9|10)$"](around:25000,${lat},${lng}););out geom;`;
+ const r=await fetch('https://overpass-api.de/api/interpreter',{method:'POST',headers:{'Content-Type':'application/x-www-form-urlencoded','User-Agent':'TRAZEN-web/1.0'},body:'data='+encodeURIComponent(q)});
+ if(!r.ok)throw new Error('overpass '+r.status);
+ const data=await r.json(),features=[],seen=new Set();
+ for(const el of data.elements||[]){
+  const name=el.tags?.name;if(!name||seen.has(name.toLowerCase()))continue;
+  const outer=[],inner=[];
+  for(const m of el.members||[]){if(m.type!=='way'||!m.geometry)continue;const coords=m.geometry.map(g=>[+g.lon.toFixed(6),+g.lat.toFixed(6)]);(m.role==='inner'?inner:outer).push(coords);}
+  const rings=stitchRings(outer).map(r=>simplifyRing(r));
+  if(!rings.length)continue;
+  seen.add(name.toLowerCase());
+  features.push({type:'Feature',properties:{name,adminLevel:el.tags.admin_level||'',osmId:el.id},geometry:{type:rings.length>1?'MultiPolygon':'Polygon',coordinates:rings.length>1?rings.map(r=>[r]):rings}});
+  if(features.length>=400)break;
+ }
+ features.sort((a,b)=>(+b.properties.adminLevel||0)-(+a.properties.adminLevel||0));const out={type:'FeatureCollection',features:features.slice(0,180),source:'OpenStreetMap Overpass, admin_level 8/9/10, 25 km'};
+ boundaryCache.set(key,{at:Date.now(),data:out});
+ return out;
+}
 const routes={
  'POST /api/register':async(req,res,body)=>{
   const email=String(body.email||'').trim(),username=String(body.username||'').trim();
@@ -119,6 +167,7 @@ const routes={
  'GET /api/feed':async(req,res)=>{const u=needUser(req,res);if(!u)return;const ids=new Set(mem.friendships.flatMap(f=>f.a===u.id?[f.b]:f.b===u.id?[f.a]:[]));send(res,200,{feed:mem.activities.filter(a=>ids.has(a.userId)).slice(0,50).map(a=>activityView(a,u)),mine:mem.activities.filter(a=>a.userId===u.id).slice(0,30).map(a=>activityView(a,u))});},
  'POST /api/activities/kudos':async(req,res,body)=>{const u=needUser(req,res);if(!u)return;const a=mem.activities.find(x=>x.id===body.activityId);if(!a||(a.userId!==u.id&&!areFriends(u.id,a.userId)))return send(res,404,{error:'Nie ma takiej aktywności.'});const i=mem.kudos.findIndex(k=>k.activityId===a.id&&k.userId===u.id);if(i>=0)mem.kudos.splice(i,1);else{mem.kudos.push({activityId:a.id,userId:u.id,createdAt:now()});if(a.userId!==u.id)notify(a.userId,`${u.username} dał Ci kudos.`);}saveSoon();send(res,200,{activity:activityView(a,u)});},
  'POST /api/activities/comment':async(req,res,body)=>{const u=needUser(req,res);if(!u)return;const a=mem.activities.find(x=>x.id===body.activityId);const text=String(body.text||'').trim().slice(0,300);if(!a||(a.userId!==u.id&&!areFriends(u.id,a.userId)))return send(res,404,{error:'Nie ma takiej aktywności.'});if(!text)return send(res,400,{error:'Wpisz komentarz.'});mem.comments.push({id:uid(),activityId:a.id,userId:u.id,username:u.username,text,createdAt:now()});if(a.userId!==u.id)notify(a.userId,`${u.username} skomentował Twój trening.`);saveSoon();send(res,201,{activity:activityView(a,u)});},
+ 'GET /api/zone-boundaries':async(req,res,body,url)=>{const u=needUser(req,res);if(!u)return;const lat=parseFloat(url.searchParams.get('lat')),lng=parseFloat(url.searchParams.get('lng'));if(!isFinite(lat)||!isFinite(lng))return send(res,400,{error:'Brak środka mapy.'});try{send(res,200,await fetchBoundaries(lat,lng));}catch(e){send(res,502,{error:'Nie udało się pobrać granic z OpenStreetMap.',features:[]});}},
  'GET /api/zones':async(req,res,body,url)=>{const u=needUser(req,res);if(!u)return;const city=(url.searchParams.get('city')||'').toLowerCase(),country=(url.searchParams.get('country')||'').toLowerCase();const zones=Object.keys(mem.zoneTotals).filter(k=>(!city||(mem.zoneTotals[k].city||'').toLowerCase()===city)&&(!country||(mem.zoneTotals[k].country||'').toLowerCase()===country)).map(zoneView).sort((a,b)=>(b.totals.plomien+b.totals.fala+b.totals.blysk)-(a.totals.plomien+a.totals.fala+a.totals.blysk));send(res,200,{zones,history:mem.zoneHistory.slice(0,30)});},
  'GET /api/rankings':async(req,res,body,url)=>{const u=needUser(req,res);if(!u)return;const scope=url.searchParams.get('scope')||'global',period=url.searchParams.get('period')||'all',disc=url.searchParams.get('discipline')||'all',city=(url.searchParams.get('city')||u.city||'').toLowerCase(),country=(url.searchParams.get('country')||u.country||'').toLowerCase(),from=periodStart(period);
   const rows=mem.users.map(x=>{const km=mem.activities.filter(a=>a.userId===x.id&&a.createdAt>=from&&(disc==='all'||a.discipline===disc)).reduce((s,a)=>s+(a.creditedKm||0),0);return{...publicUser(x,u),km:+km.toFixed(2)};})
@@ -151,9 +200,9 @@ function redeemCode(u,code){
  if(c){if(c.uses>=c.limit)return{ok:false,error:'Limit użyć kodu wyczerpany.'};c.uses++;u.trazki+=c.trazki||0;if(c.premiumDays)u.premiumUntil=Math.max(now(),u.premiumUntil||0)+c.premiumDays*24*3600e3;u.redeemedCodes.push(code);return{ok:true,message:`Kod bonusowy działa: +${c.trazki||0} TRAZKÓW${c.premiumDays?`, Premium na ${c.premiumDays} dni`:''}.`};}
  return{ok:false,error:'Nie ma takiego kodu.'};
 }
-const MIME={'.html':'text/html; charset=utf-8','.js':'text/javascript; charset=utf-8','.css':'text/css; charset=utf-8','.json':'application/json','.png':'image/png','.jpg':'image/jpeg','.svg':'image/svg+xml'};
+const MIME={'.html':'text/html; charset=utf-8','.js':'text/javascript; charset=utf-8','.css':'text/css; charset=utf-8','.json':'application/json','.png':'image/png','.jpg':'image/jpeg','.svg':'image/svg+xml','.glb':'model/gltf-binary'};
 const server=http.createServer(async(req,res)=>{try{const url=new URL(req.url,'http://localhost');
- if(url.pathname==='/health')return send(res,200,{ok:true,storage:pool?'postgres':'file',version:'full-web'});
+ if(url.pathname==='/health')return send(res,200,{ok:true,storage:pool?'postgres':'file',version:'full-web-3d-zones'});
  const key=`${req.method} ${url.pathname}`;
  if(routes[key]){const body=req.method==='POST'?await readBody(req):{};return await routes[key](req,res,body,url);}
  if(url.pathname.startsWith('/api/'))return send(res,404,{error:'Nie ma takiego adresu.'});
