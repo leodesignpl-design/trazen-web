@@ -665,8 +665,10 @@ async function drawBoundaries(zones){
  const center=(mapMode==='train'&&pos)?pos:(viewCenter||pos||(desiredView?{lat:desiredView.lat,lng:desiredView.lng}:null));
  if(!center||!map)return{features:[],error:''};
  lastBoundaryCenter=center;
- const key=`v5|${center.lat.toFixed(2)},${center.lng.toFixed(2)}`;
+ const key=`v6|${center.lat.toFixed(2)},${center.lng.toFixed(2)}`;
  try{
+  if(!boundaryCache[key]){try{const hit=JSON.parse(localStorage.getItem('trazen_bound_'+key)||'null');
+   if(hit&&hit.at&&Date.now()-hit.at<7*24*3600e3&&(hit.data.features||[]).length)boundaryCache[key]=hit.data;}catch{}}
   if(!boundaryCache[key]||!(boundaryCache[key].features||[]).length){
    /* Jedno pobieranie na srodek naraz: interwal 5 s przy wolnym Overpass
       nie odpala wielu zapytan i starsze nie nadpisuje nowszej warstwy. */
@@ -675,7 +677,9 @@ async function drawBoundaries(zones){
      if((d.features||[]).length)return d;throw new Error('puste granice z serwera');}
     catch(serverErr){return fetchBoundariesFromBrowser(center);}
    })().finally(()=>{delete boundaryInFlight[key];});
-   boundaryCache[key]=await boundaryInFlight[key];}
+   boundaryCache[key]=await boundaryInFlight[key];
+   try{for(const k of Object.keys(localStorage))if(k.startsWith('trazen_bound_')&&k!=='trazen_bound_'+key)localStorage.removeItem(k);
+    localStorage.setItem('trazen_bound_'+key,JSON.stringify({at:Date.now(),data:boundaryCache[key]}));}catch{}}
   const geo=boundaryCache[key],features=geo.features||[];
   if(!features.length)return{features:[],error:'Nie udało się pobrać granic dla tego regionu. Spróbuj ponownie za chwilę.'};
   const owners={};for(const z of zones||[]){const k=zoneBaseKey(z.name);if(!owners[k])owners[k]={...z,totals:{...(z.totals||{})}};else if(z.totals)for(const tm of['plomien','fala','blysk'])owners[k].totals[tm]=(+owners[k].totals[tm]||0)+(+z.totals[tm]||0);}
@@ -696,8 +700,8 @@ async function drawBoundaries(zones){
      zoomie treningu. Granica zawsze ciemnoszara jak w Muse, kolor druzyny
      tylko w pastelowym wypelnieniu i grubszej linii przejetej strefy. */
   const fillStyle=f=>{const z=owners[zoneBaseKey(f.properties.name)];const o=z?zoneOwnerOf(z):null;
-   return{stroke:false,fillColor:o?PASTEL[o.team]:(train?'#9a9a9a':'#b8b8b8'),
-    fillOpacity:o?(train?0.72:0.7):(train?0.55:0.55)};};
+   return{stroke:false,fillColor:o?TEAM_COLOR[o.team]:(train?'#6f6f6f':'#8a8a8a'),
+    fillOpacity:o?0.42:(train?0.38:0.34)};};
   const fc=feats=>({type:'FeatureCollection',features:feats});
   if(around.length)layers.push(L.geoJSON(fc(around),{interactive:false,style:fillStyle}));
   layers.push(L.geoJSON(fc(main),{interactive:false,style:fillStyle}));
@@ -706,7 +710,7 @@ async function drawBoundaries(zones){
    {interactive:false,style:{color:'#ffffff',weight:w,opacity:.85,fill:false,lineJoin:'round'}});
   if(around.length){layers.push(halo(around,train?6:3.6));
    layers.push(L.geoJSON(fc(around),{interactive:false,
-    style:{color:'#111111',weight:train?3.4:2,opacity:1,fill:false,lineJoin:'round'},
+    style:{color:'#0a0a0a',weight:train?3.8:2.6,opacity:1,fill:false,lineJoin:'round'},
     onEachFeature:(f,layer)=>{layer._labelZoom=13;
      layer.bindTooltip(esc(f.properties.name),{permanent:true,direction:'center',className:'zone-label zone-label-sm',
       opacity:map.getZoom()>=13?1:0});}}));}
@@ -714,7 +718,7 @@ async function drawBoundaries(zones){
   layers.push(L.geoJSON(fc(main),{
    interactive:!training,
    style:f=>{const z=owners[zoneBaseKey(f.properties.name)];const o=z?zoneOwnerOf(z):null;
-    return{color:o?TEAM_COLOR[o.team]:'#000000',weight:o?(train?4.8:3.2):(train?4.2:2.6),opacity:1,
+    return{color:o?TEAM_COLOR[o.team]:'#000000',weight:o?(train?5.2:3.8):(train?4.6:3.2),opacity:1,
      fill:false,lineJoin:'round'};},
    onEachFeature:(f,layer)=>{const z=owners[zoneBaseKey(f.properties.name)]||
      {name:f.properties.name,city:viewCity||city,country:viewCountry||country,totals:{plomien:0,fala:0,blysk:0}};
