@@ -30,7 +30,7 @@ nav button{flex:1;background:none;color:var(--muted);border-radius:0;padding:13p
 .pill{display:inline-block;background:#222;border:1px solid var(--line);border-radius:99px;padding:5px 10px;margin:3px;font-size:13px}
 .progress{height:10px;background:#222;border-radius:99px;overflow:hidden}.progress i{display:block;height:100%;background:var(--green)}
 .skin-card{text-align:center}.skin-card button{width:100%}
-.trazek{height:170px;display:flex;align-items:flex-end;justify-content:center;position:relative}
+.trazek3d{width:170px;height:210px;display:block;margin:0 auto;touch-action:pan-y}.trazek3d.small{width:96px;height:118px}.trazek3d.map-pin{width:54px;height:66px}.zone-label{background:transparent;border:0;box-shadow:none;color:#fff;font-weight:800;text-shadow:0 1px 3px #000;font-size:11px}.zone-label:before{display:none}.trazek{height:170px;display:flex;align-items:flex-end;justify-content:center;position:relative}
 .trazek .body{width:92px;height:118px;border-radius:42px 42px 28px 28px;position:relative;border:3px solid #0003}
 .trazek .head{width:78px;height:78px;border-radius:50%;background:#f2c49b;position:absolute;top:-58px;left:4px;border:3px solid #0003}
 .trazek .hair{position:absolute;top:-8px;left:6px;right:6px;height:34px;background:#5b3a1e;border-radius:50% 50% 35% 35%}
@@ -150,5 +150,6 @@ nav button{flex:1;background:none;color:var(--muted);border-radius:0;padding:13p
 <button data-tab="friends">Znajomi <span id="pendingBadge" class="badge hidden">0</span></button><button data-tab="profile">Profil</button></nav>
 <div id="modal" class="modal hidden"><div class="box"><div id="modalBody"></div><button class="btn" id="modalClose">Zamknij</button></div></div>
 <div id="lockScreen" class="lock hidden"><div class="logo">TRA<span>Z</span>EN</div><p>Trening trwa. Ekran zablokowany.</p><div class="big" id="lockDist">0,00 km</div><p class="muted">Przytrzymaj przycisk, żeby odblokować.</p><button class="btn" id="unlockBtn" style="max-width:320px">Przytrzymaj i odblokuj</button></div>
-<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script><script src="/app.js"></script>
+<script type="importmap">{"imports":{"three":"https://unpkg.com/three@0.170.0/build/three.module.js","three/addons/":"https://unpkg.com/three@0.170.0/examples/jsm/"}}</script>
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script><script src="/app.js"></script><script type="module" src="/trazek3d.js"></script>
 </body></html>
