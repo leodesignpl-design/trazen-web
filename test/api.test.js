@@ -197,6 +197,27 @@ function check(name, cond) {
   _state().zoneTotals['stara|strefa'] = { name: 'Stara Strefa', city: 'Mielec', country: 'Polska', totals: { fala: 2, plomien: 1, blysk: 0 } };
   _normalize();
   check('migracja: stare totals zachowane i w biegu', _state().zoneTotals['stara|strefa'].totals.fala === 2 && _state().zoneTotals['stara|strefa'].byDiscipline.bieg.fala === 2);
+  // stare duplikaty stref w bazie (nazwy z numerami) scalaja sie w jedna strefe
+  _state().zoneTotals['polska|mielec|złotniki'] = { name: 'Złotniki', city: 'Mielec', country: 'Polska', totals: { fala: 1, plomien: 0, blysk: 0 }, byDiscipline: { marsz: { fala: 0, plomien: 0, blysk: 0 }, bieg: { fala: 1, plomien: 0, blysk: 0 }, rower: { fala: 0, plomien: 0, blysk: 0 } } };
+  _state().zoneTotals['polska|mielec|złotniki 2'] = { name: 'Złotniki 2', city: 'Mielec', country: 'Polska', totals: { fala: 0, plomien: 3, blysk: 0 }, byDiscipline: { marsz: { fala: 0, plomien: 0, blysk: 0 }, bieg: { fala: 0, plomien: 3, blysk: 0 }, rower: { fala: 0, plomien: 0, blysk: 0 } } };
+  _state().zoneTotals['polska|mielec|wola mielecka 8'] = { name: 'Wola Mielecka 8', city: 'Mielec', country: 'Polska', totals: { fala: 0, plomien: 0, blysk: 2 } };
+  _state().activities.push({ id: 'dup-act', userId: 'x', username: 'Dup', team: 'plomien', discipline: 'bieg', manual: false, creditedKm: 3, zoneKey: 'polska|mielec|złotniki 2', zoneName: 'Złotniki 2', city: 'Mielec', createdAt: Date.now() });
+  _normalize();
+  const dupKeys = Object.keys(_state().zoneTotals).filter(k => /złotniki|wola mielecka/.test(k));
+  check('duplikaty stref z bazy scalone (Złotniki 2, Wola Mielecka 8)', dupKeys.length === 2
+    && _state().zoneTotals['polska|mielec|złotniki'].totals.plomien === 3
+    && _state().zoneTotals['polska|mielec|złotniki'].totals.fala === 1
+    && _state().zoneTotals['polska|mielec|złotniki'].byDiscipline.bieg.plomien === 3
+    && Object.values(_state().zoneTotals).some(z => z.name === 'Wola Mielecka' && z.totals.blysk === 2)
+    && _state().activities.find(x => x.id === 'dup-act').zoneKey === 'polska|mielec|złotniki'
+    && _state().activities.find(x => x.id === 'dup-act').zoneName === 'Złotniki');
+  r = await a('/api/zones?city=Mielec&discipline=bieg');
+  check('lista stref bez zdublowanych nazw z numerami', r.data.zones.filter(z => /^Złotniki/.test(z.name)).length === 1
+    && !r.data.zones.some(z => /\s\d+$/.test(z.name) && !/^(Osiedle|Dzielnica) \d+$/.test(z.name)));
+  // nowy trening z nazwa z numerem dolicza do istniejacej strefy, nie tworzy duplikatu
+  r = await a('/api/activities', post({ discipline: 'bieg', points: pts, durationSec: 180, zoneKey: 'polska|mielec|złotniki 3', zoneName: 'Złotniki 3', city: 'Mielec' }));
+  check('trening Złotniki 3 doliczony do strefy Złotniki', r.data.zone.name === 'Złotniki' && r.data.zone.zoneKey === 'polska|mielec|złotniki'
+    && !_state().zoneTotals['polska|mielec|złotniki 3']);
   await a('/api/activities', post({ discipline: 'marsz', points: pts, durationSec: 180, zoneKey: 'test|dzielnica', zoneName: 'Dzielnica Test', city: 'Kraków' }));
   r = await b('/api/activities', post({ discipline: 'bieg', points: pts2, durationSec: 360, zoneKey: 'test|dzielnica', zoneName: 'Dzielnica Test', city: 'Kraków' }));
   check('przejęcie per dyscyplina: bieg Płomień, marsz Fala', r.data.zone.owner === 'plomien' && r.data.zone.ownersByDiscipline.marsz.team === 'fala' && r.data.zone.totalsByDiscipline.marsz.fala > 0.3 && r.data.zone.totalsAll.plomien > 0.5);
