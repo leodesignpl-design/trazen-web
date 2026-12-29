@@ -124,7 +124,9 @@ function check(name, cond) {
   r = await a('/api/activities/kudos', post({ activityId: friendActivity.id }));
   check('kudos działa', r.data.activity.kudosCount === 1);
   r = await a('/api/activities/comment', post({ activityId: friendActivity.id, text: 'Dobra robota!' }));
-  check('komentarz działa', r.data.activity.comments.some(x => x.text === 'Dobra robota!'));
+  check('komentarz działa', r.data.activity.comments.some(x => x.text === 'Dobra robota!' && x.team && x.character && x.skin));
+  r = await b('/api/activities/kudos', post({ activityId: friendActivity.id }));
+  check('kudos własnej aktywności zablokowany', r.status === 400);
   r = await a('/api/zones?city=Mielec');
   check('historia przejęć stref', r.data.history.length >= 1);
   r = await a('/api/notifications');
@@ -143,7 +145,7 @@ function check(name, cond) {
   r = await e('/api/register', post({ email: 'normalny@test.pl', password: 'haslo123', username: 'NormalnyKRK', team: 'blysk', city: 'Kraków', district: 'Nowa Huta', country: 'Polska', firstName: 'Jan', lastName: 'Kowalski', dateOfBirth: '2000-05-01', weeklyGoalKm: 15 }));
   check('rejestracja z danymi prywatnymi i celem', r.status === 201 && r.data.user.firstName === 'Jan' && r.data.user.dateOfBirth === '2000-05-01' && r.data.user.weeklyGoalKm === 15);
   r = await b('/api/users/profile?username=NormalnyKRK');
-  check('publiczny profil bez e-maila/ID/danych prywatnych', r.status === 200 && !('email' in r.data.profile) && !('playerId' in r.data.profile) && !('id' in r.data.profile) && !('firstName' in r.data.profile) && !('dateOfBirth' in r.data.profile));
+  check('publiczny profil bez e-maila/ID/danych prywatnych', r.status === 200 && !('email' in r.data.profile) && !('playerId' in r.data.profile) && !('id' in r.data.profile) && !('firstName' in r.data.profile) && !('dateOfBirth' in r.data.profile) && !('gender' in r.data.profile) && !('nationality' in r.data.profile));
   r = await a('/api/users/NormalnyKRK');
   check('moderator widzi ID gracza w profilu publicznym', !!r.data.profile.playerId);
   r = await e('/api/users/NormalnyKRK');
@@ -156,6 +158,12 @@ function check(name, cond) {
   // cel tygodniowy, statystyki, rekordy, kalendarz, plan na dziś
   r = await e('/api/goal/weekly', post({ goalKm: 20 }));
   check('cel tygodniowy ustawiony', r.data.weeklyGoal.goalKm === 20);
+  r = await e('/api/goal/weekly', post({ goalKm: 0 }));
+  check('cel tygodniowy zero nie resetuje celu', r.status === 400
+    && (await e('/api/goal/weekly')).data.weeklyGoal.goalKm === 20);
+  r = await e('/api/profile', post({ weeklyGoalKm: 0 }));
+  check('profil z zerowym celem nie resetuje celu', r.data.user.weeklyGoalKm === 20
+    && (await e('/api/me')).data.user.weeklyGoalKm === 20);
   const ptsE = [0,1,2,3].map(i => ({ lat: 50.0647 + i * 0.001, lng: 19.945, t: t0 + i * 60000 }));
   r = await e('/api/activities', post({ discipline: 'bieg', points: ptsE, durationSec: 180, zoneKey: 'krakow|nowa huta', zoneName: 'Nowa Huta', city: 'Kraków' }));
   const actE = r.data.activity;
@@ -184,6 +192,7 @@ function check(name, cond) {
   const gpx = `<?xml version="1.0"?><gpx><trk><type>running</type><trkseg>${[0,1,2,3].map(i=>`<trkpt lat="${50.07+i*0.001}" lon="19.95"><time>${new Date(t0+i*60000).toISOString()}</time></trkpt>`).join('')}</trkseg></trk></gpx>`;
   r = await e('/api/activities/import', post({ format: 'gpx', content: gpx, zoneKey: 'krakow|nowa huta', zoneName: 'Nowa Huta', city: 'Kraków' }));
   check('import GPX parsowany na serwerze', r.status === 201 && r.data.activity.source === 'import' && r.data.activity.creditedKm > 0.3 && r.data.discipline === 'bieg');
+  check('import zachowuje datę pliku, kalorie i max prędkość', Math.abs(r.data.activity.createdAt - t0) < 1000 && r.data.activity.calories > 0 && r.data.activity.maxSpeedKmh > 0 && r.data.activity.zoneName === 'Nowa Huta');
   const tcx = `<TrainingCenterDatabase><Activities><Activity Sport="Biking"><Lap><Track>${[0,1,2].map(i=>`<Trackpoint><Time>${new Date(t0+i*120000).toISOString()}</Time><Position><LatitudeDegrees>${50.07+i*0.002}</LatitudeDegrees><LongitudeDegrees>19.96</LongitudeDegrees></Position></Trackpoint>`).join('')}</Track></Lap></Activity></Activities></TrainingCenterDatabase>`;
   r = await e('/api/activities/import', post({ format: 'tcx', content: tcx }));
   check('import TCX z wykrytą dyscypliną rower', r.status === 201 && r.data.discipline === 'rower' && r.data.activity.creditedKm > 0.3);
@@ -332,8 +341,13 @@ function check(name, cond) {
   r = await e('/api/premium');
   check('status Premium dla darmowego konta', r.data.premium.active === false && r.data.premium.adsEnabled === true);
 
-  // top 3 kraju miesięcznie: idempotentne naliczanie
-  const month = new Date().toISOString().slice(0, 7);
+  // top 3 kraju miesięcznie: tylko zakończony miesiąc, idempotentne naliczanie
+  const prev = new Date(); prev.setDate(15); prev.setMonth(prev.getMonth() - 1);
+  const month = prev.getFullYear() + '-' + String(prev.getMonth() + 1).padStart(2, '0');
+  const prevT = prev.getTime();
+  await b('/api/activities/import', post({ discipline: 'bieg', city: 'Kraków', country: 'Polska', zoneName: 'Nowa Huta', zoneKey: 'polska|kraków|nowa huta', points: [0,1,2].map(i=>({lat:50.07+i*0.01,lng:19.95,t:prevT+i*300000})) }));
+  r = await a('/api/premium/top3-awards/run', post({ month: new Date().getFullYear() + '-' + String(new Date().getMonth()+1).padStart(2,'0') }));
+  check('top3 bieżący miesiąc zablokowany', r.status === 400);
   r = await e('/api/premium/top3-awards/run', post({ month }));
   check('top3 uruchamia tylko moderator', r.status === 403);
   r = await a('/api/premium/top3-awards/run', post({ month }));
@@ -455,6 +469,19 @@ function check(name, cond) {
   check('wpis ręczny nigdy nie publikuje się znajomym', r.data.activity.published === false);
   const feedB = await b('/api/feed');
   check('feed znajomych bez wpisów ręcznych i nieopublikowanych', !feedB.data.feed.some(x => x.manual || x.id === privId));
+  check('Postępy biorą aktywności z myActivities, bez błędu TDZ',
+    appJs.includes('const acts=myActivities.filter(a=>!a.manual);')
+    && !appJs.includes('const acts=acts.filter'));
+  check('mapa i cel inicjalizują się przed renderem profilu',
+    appJs.indexOf('restoreTraining();ensureMap();updateMapVisibility();')
+      < appJs.indexOf('try{renderProfile();}catch(e){console.error'));
+  check('podgląd Krakowa odsłania mapę przed setView',
+    appJs.includes('ensureMap();\n  /* Najpierw odslon mape')
+    && appJs.indexOf('updateMapVisibility();\n  if(map){map.invalidateSize();map.setView([g.lat,g.lng],desiredView.zoom);')
+      > appJs.indexOf('async function previewCity'));
+  check('cel z konta/urządzenia nie znika przy zerze z serwera',
+    appJs.includes('Serwer zwrocil 0 po ustawionym celu')
+    && appJs.includes("api('/api/goal/weekly',{method:'POST'"));
   const buttonIds = [...html.matchAll(/<button[^>]*id="([^"]+)"/g)].map(m => m[1]);
   check('każdy przycisk z id ma obsługę w JS', buttonIds.length >= 80 && buttonIds.every(id => appJs.includes(id)));
   const allIds = [...html.matchAll(/ id="([^"]+)"/g)].map(m => m[1]);
