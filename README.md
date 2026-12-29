@@ -1,16 +1,26 @@
 # TRAZEN web (poza Muse)
 
-Wersja internetowa TRAZEN do testów ze znajomymi: jedna wspólna baza, konta,
-GPS w Safari, trening marsz/bieg/rower, gracze na żywo (licznik łączny,
-mapa tylko miasto + 25 km), strefy przejmowane trwale sumą km przez drużyny
-Płomień/Fala/Błysk, znajomi z zaproszeniami Akceptuj/Odrzuć, aktywności
-tylko znajomych.
+Pełna wersja internetowa TRAZEN do testów ze znajomymi: jedna wspólna baza,
+konta i profil z avatarem, GPS w Safari, trening marsz/bieg/rower z pauzą,
+blokadą ekranu, głosem co kilometr i wibracją, gracze na żywo (licznik
+łączny, mapa tylko miasto + 25 km, podgląd innego kraju/miasta), strefy
+przejmowane trwale sumą km przez drużyny Płomień/Fala/Błysk z historią
+przejęć, ranking lokalny/globalny z podium i filtrami, Wyzwania tygodniowe
+i miesięczne, XP i poziomy, odznaki, seria dni, TRAZEK chłopak/dziewczyna,
+garderoba i skiny, TRAZKI, sklep pakietów, reklama z nagrodą 5 dziennie,
+Premium 19,99/149,99 zł z 3 dniami za darmo po podpięciu płatności
+(płatności niepodłączone, przyciski niczego nie pobierają), znajomi
+z zaproszeniami Akceptuj/Odrzuć, kudosami i komentarzami, kody polecające
+i bonusowe moderatora Sztunia13, powiadomienia, ustawienia PL/EN,
+prywatność trasy, regulamin, polityka prywatności i usunięcie konta.
+Istniejące konta i dane w bazie Neon są zachowane, nowe pola dopisują się
+automatycznie przy starcie.
 
 ## Uruchomienie lokalne
 
     npm install
     npm start        # http://localhost:3000, dane w data.json
-    npm test         # 20 testów API
+    npm test         # 39 testów API
 
 ## Darmowe wdrożenie (Render + Neon, bez karty)
 
