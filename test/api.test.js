@@ -85,6 +85,49 @@ function check(name, cond) {
   r = await a('/api/feed');
   check('feed pokazuje aktywność znajomego', r.data.feed.some(x => x.username === 'KolegaKRK'));
 
+  // pełna wersja webowa
+  r = await a('/api/me');
+  check('moderator Sztunia13 i prywatne ID', r.data.user.moderator === true && r.data.user.playerId === 'TRZ-SZTUNIA13' && r.data.user.trazki >= 80000);
+  r = await a('/api/profile', post({ age: 23, heightCm: 180, weightKg: 80, nationality: 'Polska', language: 'en', character: 'chlopak', settings: { voice: true, vibration: true, routePrivate: true, marketing: false } }));
+  check('profil i ustawienia zapisane', r.data.user.age === 23 && r.data.user.language === 'en' && r.data.user.settings.routePrivate === true);
+  r = await a('/api/rankings?scope=global&period=all&discipline=bieg');
+  check('ranking globalny z podium', r.data.rankings.length >= 2 && r.data.podium.length >= 2);
+  r = await a('/api/rankings?scope=local&period=week&discipline=all');
+  check('ranking lokalny tygodniowy', r.status === 200 && Array.isArray(r.data.rankings));
+  r = await a('/api/challenges');
+  check('wyzwania tygodniowe i miesięczne', r.data.challenges.some(x => x.period === 'week') && r.data.challenges.some(x => x.period === 'month'));
+  r = await a('/api/shop');
+  check('sklep, skiny i limit reklam', r.data.skins.some(s => s.id === 'bohater-trazen') && r.data.ad.limit === 5 && r.data.packs.length === 5);
+  r = await a('/api/shop/skin', post({ skinId: 'nocny-bohater' }));
+  check('moderator zakłada Nocnego Bohatera', r.data.user.skin === 'nocny-bohater');
+  r = await b('/api/shop/ad', post({}));
+  check('reklama daje 5 TRAZKÓW', r.data.reward === 5 && r.data.used === 1);
+  r = await b('/api/shop/pack', post({ trazki: 450 }));
+  check('pakiet uczciwie bez płatności', r.status === 402);
+  r = await b('/api/premium', post({ plan: 'monthly' }));
+  check('Premium uczciwie bez płatności', r.status === 402 && /3 dni/.test(r.data.error));
+  r = await a('/api/codes/create', post({ code: 'TEST100', trazki: 100, premiumDays: 3, limit: 2 }));
+  check('moderator tworzy kod bonusowy', r.status === 201);
+  r = await b('/api/codes/redeem', post({ code: 'TEST100' }));
+  check('kod bonusowy działa', r.status === 200 && r.data.user.premium === true);
+  r = await a('/api/feed');
+  const friendActivity = r.data.feed[0];
+  r = await a('/api/activities/kudos', post({ activityId: friendActivity.id }));
+  check('kudos działa', r.data.activity.kudosCount === 1);
+  r = await a('/api/activities/comment', post({ activityId: friendActivity.id, text: 'Dobra robota!' }));
+  check('komentarz działa', r.data.activity.comments.some(x => x.text === 'Dobra robota!'));
+  r = await a('/api/zones?city=Mielec');
+  check('historia przejęć stref', r.data.history.length >= 1);
+  r = await a('/api/notifications');
+  check('powiadomienia działają', Array.isArray(r.data.notifications));
+  const d = client();
+  r = await d('/api/register', post({ email: 'usun@test.pl', password: 'haslo123', username: 'DoUsuniecia', team: 'blysk' }));
+  check('konto do usunięcia utworzone', r.status === 201);
+  r = await d('/api/account/delete', post({ password: 'haslo123' }));
+  check('usunięcie konta działa', r.status === 200);
+  r = await d('/api/me');
+  check('po usunięciu brak sesji', r.data.user === null);
+
   console.log(`\n${passed} testów OK`);
   server.close();
   try { fs.unlinkSync(process.env.DATA_FILE); } catch {}
