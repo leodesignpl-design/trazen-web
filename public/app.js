@@ -39,6 +39,10 @@ const fmtKm=km=>(+km||0).toFixed(2).replace('.',',');
 const fmtKm1=km=>{const v=+km||0;return (Math.abs(v-Math.round(v*10)/10)<0.005?v.toFixed(1):v.toFixed(2)).replace('.',',');};
 const fmtShort=km=>{const v=(+km||0).toFixed(2).replace(/0$/,'');return v.replace('.',',');};
 const FLAME='<svg class="flame-ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3c1 4-3 5.5-3 9a4.5 4.5 0 0 0 9 0c0-2-1-3.5-2-5-.3 1.2-1 2-2 2.5C14.5 7 13.5 4.5 12 3z"/></svg>';
+const ICON_TROPHY='<svg class="line-ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 21h8M12 17v4M7 4h10v5a5 5 0 0 1-10 0V4z"/><path d="M7 6H4a3 3 0 0 0 3 4M17 6h3a3 3 0 0 1-3 4"/></svg>';
+const ICON_MEDAL='<svg class="line-ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="14" r="5"/><path d="M9 10 6 3h4l2 4 2-4h4l-3 7"/></svg>';
+const ICON_MOUNTAIN='<svg class="line-ic" viewBox="0 0 24 24" aria-hidden="true"><path d="m3 20 6-11 4 6 3-4 5 9H3z"/></svg>';
+const ICON_CLOCK='<svg class="line-ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>';
 const fmtTime=s=>{s=Math.max(0,Math.floor(s));return Math.floor(s/60)+':'+String(s%60).padStart(2,'0');};
 const fmtPace=(sec,km)=>km>0.05?fmtTime(sec/km):'–:––';
 function haversineKm(a,b){const R=6371,dLat=(b.lat-a.lat)*Math.PI/180,dLng=(b.lng-a.lng)*Math.PI/180,s=Math.sin(dLat/2)**2+Math.cos(a.lat*Math.PI/180)*Math.cos(b.lat*Math.PI/180)*Math.sin(dLng/2)**2;return 2*R*Math.asin(Math.sqrt(s));}
@@ -411,7 +415,7 @@ async function refreshCountryRanking(){if(!me)return;refreshCityRanking();
   const list=rows.length?rows:(d.rankings||[]);
   if(!list.length){$('countryRanking').innerHTML=`<b style="color:#fff">Ten miesiąc · ${esc(me.country||'Polska')}</b><br>Brak graczy w rankingu kraju w tym miesiącu. Zrób pierwszy trening i bądź #1. Top 3 dostaje Premium na 30 dni.`;return;}
   const myIdx=list.findIndex(u=>u.id===me.id);
-  $('countryRanking').innerHTML=`<div class="country-rank-box"><span class="trophy-gold">🏆</span><div class="grow"><b style="color:#fff">Ten miesiąc · ${esc(me.country||'Polska')}</b><br>`+
+  $('countryRanking').innerHTML=`<div class="country-rank-box"><span class="trophy-gold">${ICON_TROPHY}</span><div class="grow"><b style="color:#fff">Ten miesiąc · ${esc(me.country||'Polska')}</b><br>`+
    (myIdx>=0?`Jesteś #${myIdx+1} z ${list.length} · ${fmtKm(list[myIdx].km)} km. `:'')+
    (myIdx>=0&&myIdx<3?'Na dziś jesteś w top 3, trzymaj miejsce do końca miesiąca, a Premium na 30 dni będzie Twoje.':'Top 3 dostaje Premium na 30 dni za darmo.')+
    `</div><span class="pill" style="background:var(--yellow);color:#000;font-weight:900;flex:0 0 auto">♛ 30 dni</span></div>`;
@@ -1159,7 +1163,7 @@ async function refreshChallenges(){if(!me)return;
    return new Date(n.getFullYear(),n.getMonth()+1,0).getDate()-n.getDate();};
   const section=(title,list,empty,period,hideMeta)=>`<div class="section-head chal-head"><h4 style="margin:0">${title}</h4>${list.length&&period&&!hideMeta?`<span class="muted">zostało ${daysLeft(period)} dni · razem ${list.reduce((s,c)=>s+(c.reward||0),0)}</span>`:''}</div>`+(list.length?list.map(c=>{
     const pct=Math.min(100,Math.round((c.value||0)/(c.target||1)*100));
-    const icon=cat(c)==='premium'?'🏆':/aktywn|dni|trening/i.test(c.name)?DISC_ICON.marsz:/km łącznie|kilometr|łącznie/i.test(c.name)?'◎':/rower/i.test(c.name)?DISC_ICON.rower:/bieg|przebieg/i.test(c.name)?DISC_ICON.bieg:/marsz/i.test(c.name)?DISC_ICON.marsz:/stref|dzielnic/i.test(c.name)?'⚑':'◎';
+    const icon=cat(c)==='premium'?ICON_TROPHY:/aktywn|dni|trening/i.test(c.name)?DISC_ICON.marsz:/km łącznie|kilometr|łącznie/i.test(c.name)?'◎':/rower/i.test(c.name)?DISC_ICON.rower:/bieg|przebieg/i.test(c.name)?DISC_ICON.bieg:/marsz/i.test(c.name)?DISC_ICON.marsz:/stref|dzielnic/i.test(c.name)?'⚑':'◎';
     return `<div class="challenge${cat(c)==='premium'?' premium-chal':''}"><div class="chal-top"><span class="chal-ic">${icon}</span>
      <div class="grow"><b>${esc(c.name)}</b>${cat(c)==='premium'?'<br><span class="premium-tag">♛ PREMIUM</span>':''}
      <p class="muted" style="margin:4px 0 0">${esc(c.description||'Misja za TRAZKI i XP.')}</p></div>
@@ -1304,9 +1308,9 @@ function renderProgress(){if(!me||!$('progressLevel'))return;
  const maxTime=myActivities.reduce((b,a)=>(+a.durationSec||0)>(+b?.durationSec||0)?a:b,null);
  const recRow=(icon,label,a,val)=>`<div class="day-row"><span>${icon} ${label}<br><span class="muted">${a?esc(activityTitle(a)):'–'}</span></span><b>${val}</b></div>`;
  $('recordsList').innerHTML=myActivities.length?
-  recRow('<span class="rec-ic">🏅</span>','Najdłuższa aktywność',longest,longest?fmtKm(longest.creditedKm)+' km':'–')
-  +recRow('<span class="rec-ic">⛰</span>','Największe przewyższenie',maxElev,Math.round(maxElev?.elevationGainM||0)+' m')
-  +recRow('<span class="rec-ic">◷</span>','Najdłuższy czas ruchu',maxTime,fmtTime(maxTime?.durationSec||0))
+  recRow('<span class="rec-ic">'+ICON_MEDAL+'</span>','Najdłuższa aktywność',longest,longest?fmtKm(longest.creditedKm)+' km':'–')
+  +recRow('<span class="rec-ic">'+ICON_MOUNTAIN+'</span>','Największe przewyższenie',maxElev,Math.round(maxElev?.elevationGainM||0)+' m')
+  +recRow('<span class="rec-ic">'+ICON_CLOCK+'</span>','Najdłuższy czas ruchu',maxTime,fmtTime(maxTime?.durationSec||0))
   :'Brak rekordów. Zrób pierwszy trening.';
  const earned=new Set(me.badges||[]);
  const has=(...names)=>names.some(n=>earned.has(n));
@@ -1317,21 +1321,21 @@ function renderProgress(){if(!me||!$('progressLevel'))return;
  const cityGen=me.city==='Mielec'?'Mielca':(me.city||'miasta');
  const badgeCatalog=[
   ['♛','Pierwsza dzielnica','Bądź osobiście w dzielnicy, którą trzyma Twoja drużyna',held>=1||myActivities.some(a=>a.tookOver)],
-  ['🏆','Władca '+cityGen,'5 dzielnic biegaczy zdobytych osobiście',held>=5],
+  [ICON_TROPHY,'Władca '+cityGen,'5 dzielnic biegaczy zdobytych osobiście',held>=5],
   ['♨','Seria 3 dni','Aktywność 3 dni z rzędu',has('Seria 3 dni')||streak>=3],
   ['♨','Seria 7 dni','Aktywność 7 dni z rzędu',has('Seria 7 dni')||streak>=7],
   ['◎','Pierwsze 10 km','10 km łącznie',has('10 km')||totalKm>=10],
-  ['🏅','Setka','100 km łącznie',has('100 km')||totalKm>=100]];
+  [ICON_MEDAL,'Setka','100 km łącznie',has('100 km')||totalKm>=100]];
  $('badgesZoneList').innerHTML=`<div class="badge-grid">${badgeCatalog.map(b=>badgeTile(b)).join('')}</div>`;
  const premiumCatalog=[
   ['♛','Członek Premium','Aktywna subskrypcja TRAZEN Premium',!!me.premium],
   ['♨','Seria 14 dni','Aktywność 14 dni z rzędu',streak>=14],
   ['♨','Seria 30 dni','Aktywność 30 dni z rzędu',streak>=30],
   ['∞','Półmaraton','21,1 km w jednej aktywności',myActivities.some(a=>(+a.creditedKm||0)>=21.1)],
-  ['🏅','Maraton','42,2 km w jednej aktywności',myActivities.some(a=>(+a.creditedKm||0)>=42.2)],
-  ['⚡','250 kilometrów','250 km łącznie',totalKm>=250],
-  ['🏆','500 kilometrów','500 km łącznie',totalKm>=500],
-  ['⛰','Wspinacz','500 m przewyższenia w jednej aktywności',myActivities.some(a=>(+a.elevationGainM||0)>=500)]];
+  [ICON_MEDAL,'Maraton','42,2 km w jednej aktywności',myActivities.some(a=>(+a.creditedKm||0)>=42.2)],
+  [DISC_ICON.bieg,'250 kilometrów','250 km łącznie',totalKm>=250],
+  [ICON_TROPHY,'500 kilometrów','500 km łącznie',totalKm>=500],
+  [ICON_MOUNTAIN,'Wspinacz','500 m przewyższenia w jednej aktywności',myActivities.some(a=>(+a.elevationGainM||0)>=500)]];
  $('badgesPremium').innerHTML=`<div class="badge-grid">${premiumCatalog.map(b=>badgeTile(b,b[3]&&b[1]==='Członek Premium'?'premium-got':'')).join('')}</div>`;
  $('statsList').innerHTML=['marsz','bieg','rower'].map(d=>{const s=byDisc(d);
    return `<div class="day-row"><span>${DISC_ICON[d]} ${DISC_LABEL[d]}</span><span class="muted">${s.count} akt. · <b style="color:#fff">${fmtKm(s.km)} km</b> · ${fmtTime(s.sec)}</span></div>`;}).join('')
