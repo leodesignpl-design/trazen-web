@@ -94,6 +94,16 @@ const flush=async()=>{for(let i=0;i<12;i++)await new Promise(r=>setImmediate(r))
  assert(mapCreated===1,'mapa utworzona przy wejściu');
  assert(tileLayers===1,'kafle mapy dodane');
  assert(byId.get('planSummary').innerHTML.includes('20 km'),'cel tygodniowy 20 km na Dziś');
+ // Bez zgody: trening i Strefy ten sam ukryty stan, przyciski map nie odsłaniają własnego regionu.
+ assert(byId.get('mapWrap')._classes.has('consent-hidden'),'bez zgody mapa ukryta');
+ const viewBefore=mapView&&JSON.stringify(mapView);
+ byId.get('zoomIn').click();byId.get('defaultViewBtn').click();byId.get('myCityBtn').click();await flush();
+ assert(byId.get('mapWrap')._classes.has('consent-hidden'),'przyciski map bez zgody nie odsłaniają regionu');
+ assert(JSON.stringify(mapView)===viewBefore,'zoom i widok domyślny bez zgody nie ruszają ukrytej mapy');
+ assert(byId.get('mapToast').textContent.includes('Mapa ukryta bez zgody'),'komunikat mapy bez zgody');
+ assert(html.indexOf('Spójność trening/Strefy bez zgody')>html.indexOf('.map-wrap.zones-mode.consent-hidden{background:#0a0a0a}'),'finalna kaskada zgody wygrywa z czarną mapą Stref');
+ assert(html.includes('nav{left:50%;right:auto;transform:translateX(-50%);width:min(560px,100%)'),'dolna nawigacja w kolumnie treści');
+ assert(navButtons.map(b=>b.dataset.tab).join(',')==='home,activities,friends,train,zones,challenges,profile','kolejność dolnej nawigacji');
  // Kraków preview
  byId.get('zoneCitySearch').value='Kraków';byId.get('zoneCountrySearch').value='Polska';
  await byId.get('zoneCityBtn').click();await flush();

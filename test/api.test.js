@@ -119,6 +119,14 @@ function check(name, cond) {
   check('moderator tworzy kod bonusowy', r.status === 201);
   r = await b('/api/codes/redeem', post({ code: 'TEST100' }));
   check('kod bonusowy działa', r.status === 200 && r.data.user.premium === true);
+  const aMe = await a('/api/me');
+  r = await b('/api/codes/redeem', post({ code: aMe.data.user.referralCode }));
+  check('kod polecający działa raz', r.status === 200);
+  const e2 = client();
+  await e2('/api/register', post({ email: 'polecajacy@test.pl', password: 'haslo123', username: 'Polecajacy2', team: 'fala' }));
+  const e2Me = await e2('/api/me');
+  r = await b('/api/codes/redeem', post({ code: e2Me.data.user.referralCode }));
+  check('drugi kod polecający od innej osoby zablokowany', r.status === 400);
   r = await a('/api/feed');
   const friendActivity = r.data.feed[0];
   r = await a('/api/activities/kudos', post({ activityId: friendActivity.id }));
@@ -266,7 +274,7 @@ function check(name, cond) {
   r = await b('/api/notifications');
   check('powiadomienie o ataku na strefę', r.data.notifications.some(n => n.type === 'zone_attack'));
   // powiadomienie o serii: cofamy jedną aktywność Normalnego na wczoraj
-  const st = _state(); const mine = st.activities.find(x => x.username === 'NormalnyKRK' && !x.manual);
+  const st = _state(); const mine = st.activities.find(x => x.username === 'NormalnyKRK' && !x.manual && x.creditedKm > 0);
   mine.createdAt = Date.now() - 24 * 3600e3;
   await e('/api/activities', post({ discipline: 'marsz', points: [0,1,2].map(i=>({lat:50.09+i*0.001,lng:19.98,t:Date.now()+i*120000})), durationSec: 240 }));
   r = await e('/api/notifications');
@@ -443,7 +451,7 @@ function check(name, cond) {
     && appJs.includes('zone:trainingZone?{...trainingZone}:null')
     && !appJs.includes('zone={zoneKey:`${co}|${c}|')
     && !appJs.includes('zone={zoneKey:`${viewCountry||country}|'));
-  check('podgląd innego miasta: granice za podglądem, nie za GPS', appJs.includes('function boundaryCenter(){if(explicitPreview&&viewCenter)return viewCenter;')
+  check('podgląd innego miasta: granice Stref za podglądem, trening za GPS', appJs.includes("if(mapMode==='train')return pos||null;") && appJs.includes('if(explicitPreview&&viewCenter)return viewCenter;')
     && appJs.includes('const center=boundaryCenter();'));
   check('podgląd innego miasta: stare strefy/etykiety czyszczone od razu', appJs.includes('function clearStaleBoundaries(cityName)')
     && appJs.includes("if(normName(newCity)!==normName(viewCity||city||me?.city||''))clearStaleBoundaries(newCity);")
@@ -456,8 +464,8 @@ function check(name, cond) {
     { lat: 50.29, lng: 21.42, t: breakT0 }, { lat: 50.291, lng: 21.42, t: breakT0 + 60000 },
     { lat: 50.34, lng: 21.42, t: breakT0 + 120000, break: true }, { lat: 50.341, lng: 21.42, t: breakT0 + 180000 }] }));
   check('segment pauzy GPS nie dolicza kilometrów', r.status === 201 && r.data.activity.creditedKm < 0.3 && r.data.activity.distanceKm < 0.3);
-  check('prywatna trasa wysyła punkty do naliczenia, serwer ich nie zapisuje', appJs.includes('points:f.points,')
-    && fs.readFileSync(require('path').join(__dirname, '..', 'server.js'), 'utf8').includes('points:u.settings.routePrivate?[]:'));
+  check('prywatna trasa: punkty zapisane dla właściciela, ukryte przed innymi', appJs.includes('points:f.points,')
+    && fs.readFileSync(require('path').join(__dirname, '..', 'server.js'), 'utf8').includes('const showPoints=a.userId===u.id||!a.routePrivate;'));
   // prywatnosc: nieopublikowana aktywnosc i wpis reczny niewidoczne dla znajomego
   r = await a('/api/activities', post({ discipline: 'bieg', durationSec: 120, published: false, points: [
     { lat: 50.29, lng: 21.42, t: breakT0 }, { lat: 50.291, lng: 21.42, t: breakT0 + 60000 }] }));
