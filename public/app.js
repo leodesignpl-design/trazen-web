@@ -162,7 +162,7 @@ function enterApp(){
  hideSplash();$('auth').classList.add('hidden');$('app').classList.remove('hidden');$('nav').classList.remove('hidden');$('topbar').classList.remove('hidden');
  applyLanguage(me.language||lang);renderProfile();restoreTraining();
  if(!map){map=L.map('map',{zoomControl:false,attributionControl:true}).setView([52.1,19.4],6);
-  L.tileLayer('https://{s}.basemaps.cartocdn.com/light_all/{z}/{x}/{y}{r}.png',{attribution:'© OpenStreetMap © CARTO',subdomains:'abcd',maxZoom:19}).addTo(map);
+  L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{attribution:'© OpenStreetMap',maxZoom:19}).addTo(map);
   map.on('moveend',()=>{desiredView={lat:map.getCenter().lat,lng:map.getCenter().lng,zoom:map.getZoom()};});
   map.on('zoomend',()=>{if(zoneLayer)zoneLayer.eachLayer(l=>l.eachLayer&&l.eachLayer(x=>{const tt=x.getTooltip&&x.getTooltip();if(tt)tt.setOpacity(map.getZoom()>=11?1:0);}));});}
  updateMapVisibility();
@@ -728,7 +728,7 @@ function showFinish(){const f=finishData;if(!f)return;
  $('finDone').classList.add('hidden');
  $('finishView').classList.remove('hidden');
  setTimeout(()=>{if(!finishMap){finishMap=L.map('finishMap',{zoomControl:true});
-    L.tileLayer('https://{s}.basemaps.cartocdn.com/light_all/{z}/{x}/{y}{r}.png',{attribution:'© OpenStreetMap © CARTO',subdomains:'abcd',maxZoom:19}).addTo(finishMap);}
+    L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{attribution:'© OpenStreetMap',maxZoom:19}).addTo(finishMap);}
   finishMap.invalidateSize();
   const latlngs=f.points.map(p=>[p.lat,p.lng]);
   if(finishLine)finishLine.remove();
@@ -879,7 +879,7 @@ async function openActivityDetail(id){let a=findActivity(id);if(!a)return;
    else $('detailGpxMsg').textContent=e.message+' GPX byłby pusty, nie pobieram pustego pliku.';}};
  setTimeout(()=>{const el=$('detailMap');if(!el||!window.L)return;
   const m=L.map(el,{zoomControl:true});
-  L.tileLayer('https://{s}.basemaps.cartocdn.com/light_all/{z}/{x}/{y}{r}.png',{attribution:'© OpenStreetMap © CARTO',subdomains:'abcd',maxZoom:19}).addTo(m);
+  L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{attribution:'© OpenStreetMap',maxZoom:19}).addTo(m);
   const pts=(a.points||a.route||[]).map(p=>[p.lat,p.lng]);
   if(pts.length){const line=L.polyline(pts,{color:'#91f423',weight:5}).addTo(m);m.fitBounds(line.getBounds().pad(0.2));}
   else m.setView(viewCenter?[viewCenter.lat,viewCenter.lng]:[52.1,19.4],12);
