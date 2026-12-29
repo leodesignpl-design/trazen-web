@@ -29,16 +29,23 @@ $('authBtn').onclick=async()=>{$('authErr').textContent='';try{const body={email
 }catch(e){$('authErr').textContent=e.message;}};
 $('logoutBtn').onclick=async()=>{await api('/api/logout',{method:'POST',body:'{}'}).catch(()=>{});location.reload();};
 
+function hideSplash(){const sp=$('splash');if(sp){sp.classList.add('gone');setTimeout(()=>sp.remove(),600);}}
+function goTab(tab){document.querySelector(`#nav button[data-tab="${tab}"]`)?.click();window.scrollTo({top:0});}
 function enterApp(){
- $('auth').classList.add('hidden');$('app').classList.remove('hidden');$('nav').classList.remove('hidden');
+ hideSplash();$('auth').classList.add('hidden');$('app').classList.remove('hidden');$('nav').classList.remove('hidden');$('topbar').classList.remove('hidden');
  applyLanguage();renderProfile();
  if(!map){map=L.map('map').setView([52.1,19.4],6);L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{attribution:'© OpenStreetMap'}).addTo(map);L.control.scale().addTo(map);}
  setTimeout(()=>map.invalidateSize(),200);
  refreshLive();refreshZones();refreshFriends();refreshRanking();refreshChallenges();refreshShop();refreshNotifications();
  intervals.forEach(clearInterval);intervals=[setInterval(refreshLive,5000),setInterval(refreshFriends,15000),setInterval(refreshNotifications,20000)];
 }
-document.querySelectorAll('#nav button').forEach(b=>b.onclick=()=>{document.querySelectorAll('#nav button').forEach(x=>x.classList.toggle('on',x===b));for(const t of['map','ranking','challenges','friends','profile'])$('tab-'+t).classList.toggle('hidden',t!==b.dataset.tab);
- if(b.dataset.tab==='map')setTimeout(()=>map.invalidateSize(),100);if(b.dataset.tab==='friends')refreshFriends();if(b.dataset.tab==='ranking')refreshRanking();if(b.dataset.tab==='challenges')refreshChallenges();if(b.dataset.tab==='profile'){renderProfile();refreshShop();}});
+document.querySelectorAll('#nav button').forEach(b=>b.onclick=()=>{document.querySelectorAll('#nav button').forEach(x=>x.classList.toggle('on',x===b));for(const t of['home','map','challenges','friends','profile'])$('tab-'+t).classList.toggle('hidden',t!==b.dataset.tab);
+ if(b.dataset.tab==='map')setTimeout(()=>map.invalidateSize(),100);if(b.dataset.tab==='friends')refreshFriends();if(b.dataset.tab==='home'){refreshRanking();refreshFriends();}if(b.dataset.tab==='challenges')refreshChallenges();if(b.dataset.tab==='profile'){renderProfile();refreshShop();}});
+$('plusBtn').onclick=()=>{goTab('friends');setTimeout(()=>$('friendSearch').focus(),150);};
+$('friendPlus').onclick=()=>{window.scrollTo({top:0,behavior:'smooth'});setTimeout(()=>$('friendSearch').focus(),200);};
+$('homeFriendsBtn').onclick=()=>goTab('friends');
+$('profileRankBtn').onclick=()=>{goTab('home');setTimeout(()=>$('rankingAnchor').scrollIntoView({behavior:'smooth'}),120);};
+document.querySelectorAll('[data-quick]').forEach(b=>b.onclick=()=>{document.querySelector(`.disc[data-d="${b.dataset.quick}"]`)?.click();goTab('map');});
 $('bellBtn').onclick=async()=>{if(!me)return;const d=await api('/api/notifications');showModal('<h2>Powiadomienia</h2>'+(d.notifications.length?d.notifications.map(n=>`<p>${esc(n.text)}<br><span class="muted">${new Date(n.createdAt).toLocaleString('pl-PL')}</span></p>`).join(''):'<p>Brak powiadomień.</p>'));await api('/api/notifications/read',{method:'POST',body:'{}'});refreshNotifications();};
 async function refreshNotifications(){if(!me)return;try{const d=await api('/api/notifications');const n=d.notifications.filter(x=>!x.read).length;$('bellBadge').textContent=n;$('bellBadge').classList.toggle('hidden',!n);}catch{}}
 
@@ -65,9 +72,9 @@ async function refreshLive(){if(!me||!map)return;const center=viewCenter||pos;co
 $('cityBtn').onclick=async()=>{const q=$('citySearch').value.trim(),c=$('countrySearch').value.trim();if(!q&&!c)return;try{const query=[q,c].filter(Boolean).join(', ');const r=await fetch(`https://nominatim.openstreetmap.org/search?format=jsonv2&limit=1&accept-language=pl,en&q=${encodeURIComponent(query)}`);const d=await r.json();if(!d[0]){$('gpsState').textContent='Nie znalazłem takiego regionu.';return;}viewCenter={lat:+d[0].lat,lng:+d[0].lon};viewCity=q;viewCountry=c;map.setView([viewCenter.lat,viewCenter.lng],q?12:6);$('gpsState').textContent=`Podgląd: ${query}${q?' i 25 km dookoła':''}. Gracze na żywo odświeżają się co 5 sekund.`;refreshLive();refreshZones();}catch{$('gpsState').textContent='Błąd wyszukiwania regionu.';}};
 $('myCityBtn').onclick=()=>{viewCenter=null;viewCity='';viewCountry='';if(pos)map.setView([pos.lat,pos.lng],15);refreshLive();refreshZones();};
 async function refreshZones(){if(!me)return;try{const c=viewCity||city,co=viewCountry||country;const data=await api(`/api/zones?city=${encodeURIComponent(c||'')}&country=${encodeURIComponent(c?'':co||'')}`);
- $('zones').innerHTML=data.zones.length?data.zones.map(z=>`<p><span class="dot ${z.owner||''}" style="${z.owner?'':'background:#555'}"></span><b>${esc(z.name)}</b> (${esc(z.city)}${z.country?', '+esc(z.country):''})<br><span class="muted">Płomień ${z.totals.plomien} km · Fala ${z.totals.fala} km · Błysk ${z.totals.blysk} km${z.ownerLabel?' · trzyma: '+esc(z.ownerLabel):''}</span></p>`).join(''):'Brak przejętych stref. Zrób pierwszy trening.';
+ $('zones').innerHTML=data.zones.length?data.zones.map(z=>`<div class="zone-row"><span class="dot ${z.owner||''}" style="${z.owner?'':'background:#555'}"></span><b>${esc(z.name)}</b> (${esc(z.city)}${z.country?', '+esc(z.country):''})<br><span class="muted">Płomień ${z.totals.plomien} km · Fala ${z.totals.fala} km · Błysk ${z.totals.blysk} km${z.ownerLabel?' · trzyma: '+esc(z.ownerLabel):''}</span></div>`).join(''):'Brak przejętych stref. Zrób pierwszy trening.';
  drawBoundaries(data.zones);
- $('zoneHistory').innerHTML=data.history.length?data.history.map(h=>`<p><span class="dot ${h.team}"></span><b>${esc(h.zoneName)}</b> · ${esc(h.city)} · ${esc(h.username)}<br><span class="muted">${new Date(h.createdAt).toLocaleString('pl-PL')}</span></p>`).join(''):'Brak historii.';}catch{}}
+ $('zoneHistory').innerHTML=data.history.length?data.history.map(h=>`<div class="zone-row"><span class="dot ${h.team}"></span><b>${esc(h.zoneName)}</b> · ${esc(h.city)} · ${esc(h.username)}<br><span class="muted">${new Date(h.createdAt).toLocaleString('pl-PL')}</span></div>`).join(''):'Brak historii.';}catch{}}
 
 const normName=s=>String(s||'').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/^(osiedle|dzielnica)\s+/,'').trim();
 async function drawBoundaries(zones){
@@ -88,12 +95,12 @@ async function drawBoundaries(zones){
 }
 
 // training
-document.querySelectorAll('.disc').forEach(b=>b.onclick=()=>{discipline=b.dataset.d;document.querySelectorAll('.disc').forEach(x=>x.style.outline=x===b?'2px solid var(--green)':'');});
-document.querySelector('.disc[data-d=bieg]').style.outline='2px solid var(--green)';
+document.querySelectorAll('.disc').forEach(b=>b.onclick=()=>{discipline=b.dataset.d;document.querySelectorAll('.disc').forEach(x=>x.classList.toggle('on',x===b));});
 function elapsedSec(){return Math.floor(((paused?pauseAt:Date.now())-startAt-pausedMs)/1000);}
-function drawRoute(){$('dist').textContent=distanceKm.toFixed(2).replace('.',',')+' km';$('lockDist').textContent=$('dist').textContent;const s=training?elapsedSec():0;$('time').textContent=`${Math.floor(s/60)}:${String(s%60).padStart(2,'0')}`;$('pace').textContent=distanceKm>0.05?`${Math.floor(s/60/distanceKm)}:${String(Math.floor((s/distanceKm)%60)).padStart(2,'0')}`:'–';const kg=me?.weightKg||70,factor=discipline==='rower'?0.45:discipline==='marsz'?0.75:1.05;$('cal').textContent=Math.round(distanceKm*kg*factor);
+function drawRoute(){$('dist').textContent=distanceKm.toFixed(2).replace('.',',');$('lockDist').textContent=$('dist').textContent+' km';const s=training?elapsedSec():0;$('time').textContent=`${Math.floor(s/60)}:${String(s%60).padStart(2,'0')}`;$('pace').textContent=distanceKm>0.05?`${Math.floor(s/60/distanceKm)}:${String(Math.floor((s/distanceKm)%60)).padStart(2,'0')}`:'–';const kg=me?.weightKg||70,factor=discipline==='rower'?0.45:discipline==='marsz'?0.75:1.05;$('cal').textContent=Math.round(distanceKm*kg*factor);
  const latlngs=points.map(p=>[p.lat,p.lng]);if(routeLine)routeLine.setLatLngs(latlngs);else if(latlngs.length)routeLine=L.polyline(latlngs,{color:'#91f423',weight:5}).addTo(map);}
-$('startBtn').onclick=()=>{if(!pos){$('trainMsg').textContent='Najpierw włącz lokalizację.';return;}training=true;paused=false;points=[{...pos,t:Date.now()}];distanceKm=0;lastKmSpoken=0;startAt=Date.now();pausedMs=0;$('startBtn').classList.add('hidden');$('trainBtns').classList.remove('hidden');$('trainMsg').textContent='Trening trwa. Trzymaj Safari otwarte.';speak('Start treningu.');drawRoute();publishPresence();timer=setInterval(drawRoute,500);};
+$('startBtn').onclick=()=>{if(!pos){$('trainMsg').textContent='Najpierw włącz lokalizację i zezwól telefonowi.';goTab('map');return;}let n=3;const cd=$('countdown');cd.textContent=n;cd.classList.remove('hidden');speak('Trzy');const ct=setInterval(()=>{n--;if(n>0){cd.textContent=n;speak(n===2?'Dwa':'Jeden');return;}clearInterval(ct);cd.classList.add('hidden');beginTraining();},800);};
+function beginTraining(){training=true;paused=false;points=[{...pos,t:Date.now()}];distanceKm=0;lastKmSpoken=0;startAt=Date.now();pausedMs=0;$('startBtn').classList.add('hidden');$('trainBtns').classList.remove('hidden');$('trainMsg').textContent='Trening trwa. Trzymaj Safari otwarte.';speak('Start treningu.');drawRoute();publishPresence();timer=setInterval(drawRoute,500);};
 $('pauseBtn').onclick=()=>{if(!training)return;if(!paused){paused=true;pauseAt=Date.now();$('pauseBtn').textContent='WZNÓW';speak('Pauza.');}else{paused=false;pausedMs+=Date.now()-pauseAt;if(pos)points.push({...pos,t:Date.now()});$('pauseBtn').textContent='PAUZA';speak('Wznowiono trening.');}publishPresence();drawRoute();};
 $('lockBtn').onclick=()=>$('lockScreen').classList.remove('hidden');
 let unlockTimer=null;
@@ -108,14 +115,14 @@ $('stopBtn').onclick=async()=>{if(!training)return;const dur=elapsedSec();traini
 // ranking and challenges
 async function refreshRanking(){if(!me)return;try{const q=`scope=${$('rankScope').value}&period=${$('rankPeriod').value}&discipline=${$('rankDisc').value}`;const d=await api('/api/rankings?'+q);
  $('podium').innerHTML=d.podium.map((u,i)=>`<div class="card ${i===0?'first':''}">${avatarHtml(u)}<div class="big">${i+1}</div><b>${esc(u.username)}</b><br><span class="dot ${u.team}"></span>${esc(u.teamLabel)}<br>${u.km} km<br><span class="muted">Poziom ${u.level}</span>${trazekHtml(u.character,u.skin,{small:true})}</div>`).join('')||'<p class="muted">Brak graczy.</p>';
- $('rankings').innerHTML=d.rankings.map((u,i)=>`<p>${i+1}. ${avatarHtml(u)} <b>${esc(u.username)}</b> <span class="dot ${u.team}"></span>${esc(u.teamLabel)} · ${u.km} km · poziom ${u.level}${u.city?' · '+esc(u.city):''}</p>`).join('');}catch(e){$('rankings').innerHTML=`<p class="err">${esc(e.message)}</p>`;}}
+ $('rankings').innerHTML=d.rankings.map((u,i)=>`<div class="rank-row"><span class="pos">${i+1}</span>${avatarHtml(u)}<div class="grow"><b>${esc(u.username)}</b><br><span class="muted"><span class="dot ${u.team}"></span>${esc(u.teamLabel)} · poziom ${u.level}${u.city?' · '+esc(u.city):''}</span></div><span class="km">${u.km} km</span></div>`).join('');}catch(e){$('rankings').innerHTML=`<p class="err">${esc(e.message)}</p>`;}}
 $('rankBtn').onclick=refreshRanking;['rankScope','rankPeriod','rankDisc'].forEach(id=>$(id).onchange=refreshRanking);
-async function refreshChallenges(){if(!me)return;try{const d=await api('/api/challenges');const render=list=>list.map(c=>{const pct=Math.min(100,Math.round(c.value/c.target*100));return `<div class="card"><b>${esc(c.name)}</b><p class="muted">${c.value} / ${c.target} · nagroda ${c.reward} TRAZKÓW i ${c.xp} XP</p><div class="progress"><i style="width:${pct}%"></i></div><button class="btn" data-claim="${esc(c.claimKey)}" ${c.done&&!c.claimed?'':'disabled style="opacity:.45;margin-top:10px"'}>${c.claimed?'Odebrane':c.done?'Odbierz nagrodę':'W trakcie'}</button></div>`;}).join('');
+async function refreshChallenges(){if(!me)return;try{const d=await api('/api/challenges');const render=list=>list.map(c=>{const pct=Math.min(100,Math.round(c.value/c.target*100));return `<div class="challenge"><b>${esc(c.name)}</b><p class="muted">${c.value} / ${c.target} · nagroda ${c.reward} TRAZKÓW i ${c.xp} XP</p><div class="progress"><i style="width:${pct}%"></i></div><button class="btn" data-claim="${esc(c.claimKey)}" ${c.done&&!c.claimed?'':'disabled'}>${c.claimed?'Odebrane':c.done?'Odbierz nagrodę':'W trakcie'}</button></div>`;}).join('');
  $('challenges').innerHTML='<h4>Tygodniowe</h4>'+render(d.challenges.filter(c=>c.period==='week'))+'<h4>Miesięczne</h4>'+render(d.challenges.filter(c=>c.period==='month'));
  document.querySelectorAll('[data-claim]').forEach(b=>b.onclick=async()=>{try{const r=await api('/api/challenges/claim',{method:'POST',body:JSON.stringify({claimKey:b.dataset.claim})});me=r.user;renderProfile();refreshChallenges();refreshShop();}catch(e){alert(e.message);}});}catch{}}
 
 // friends, feed, kudos, comments
-function activityHtml(a){return `<div class="card" style="margin:10px 0">${avatarHtml(a)} <b>${esc(a.username)}</b> · ${esc(a.discipline)} · ${a.creditedKm} km${a.zoneName?' · '+esc(a.zoneName):''}<br><span class="muted">${new Date(a.createdAt).toLocaleString('pl-PL')} · ${Math.floor(a.durationSec/60)} min</span>
+function activityHtml(a){return `<div class="card" style="margin:10px 0;border-radius:20px">${avatarHtml(a)} <b>${esc(a.username)}</b> · ${esc(a.discipline)} · ${a.creditedKm} km${a.zoneName?' · '+esc(a.zoneName):''}<br><span class="muted">${new Date(a.createdAt).toLocaleString('pl-PL')} · ${Math.floor(a.durationSec/60)} min</span>
  <div class="row" style="margin-top:8px"><button class="btn2 smallbtn" data-kudos="${a.id}">${a.kudoed?'♥':'♡'} Kudos (${a.kudosCount})</button></div>
  <div>${(a.comments||[]).map(c=>`<p class="comment"><b>${esc(c.username)}:</b> ${esc(c.text)}</p>`).join('')}</div>
  <div class="row"><input placeholder="Komentarz" id="comment-${a.id}" style="margin:0"><button class="btn2 smallbtn" data-comment="${a.id}" style="flex:0 0 110px">Dodaj</button></div></div>`;}
@@ -124,9 +131,14 @@ function bindActivityButtons(){document.querySelectorAll('[data-kudos]').forEach
 async function refreshFriends(){if(!me)return;try{const[f,feed]=await Promise.all([api('/api/friends'),api('/api/feed')]);
  $('pendingBadge').textContent=f.pendingCount;$('pendingBadge').classList.toggle('hidden',!f.pendingCount);
  $('incoming').innerHTML=f.incoming.length?f.incoming.map(r=>`<p>${avatarHtml(r.from)} <b>${esc(r.from.username)}</b> chce dodać Cię do znajomych.</p><div class="row"><button class="btn" data-accept="${r.id}">Akceptuj</button><button class="btn2" data-reject="${r.id}">Odrzuć</button></div>`).join(''):'Brak zaproszeń.';
- $('friendsList').innerHTML=f.friends.length?f.friends.map(x=>`<p>${avatarHtml(x)} <b>${esc(x.username)}</b> · ${esc(x.teamLabel)} · poziom ${x.level}</p>`).join(''):'Brak znajomych.';
+ $('friendsList').innerHTML=f.friends.length?f.friends.map(x=>`<div class="person">${avatarHtml(x)}<div class="grow"><b>${esc(x.username)}</b><br><span class="muted"><span class="dot ${x.team}"></span>${esc(x.teamLabel)} · poziom ${x.level}</span></div>${trazekHtml(x.character,x.skin,{small:true})}</div>`).join(''):'Brak znajomych.';
  $('feed').innerHTML=feed.feed.length?feed.feed.map(activityHtml).join(''):'Nie ma jeszcze postów.';
  $('mine').innerHTML=feed.mine.length?feed.mine.map(activityHtml).join(''):'Brak aktywności.';
+ const recent=[...feed.mine,...feed.feed].sort((a,b)=>new Date(b.createdAt)-new Date(a.createdAt)).slice(0,5);
+ const discIcon={marsz:'🚶',bieg:'🏃',rower:'🚴'};
+ $('homeRecent').innerHTML=recent.length?recent.map(a=>`<div class="act"><span style="font-size:26px">${discIcon[a.discipline]||'⚡'}</span><div class="grow"><b>${esc(a.username)} · ${esc(a.discipline)}</b><br><span class="muted">${a.zoneName?esc(a.zoneName)+' · ':''}${new Date(a.createdAt).toLocaleDateString('pl-PL')} · ${Math.floor(a.durationSec/60)} min</span></div><span class="km">${a.creditedKm} km</span></div>`).join(''):'<p class="muted">Brak aktywności. Zrób pierwszy trening.</p>';
+ const today=new Date().toDateString();const todayKm=feed.mine.filter(a=>new Date(a.createdAt).toDateString()===today).reduce((sum,a)=>sum+(+a.creditedKm||0),0);
+ $('homeToday').textContent=todayKm.toFixed(1).replace('.',',')+' km';
  document.querySelectorAll('[data-accept]').forEach(b=>b.onclick=()=>respond(b.dataset.accept,true));
  document.querySelectorAll('[data-reject]').forEach(b=>b.onclick=()=>respond(b.dataset.reject,false));bindActivityButtons();}catch{}}
 async function respond(requestId,accept){await api('/api/friends/respond',{method:'POST',body:JSON.stringify({requestId,accept})}).catch(e=>alert(e.message));refreshFriends();}
@@ -147,7 +159,13 @@ function renderProfile(){if(!me)return;$('who').innerHTML=`<span class="dot ${me
  $('pGender').value=me.gender;$('pCharacter').value=me.character;$('pAge').value=me.age||'';$('pHeight').value=me.heightCm||'';$('pWeight').value=me.weightKg||'';$('pNationality').value=me.nationality||'';$('pCountry').value=me.country||'';$('pCity').value=me.city||'';$('pLanguage').value=me.language||'pl';
  $('referralCode').textContent=me.referralCode||'';$('modCodes').classList.toggle('hidden',!me.moderator);
  $('setVoice').checked=!!me.settings?.voice;$('setVibration').checked=!!me.settings?.vibration;$('setRoutePrivate').checked=!!me.settings?.routePrivate;$('setMarketing').checked=!!me.settings?.marketing;
- $('premiumState').textContent=me.premium?'Premium aktywne.':'Premium nieaktywne. Płatności nie są jeszcze podłączone.';}
+ $('premiumState').textContent=me.premium?'Premium aktywne.':'Premium nieaktywne. Płatności nie są jeszcze podłączone.';
+ $('homeAvatar').src=$('avatarImg').src;$('homeName').textContent=me.username;
+ $('homeHello').textContent='Cześć, poziom '+(me.level||1);
+ $('homeTeam').innerHTML=`<span class="dot ${me.team}"></span><b>${esc(me.teamLabel)}</b>${me.premium?' · ⭐ Premium':''}${me.moderator?' · Moderator':''}`;
+ $('homeTrazek').innerHTML=trazekHtml(me.character,me.skin,{live:true,anim:training&&!paused?discipline:'idle'});
+ $('homeXpBar').style.width=pct+'%';$('homeXpText').textContent=`${me.xp||0} XP · do poziomu ${(me.level||1)+1} brakuje ${Math.max(0,(me.xpForNext||0)-(me.xpInLevel||0))} XP`;
+ $('homeTotal').textContent=(me.totalKm||0)+' km';$('homeStreak').textContent=me.streak||0;$('homeWallet').textContent=me.trazki||0;}
 let avatarData=null;
 $('avatarFile').onchange=()=>{const f=$('avatarFile').files[0];if(!f)return;const img=new Image();img.onload=()=>{const c=document.createElement('canvas');const s=Math.min(320,img.width,img.height);c.width=s;c.height=s;const ctx=c.getContext('2d');const side=Math.min(img.width,img.height);ctx.drawImage(img,(img.width-side)/2,(img.height-side)/2,side,side,0,0,s,s);avatarData=c.toDataURL('image/jpeg',0.82);$('avatarImg').src=avatarData;};img.src=URL.createObjectURL(f);};
 $('saveProfile').onclick=async()=>{try{const body={gender:$('pGender').value,character:$('pCharacter').value,age:$('pAge').value,heightCm:$('pHeight').value,weightKg:$('pWeight').value,nationality:$('pNationality').value,country:$('pCountry').value,city:$('pCity').value,language:$('pLanguage').value};if(avatarData)body.avatar=avatarData;const d=await api('/api/profile',{method:'POST',body:JSON.stringify(body)});me=d.user;avatarData=null;applyLanguage();renderProfile();$('profileMsg').textContent='Profil zapisany.';}catch(e){$('profileMsg').textContent=e.message;}};
@@ -157,7 +175,7 @@ $('changeTeamBtn').onclick=async()=>{try{await api('/api/profile/paid-change',{m
 async function refreshShop(){if(!me)return;try{const d=await api('/api/shop');me=d.user;renderProfile();
  $('wardrobe').innerHTML=d.skins.map(s=>`<div class="card skin-card">${trazekHtml(me.character,s.id,{small:true,live:s.equipped})}<b>${esc(s.name)}</b><p class="muted">${s.owned?'Posiadasz':`${me.premium?s.pricePremium:s.price} TRAZKÓW${me.premium?' (Premium -20%)':''}`}</p><button class="${s.equipped?'btn2':'btn'}" data-skin="${s.id}">${s.equipped?'Założony':s.owned?'Załóż':'Kup i załóż'}</button></div>`).join('');
  document.querySelectorAll('[data-skin]').forEach(b=>b.onclick=async()=>{try{const r=await api('/api/shop/skin',{method:'POST',body:JSON.stringify({skinId:b.dataset.skin})});me=r.user;renderProfile();refreshShop();refreshRanking();}catch(e){alert(e.message);}});
- $('packs').innerHTML=d.packs.map(p=>`<p><b>${p.trazki} TRAZKÓW</b> · ${esc(p.price)} <button class="btn2 smallbtn" data-pack="${p.trazki}" style="float:right">Kup</button></p>`).join('');
+ $('packs').innerHTML=d.packs.map(p=>`<div class="pack"><span class="coin">🪙</span><div class="grow"><b>${p.trazki} TRAZKÓW</b><br><span class="muted">${esc(p.price)}</span></div><button class="btn2 smallbtn" data-pack="${p.trazki}">Kup</button></div>`).join('');
  document.querySelectorAll('[data-pack]').forEach(b=>b.onclick=async()=>{try{await api('/api/shop/pack',{method:'POST',body:JSON.stringify({trazki:+b.dataset.pack})});}catch(e){$('adMsg').textContent=e.message;}});
  $('adBtn').textContent=`Obejrzyj reklamę, zgarnij 5 TRAZKÓW (${d.ad.used}/${d.ad.limit} dziś)`;$('adBtn').disabled=d.ad.used>=d.ad.limit;$('adBtn').style.opacity=d.ad.used>=d.ad.limit?0.45:1;
 }catch{}}
@@ -167,4 +185,4 @@ $('redeemBtn').onclick=async()=>{try{const d=await api('/api/codes/redeem',{meth
 $('createCodeBtn').onclick=async()=>{try{const d=await api('/api/codes/create',{method:'POST',body:JSON.stringify({code:$('newCode').value,trazki:+$('newCodeTrazki').value,premiumDays:+$('newCodePremium').value,limit:+$('newCodeLimit').value})});$('codeMsg').textContent=`Utworzono kod ${d.code.code}.`;}catch(e){$('codeMsg').textContent=e.message;}};
 $('deleteBtn').onclick=async()=>{if(!confirm('Na pewno usunąć konto? Tej operacji nie cofniesz.'))return;try{await api('/api/account/delete',{method:'POST',body:JSON.stringify({password:$('deletePassword').value})});location.reload();}catch(e){$('deleteMsg').textContent=e.message;}};
 
-api('/api/me').then(d=>{if(d.user){me=d.user;enterApp();}}).catch(()=>{});
+const splashAt=Date.now();api('/api/me').then(d=>{if(d.user){me=d.user;enterApp();}else setTimeout(hideSplash,Math.max(0,900-(Date.now()-splashAt)));}).catch(()=>setTimeout(hideSplash,900));
