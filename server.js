@@ -73,6 +73,8 @@ function readRaw(req){return new Promise((resolve,reject)=>{let d='';req.on('dat
 function sessionUser(req){const m=(req.headers.cookie||'').match(/trazen_session=([a-f0-9]+)/);if(!m)return null;const s=mem.sessions[m[1]];if(!s||s.expires<now())return null;return mem.users.find(u=>u.id===s.userId)||null;}
 function setSession(userId){const token=uid()+uid();mem.sessions[token]={userId,expires:now()+30*24*3600e3};saveSoon();return{'Set-Cookie':`trazen_session=${token}; HttpOnly; Path=/; SameSite=Lax; Max-Age=${30*24*3600}`};}
 function needUser(req,res){const u=sessionUser(req);if(!u)send(res,401,{error:'Zaloguj się.'});return u;}
+// Konta testowe agentow nie pokazuja sie w rankingach ani wyszukiwarce.
+function isTestAccount(x){return !!x&&(/^(test[_-]|audit)/i.test(x.username||'')||/@example\.com$/i.test(x.email||''));}
 function activityView(a,me){const owner=mem.users.find(u=>u.id===a.userId);const {points,...rest}=a;return{...rest,avatar:owner?owner.avatar:'',skin:owner?owner.skin:'podstawowy',character:owner?owner.character:'chlopak',kudosCount:mem.kudos.filter(k=>k.activityId===a.id).length,kudoed:mem.kudos.some(k=>k.activityId===a.id&&k.userId===me.id),comments:mem.comments.filter(c=>c.activityId===a.id).slice(-20)};}
 function periodStart(period){const d=new Date();if(period==='week'){d.setDate(d.getDate()-((d.getDay()+6)%7));d.setHours(0,0,0,0);return d.getTime();}if(period==='month')return new Date(d.getFullYear(),d.getMonth(),1).getTime();return 0;}
 function challengesFor(u){const startW=periodStart('week'),startM=periodStart('month');const sum=(from,disc)=>creditedActs(u.id).filter(a=>a.createdAt>=from&&(!disc||a.discipline===disc)).reduce((s,a)=>s+(a.creditedKm||0),0);const count=from=>creditedActs(u.id).filter(a=>a.createdAt>=from).length;const defs=[
@@ -288,7 +290,9 @@ function weatherAdvice(c){const t=c.temperature_2m,wind=c.wind_speed_10m,prec=c.
  if(t!==undefined&&t>28)return'Upał: woda, czapka, trening rano albo wieczorem.';
  if(wind>35)return'Silny wiatr: wybierz osłoniętą trasę, na rowerze uważaj na podmuchy.';
  return'Dobre warunki na trening. Pamiętaj o wodzie.';}
-const boundaryCache=new Map();
+const boundaryCache=new Map(),boundaryInFlight=new Map();
+async function boundaryDbGet(key){if(!pool)return null;try{await pool.query('CREATE TABLE IF NOT EXISTS trazen_boundary_cache(key TEXT PRIMARY KEY,at BIGINT,data JSONB)');const r=await pool.query('SELECT at,data FROM trazen_boundary_cache WHERE key=$1',[key]);if(r.rows[0]&&Date.now()-Number(r.rows[0].at)<7*24*3600e3)return r.rows[0].data;}catch(e){console.error('boundary db get',e.message);}return null;}
+async function boundaryDbSet(key,data){if(!pool)return;try{await pool.query('CREATE TABLE IF NOT EXISTS trazen_boundary_cache(key TEXT PRIMARY KEY,at BIGINT,data JSONB)');await pool.query('INSERT INTO trazen_boundary_cache(key,at,data) VALUES($1,$2,$3) ON CONFLICT(key) DO UPDATE SET at=$2,data=$3',[key,Date.now(),JSON.stringify(data)]);}catch(e){console.error('boundary db set',e.message);}}
 const OVERPASS_ENDPOINTS=['https://overpass-api.de/api/interpreter','https://overpass.kumi.systems/api/interpreter','https://overpass.private.coffee/api/interpreter','https://overpass.nchc.org.tw/api/interpreter','https://maps.mail.ru/osm/tools/overpass/api/interpreter'];
 function closePt(a,b){return Math.abs(a[0]-b[0])<2e-6&&Math.abs(a[1]-b[1])<2e-6;}
 function stitchRings(ways){
@@ -319,28 +323,32 @@ function simplifyRing(ring,max=400){
  return out;
 }
 async function overpassQuery(q,timeoutMs){
+ // Rownolegle do 3 serwerow Overpass: sekwencyjnie pierwsze pobranie po
+ // uspieniu Rendera trwalo 17-27 s i granice wygladaly na niewidoczne.
  const errors=[];
- // Najpierw wszystkie serwery Overpass przez fetch, potem te same przez
- // https z Node (gdy globalny fetch na hostingu odmawia od razu).
- for(const mode of['fetch','https']){
-  for(const endpoint of OVERPASS_ENDPOINTS){
-   try{
-    const data=mode==='https'
-     ?await httpsJson(endpoint,{method:'POST',headers:{'Content-Type':'application/x-www-form-urlencoded'},body:'data='+encodeURIComponent(q)},timeoutMs)
-     :await fetchJson(endpoint,{method:'POST',headers:{'Content-Type':'application/x-www-form-urlencoded'},body:'data='+encodeURIComponent(q)},timeoutMs,'fetch');
-    if(!data||!Array.isArray(data.elements))throw new Error('overpass bez elements '+endpoint);
-    return{data,endpoint};
-   }catch(e){errors.push(mode+' '+endpoint.split('/')[2]+': '+e.message);}
-  }
- }
+ const attempt=(endpoint,mode)=> (mode==='https'
+   ?httpsJson(endpoint,{method:'POST',headers:{'Content-Type':'application/x-www-form-urlencoded'},body:'data='+encodeURIComponent(q)},timeoutMs)
+   :fetchJson(endpoint,{method:'POST',headers:{'Content-Type':'application/x-www-form-urlencoded'},body:'data='+encodeURIComponent(q)},timeoutMs,'fetch'))
+  .then(data=>{if(!data||!Array.isArray(data.elements))throw new Error('overpass bez elements');return{data,endpoint};})
+  .catch(e=>{errors.push(mode+' '+endpoint.split('/')[2]+': '+e.message);throw e;});
+ try{return await Promise.any(OVERPASS_ENDPOINTS.slice(0,3).map(ep=>attempt(ep,'fetch')));}catch{}
+ try{return await Promise.any(OVERPASS_ENDPOINTS.map(ep=>attempt(ep,'https')));}catch{}
  throw new Error('Overpass niedostępny ('+errors.join('; ')+')');
 }
 async function fetchBoundaries(lat,lng){
  // Cache per zaokrąglony środek (Kraków 50.06,19.94 != Warszawa 52.23,21.01),
  // tylko udane odpowiedzi; błąd Overpass nie jest cache'owany.
- const key=`v4:${lat.toFixed(2)},${lng.toFixed(2)}`;
+ const key=`v5:${lat.toFixed(2)},${lng.toFixed(2)}`;
  const hit=boundaryCache.get(key);
  if(hit&&Date.now()-hit.at<24*3600e3)return{...hit.data,cached:true};
+ const dbHit=await boundaryDbGet(key);
+ if(dbHit){boundaryCache.set(key,{at:Date.now(),data:dbHit});return{...dbHit,cached:true};}
+ if(boundaryInFlight.has(key))return boundaryInFlight.get(key);
+ const work=fetchBoundariesFresh(lat,lng,key);
+ boundaryInFlight.set(key,work);
+ try{return await work;}finally{boundaryInFlight.delete(key);}
+}
+async function fetchBoundariesFresh(lat,lng,key){
  const timeoutMs=Math.max(5000,+process.env.OVERPASS_TIMEOUT_MS||25000);
  // Dzielnice (9) i wsie/miasta (8) są strefami TRAZEN; osiedla (10) tylko
  // jako uzupełnienie. Wcześniej sortowanie malejąco po admin_level przy
@@ -371,7 +379,7 @@ async function fetchBoundaries(lat,lng){
  const sliced=features.slice(0,250);
  const countsByAdminLevel={};sliced.forEach(f=>{countsByAdminLevel[f.properties.adminLevel]=(countsByAdminLevel[f.properties.adminLevel]||0)+1;});
  const out={type:'FeatureCollection',features:sliced,center:{lat,lng},count:sliced.length,totalFound:features.length,countsByAdminLevel,cached:false,endpoint:result.endpoint,source:'OpenStreetMap Overpass, admin_level 9 (dzielnice) > 8 (wsie/miasta) > 10 (osiedla), 25 km'};
- boundaryCache.set(key,{at:Date.now(),data:out});
+ boundaryCache.set(key,{at:Date.now(),data:out});boundaryDbSet(key,out);
  return out;
 }
 const routes={
@@ -465,7 +473,7 @@ const routes={
    if(scope==='city')return (x.city||'').toLowerCase()===city;
    if(scope==='district')return district&&(((x.district||'').toLowerCase()===district)||creditedActs(x.id).some(a=>a.createdAt>=from&&(a.zoneName||'').toLowerCase()===district));
    return city?(x.city||'').toLowerCase()===city:(x.country||'').toLowerCase()===country;};
-  let rows=mem.users.filter(inScope).map(x=>{const km=creditedActs(x.id).filter(a=>a.createdAt>=from&&(disc==='all'||a.discipline===disc)).reduce((sum,a)=>sum+(a.creditedKm||0),0);return{...publicUser(x,u),km:+km.toFixed(2)};})
+  let rows=mem.users.filter(x=>!isTestAccount(x)||x.id===u.id).filter(inScope).map(x=>{const km=creditedActs(x.id).filter(a=>a.createdAt>=from&&(disc==='all'||a.discipline===disc)).reduce((sum,a)=>sum+(a.creditedKm||0),0);return{...publicUser(x,u),km:+km.toFixed(2)};})
    .filter(x=>!q||x.username.toLowerCase().includes(q)||(x.city||'').toLowerCase().includes(q)||(x.district||'').toLowerCase().includes(q)||(x.country||'').toLowerCase().includes(q))
    .sort((a,b)=>b.km-a.km||b.level-a.level);
   const total=rows.length;rows=rows.slice(0,100).map((x,i)=>{const row={...x,rank:i+1};if(u.moderator||x.id===u.id){const owner=mem.users.find(y=>y.id===x.id);if(owner)row.playerId=owner.playerId;}return row;});
@@ -529,7 +537,7 @@ const routes={
  'GET /api/teams/podium':async(req,res,body,url)=>{const u=needUser(req,res);if(!u)return;send(res,200,teamPodium(url));},
  'GET /api/rankings/teams':async(req,res,body,url)=>{const u=needUser(req,res);if(!u)return;send(res,200,teamPodium(url));},
  'GET /api/rankings/countries':async(req,res,body,url)=>{const u=needUser(req,res);if(!u)return;const period=url.searchParams.get('period')||'month',disc=url.searchParams.get('discipline')||'all',from=periodStart(period);const map={};
-  for(const x of mem.users){const km=creditedActs(x.id).filter(a=>a.createdAt>=from&&(disc==='all'||a.discipline===disc)).reduce((s,a)=>s+(a.creditedKm||0),0);const key=(x.country||'Polska').toLowerCase();map[key]=map[key]||{country:x.country||'Polska',km:0,players:0};map[key].km+=km;map[key].players++;}
+  for(const x of mem.users.filter(x=>!isTestAccount(x))){const km=creditedActs(x.id).filter(a=>a.createdAt>=from&&(disc==='all'||a.discipline===disc)).reduce((s,a)=>s+(a.creditedKm||0),0);const key=(x.country||'Polska').toLowerCase();map[key]=map[key]||{country:x.country||'Polska',km:0,players:0};map[key].km+=km;map[key].players++;}
   const countries=Object.values(map).map(c=>({...c,km:+c.km.toFixed(2)})).sort((a,b)=>b.km-a.km).map((c,i)=>({...c,rank:i+1}));
   send(res,200,{countries,podium:countries.slice(0,3),period,discipline:disc});},
  'POST /api/follow':async(req,res,body)=>{const u=needUser(req,res);if(!u)return;const t=mem.users.find(x=>x.id===body.userId||x.username.toLowerCase()===String(body.username||'').toLowerCase());if(!t||t.id===u.id)return send(res,404,{error:'Nie ma takiego gracza.'});
@@ -544,9 +552,9 @@ const routes={
  'POST /api/codes/create':async(req,res,body)=>{const u=needUser(req,res);if(!u)return;if(!u.moderator)return send(res,403,{error:'Tylko moderator Sztunia13 może tworzyć kody bonusowe.'});const code=String(body.code||'').trim().toUpperCase();if(!/^[A-Z0-9-]{4,24}$/.test(code))return send(res,400,{error:'Kod: 4-24 znaki, wielkie litery, cyfry i -.'});if(mem.bonusCodes.some(c=>c.code===code))return send(res,409,{error:'Taki kod już istnieje.'});const c={code,trazki:Math.max(0,Math.min(100000,+body.trazki||0)),premiumDays:Math.max(0,Math.min(365,+body.premiumDays||0)),limit:Math.max(1,Math.min(10000,+body.limit||1)),uses:0,createdAt:now()};mem.bonusCodes.push(c);saveSoon();send(res,201,{code:c});},
  'GET /api/notifications':async(req,res)=>{const u=needUser(req,res);if(!u)return;send(res,200,{notifications:mem.notifications.filter(n=>n.userId===u.id).slice(0,50)});},
  'POST /api/notifications/read':async(req,res)=>{const u=needUser(req,res);if(!u)return;mem.notifications.forEach(n=>{if(n.userId===u.id)n.read=true;});saveSoon();send(res,200,{ok:true});},
- 'GET /api/users/search':async(req,res,body,url)=>{const u=needUser(req,res);if(!u)return;const q=(url.searchParams.get('q')||'').toLowerCase();if(q.length<2)return send(res,200,{users:[]});send(res,200,{users:mem.users.filter(x=>x.id!==u.id&&x.username.toLowerCase().includes(q)).slice(0,20).map(x=>({...publicUser(x,u),relation:areFriends(u.id,x.id)?'friends':mem.friendRequests.some(r=>r.from===u.id&&r.to===x.id&&r.status==='pending')?'sent':mem.friendRequests.some(r=>r.from===x.id&&r.to===u.id&&r.status==='pending')?'received':'none'}))});},
+ 'GET /api/users/search':async(req,res,body,url)=>{const u=needUser(req,res);if(!u)return;const q=(url.searchParams.get('q')||'').toLowerCase();if(q.length<2)return send(res,200,{users:[]});send(res,200,{users:mem.users.filter(x=>x.id!==u.id&&!isTestAccount(x)&&x.username.toLowerCase().includes(q)).slice(0,20).map(x=>({...publicUser(x,u),relation:areFriends(u.id,x.id)?'friends':mem.friendRequests.some(r=>r.from===u.id&&r.to===x.id&&r.status==='pending')?'sent':mem.friendRequests.some(r=>r.from===x.id&&r.to===u.id&&r.status==='pending')?'received':'none'}))});},
  'POST /api/friends/request':async(req,res,body)=>{const u=needUser(req,res);if(!u)return;const t=mem.users.find(x=>x.id===body.userId);if(!t||t.id===u.id)return send(res,404,{error:'Nie ma takiego użytkownika.'});if(areFriends(u.id,t.id))return send(res,409,{error:'Już jesteście znajomymi.'});if(mem.friendRequests.some(r=>r.status==='pending'&&((r.from===u.id&&r.to===t.id)||(r.from===t.id&&r.to===u.id))))return send(res,409,{error:'Zaproszenie już czeka.'});const r={id:uid(),from:u.id,to:t.id,status:'pending',createdAt:now()};mem.friendRequests.push(r);notify(t.id,`${u.username} chce dodać Cię do znajomych.`);saveSoon();send(res,201,{request:r});},
- 'GET /api/friends':async(req,res)=>{const u=needUser(req,res);if(!u)return;const incoming=mem.friendRequests.filter(r=>r.to===u.id&&r.status==='pending').map(r=>({id:r.id,from:publicUser(mem.users.find(x=>x.id===r.from),u),createdAt:r.createdAt}));const outgoing=mem.friendRequests.filter(r=>r.from===u.id&&r.status==='pending').map(r=>({id:r.id,to:publicUser(mem.users.find(x=>x.id===r.to),u),createdAt:r.createdAt}));const rankOrder=mem.users.map(x=>({id:x.id,km:creditedActs(x.id).reduce((sum,a)=>sum+(a.creditedKm||0),0)})).sort((a,b)=>b.km-a.km);
+ 'GET /api/friends':async(req,res)=>{const u=needUser(req,res);if(!u)return;const incoming=mem.friendRequests.filter(r=>r.to===u.id&&r.status==='pending').map(r=>({id:r.id,from:publicUser(mem.users.find(x=>x.id===r.from),u),createdAt:r.createdAt}));const outgoing=mem.friendRequests.filter(r=>r.from===u.id&&r.status==='pending').map(r=>({id:r.id,to:publicUser(mem.users.find(x=>x.id===r.to),u),createdAt:r.createdAt}));const rankOrder=mem.users.filter(x=>!isTestAccount(x)).map(x=>({id:x.id,km:creditedActs(x.id).reduce((sum,a)=>sum+(a.creditedKm||0),0)})).sort((a,b)=>b.km-a.km);
 const rankPos=Object.fromEntries(rankOrder.map((x,i)=>[x.id,i+1]));
 const friends=mem.friendships.flatMap(f=>f.a===u.id?[f.b]:f.b===u.id?[f.a]:[]).map(id=>({...publicUser(mem.users.find(x=>x.id===id),u),rankPos:rankPos[id]||null}));send(res,200,{incoming,outgoing,friends,pendingCount:incoming.length});},
  'POST /api/friends/respond':async(req,res,body)=>{const u=needUser(req,res);if(!u)return;const r=mem.friendRequests.find(x=>x.id===body.requestId&&x.to===u.id&&x.status==='pending');if(!r)return send(res,404,{error:'Nie ma takiego zaproszenia.'});if(body.accept===true){r.status='accepted';if(!areFriends(r.from,r.to))mem.friendships.push({a:r.from,b:r.to,createdAt:now()});notify(r.from,`${u.username} zaakceptował zaproszenie do znajomych.`);}else r.status='rejected';saveSoon();send(res,200,{ok:true,status:r.status});},
