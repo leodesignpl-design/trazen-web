@@ -15,7 +15,44 @@ const SKINS=[
  {id:'nocny-bohater',name:'Nocny Bohater',price:2200,colors:['#050505','#444']},
 ];
 const PACKS=[{trazki:450,price:'4,99 zł'},{trazki:650,price:'6,99 zł'},{trazki:1400,price:'13,99 zł'},{trazki:2600,price:'22,99 zł'},{trazki:5800,price:'44,99 zł'}];
-const BAD_WORDS=['kurw','chuj','pizd','jeb','hitler','stalin','fuck','shit','bitch','nigger'];
+// Czarna lista tylko do nickow przy rejestracji (Dawid 29.12.2026):
+// polskie i angielskie przeklenstwa oraz nazwiska zbrodniarzy wojennych.
+// Komentarze nie sa filtrowane, tam mozna przeklnac.
+const BAD_WORDS=[
+ // PL przeklenstwa (rdzenie, lapia odmiany)
+ 'kurw','chuj','huj','pizd','jeb','pierdol','spierdal','wypierdal','odpierdol',
+ 'skurwysyn','skurwiel','suka','dziwk','szmat','kurtyzan','cipa','cipk','kutas',
+ 'fiut','palant','dupsko','gowno','gowniarz','srac','sraka','zesrac','posrac',
+ 'wyruch','ruchac','ruchanie','pedal','ciota','debil','idiot','kretyn','imbecyl',
+ 'zjeb','wyjeb','najeb','ujeb','dojeb','przyjeb','rozjeb','wjeb','odjeb','zajeb',
+ 'matkojeb','pedofil','gwalciciel','nekrofil','zoofil','nazista','nazizm','faszyst',
+ 'rasista','zydek','czarnuch','ciapaty','pedalsk','lesba','transwestyt',
+ // EN przeklenstwa i obelgi
+ 'fuck','fucker','fucking','motherfucker','shit','bullshit','bitch','bastard',
+ 'asshole','dickhead','dick','cock','pussy','cunt','whore','slut','nigger','nigga',
+ 'faggot','retard','moron','idiot','stupid','wanker','twat','prick','bollocks',
+ 'pedophile','paedophile','rapist','nazi','fascist','racist','terrorist',
+ // Zbrodniarze wojenni i dyktatorzy
+ 'hitler','stalin','himmler','goebbels','mengele','eichmann','heydrich','goering',
+ 'goring','hess','bormann','ribbentrop','keitel','jodl','donitz','speer',
+ 'globocnik','stangl','demjanjuk','milosevic','mladic','karadzic','polpot','idiamin',
+ 'saddamhussein','saddam','binladen','osamabinladen','mussolini','franco','pinochet',
+ 'ceausescu','kimdzong','kimjong','maozedong','lenin','trocki','beria','jezhov',
+ 'jezow','dzierzynski','bandera','szuchewycz','shukhevych','quisling','petain',
+ 'laval','horthy','antonescu','pavelic','tiso','szalasi','degrelle','mussert',
+];
+function normalizeNick(name){
+ return String(name||'').toLowerCase()
+  .replace(/ł/g,'l').replace(/đ/g,'d').replace(/ß/g,'ss')
+  .normalize('NFD').replace(/[\u0300-\u036f]/g,'')
+  .replace(/0/g,'o').replace(/1/g,'i').replace(/3/g,'e').replace(/4/g,'a')
+  .replace(/5/g,'s').replace(/7/g,'t').replace(/@/g,'a').replace(/\$/g,'s')
+  .replace(/[^a-z]/g,'');
+}
+function isBadUsername(name){
+ const n=normalizeNick(name);
+ return BAD_WORDS.some(w=>n.includes(w));
+}
 let pool=null,mem=null;
 function emptyState(){return{users:[],sessions:{},presence:{},activities:[],zoneTotals:{},friendRequests:[],friendships:[],kudos:[],comments:[],bonusCodes:[],zoneHistory:[],notifications:[],premiumAwards:[],cityAwards:[],follows:[]};}
 function emptyTeamTotals(){return Object.fromEntries(TEAMS.map(t=>[t,0]));}
@@ -113,8 +150,9 @@ function notify(userId,text,type='info',meta={}){mem.notifications.unshift({id:u
 function send(res,code,obj,headers={}){res.writeHead(code,{'Content-Type':'application/json; charset=utf-8',...headers});res.end(JSON.stringify(obj));}
 function readBody(req){return new Promise((resolve,reject)=>{let d='';req.on('data',c=>{d+=c;if(d.length>4e6)req.destroy();});req.on('end',()=>{try{resolve(d?JSON.parse(d):{});}catch{reject(new Error('bad json'));}});req.on('error',reject);});}
 function readRaw(req){return new Promise((resolve,reject)=>{let d='';req.on('data',c=>{d+=c;if(d.length>4e6)req.destroy();});req.on('end',()=>resolve(d));req.on('error',reject);});}
-function sessionUser(req){const m=(req.headers.cookie||'').match(/trazen_session=([a-f0-9]+)/);if(!m)return null;const s=mem.sessions[m[1]];if(!s||s.expires<now())return null;return mem.users.find(u=>u.id===s.userId)||null;}
-function setSession(userId){const token=uid()+uid();mem.sessions[token]={userId,expires:now()+30*24*3600e3};saveSoon();return{'Set-Cookie':`trazen_session=${token}; HttpOnly; Path=/; SameSite=Lax; Max-Age=${30*24*3600}`};}
+function sessionUser(req){const bearer=String(req.headers.authorization||'').match(/^Bearer\s+([a-f0-9]+)$/i);const m=bearer||(req.headers.cookie||'').match(/trazen_session=([a-f0-9]+)/);if(!m)return null;const s=mem.sessions[m[1]];if(!s||s.expires<now())return null;return mem.users.find(u=>u.id===s.userId)||null;}
+function createSession(userId){const token=uid()+uid();mem.sessions[token]={userId,expires:now()+30*24*3600e3};saveSoon();return token;}
+function setSession(userId,token=createSession(userId)){return{'Set-Cookie':`trazen_session=${token}; HttpOnly; Path=/; SameSite=Lax; Max-Age=${30*24*3600}`};}
 function needUser(req,res){const u=sessionUser(req);if(!u)send(res,401,{error:'Zaloguj się.'});return u;}
 // Konta testowe agentow nie pokazuja sie w rankingach ani wyszukiwarce.
 function isTestAccount(x){return !!x&&(/^(test[_-]|audit)/i.test(x.username||'')||/@example\.com$/i.test(x.email||''));}
@@ -206,7 +244,7 @@ function createActivity(u,body,source='gps'){
   return{activity,zone:null,tookOver:false,xpGain:0};}
  const an=analyzePoints(body.points,discipline,body.durationSec);
  let zone=null,tookOver=false;
- if(zoneKey&&an.creditedKm>0){
+ if(body.published!==false&&zoneKey&&an.creditedKm>0){
   if(!mem.zoneTotals[zoneKey])mem.zoneTotals[zoneKey]={name:zoneName||zoneKey,city,country,lat:an.points[0]?.lat??null,lng:an.points[0]?.lng??null,totals:emptyTeamTotals(),byDiscipline:{marsz:emptyTeamTotals(),bieg:emptyTeamTotals(),rower:emptyTeamTotals()},owner:null,ownerByDiscipline:{marsz:null,bieg:null,rower:null}};
   const z=mem.zoneTotals[zoneKey];if(zoneName)z.name=zoneName;if(city)z.city=city;if(country)z.country=country;
   const before=zoneOwner(zoneKey,discipline);
@@ -228,7 +266,7 @@ function createActivity(u,body,source='gps'){
  }
  const XP_RATE={bieg:10,marsz:6,rower:3};
  const xpGain=Math.min(250,Math.round(an.creditedKm*(XP_RATE[discipline]||10))+Math.floor((an.elevationGainM||0)/10)+(tookOver?25:0));u.xp+=xpGain;
- const activity={id:uid(),userId:u.id,username:u.username,team:u.team,discipline,source,manual:false,title:String(body.title||'').slice(0,120),distanceKm:+an.distanceKm.toFixed(3),creditedKm:+an.creditedKm.toFixed(3),rejectedKm:+an.rejectedKm.toFixed(3),rejectedSegments:an.rejectedSegments,durationSec:an.durationSec,zoneKey:zoneKey||null,zoneName:zoneName||null,city:city||null,country,tookOver,published:body.published!==false,routePrivate:u.settings.routePrivate,xpGain,calories:Math.max(1,Math.round(an.creditedKm*(u.weightKg||70)*(discipline==='rower'?0.45:discipline==='marsz'?0.75:1.05))),maxSpeedKmh:an.maxSpeedKmh,elevationGainM:an.elevationGainM,elevationLossM:an.elevationLossM,elevationMinM:an.elevationMinM,elevationMaxM:an.elevationMaxM,points:an.points.map(p=>({lat:p.lat,lng:p.lng,t:p.t||null,alt:p.alt??null})),createdAt:source==='import'?(body.date&&isFinite(Date.parse(body.date))?Math.min(Date.parse(body.date),now()):(an.points.find(p=>p.t)?.t?Math.min(an.points.find(p=>p.t).t,now()):now())):now()};
+ const activity={id:uid(),userId:u.id,username:u.username,team:u.team,discipline,source,manual:false,title:String(body.title||'').slice(0,120),distanceKm:+an.distanceKm.toFixed(3),creditedKm:+an.creditedKm.toFixed(3),rejectedKm:+an.rejectedKm.toFixed(3),rejectedSegments:an.rejectedSegments,durationSec:an.durationSec,zoneKey:zoneKey||null,zoneName:zoneName||null,city:city||null,country,tookOver,zoneCredited:body.published!==false&&!!zone,zoneCreditedKm:body.published!==false&&zone?+an.creditedKm.toFixed(3):0,published:body.published!==false,routePrivate:u.settings.routePrivate,xpGain,calories:Math.max(1,Math.round(an.creditedKm*(u.weightKg||70)*(discipline==='rower'?0.45:discipline==='marsz'?0.75:1.05))),maxSpeedKmh:an.maxSpeedKmh,elevationGainM:an.elevationGainM,elevationLossM:an.elevationLossM,elevationMinM:an.elevationMinM,elevationMaxM:an.elevationMaxM,points:an.points.map(p=>({lat:p.lat,lng:p.lng,t:p.t||null,alt:p.alt??null})),createdAt:source==='import'?(body.date&&isFinite(Date.parse(body.date))?Math.min(Date.parse(body.date),now()):(an.points.find(p=>p.t)?.t?Math.min(an.points.find(p=>p.t).t,now()):now())):now()};
  mem.activities.unshift(activity);mem.activities=mem.activities.slice(0,3000);
  // Powiadomienie o serii: raz dziennie, gdy seria rośnie.
  const streak=statsFor(u.id).streak,todayKey=new Date().toISOString().slice(0,10);
@@ -346,9 +384,9 @@ function teamPodium(url){const period=url.searchParams.get('period')||'all',disc
  return{teams,podium:teams.slice(0,3),perDiscipline,period,discipline:disc,city:region.city||null,country:region.country||null};}
 function deleteActivity(u,activityId){const a=mem.activities.find(x=>x.id===activityId);if(!a)return{ok:false,status:404,error:'Nie ma takiej aktywności.'};
  if(a.userId!==u.id)return{ok:false,status:403,error:'Możesz usunąć tylko własną aktywność.'};
- if(!a.manual&&a.zoneKey&&mem.zoneTotals[a.zoneKey]&&(a.creditedKm||0)>0){const z=mem.zoneTotals[a.zoneKey];
-  z.byDiscipline[a.discipline][u.team]=Math.max(0,(z.byDiscipline[a.discipline][u.team]||0)-a.creditedKm);
-  z.totals[u.team]=Math.max(0,(z.totals[u.team]||0)-a.creditedKm);
+ if(!a.manual&&a.zoneCredited!==false&&a.zoneKey&&mem.zoneTotals[a.zoneKey]&&((a.zoneCreditedKm??a.creditedKm)||0)>0){const z=mem.zoneTotals[a.zoneKey],zk=a.zoneCreditedKm??a.creditedKm;
+  z.byDiscipline[a.discipline][u.team]=Math.max(0,(z.byDiscipline[a.discipline][u.team]||0)-zk);
+  z.totals[u.team]=Math.max(0,(z.totals[u.team]||0)-zk);
   z.ownerByDiscipline=z.ownerByDiscipline||{};const od=zoneOwner(a.zoneKey,a.discipline);z.ownerByDiscipline[a.discipline]=od?od.team:null;const ao=zoneOwner(a.zoneKey);z.owner=ao?ao.team:null;}
  if(!a.manual)u.xp=Math.max(0,u.xp-(a.xpGain??(Math.round((a.creditedKm||0)*({bieg:10,marsz:6,rower:3}[a.discipline]||10))+(a.tookOver?25:0))));
  mem.activities=mem.activities.filter(x=>x.id!==a.id);
@@ -364,7 +402,7 @@ function availability(req,res,email,username){
  if(availabilityLimited(req))return send(res,429,{error:'Za dużo sprawdzeń. Poczekaj minutę.'});
  const out={};
  if(email!==undefined&&email!==null&&String(email).trim()!==''){const e=String(email).trim();const valid=/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(e);out.email={value:e,valid,available:valid&&!mem.users.some(u=>u.email.toLowerCase()===e.toLowerCase())};}
- if(username!==undefined&&username!==null&&String(username).trim()!==''){const n=String(username).trim();const valid=/^[\p{L}\p{N}_.-]{3,24}$/u.test(n)&&!BAD_WORDS.some(w=>n.toLowerCase().includes(w));out.username={value:n,valid,available:valid&&!mem.users.some(u=>u.username.toLowerCase()===n.toLowerCase())};}
+ if(username!==undefined&&username!==null&&String(username).trim()!==''){const n=String(username).trim();const valid=/^[\p{L}\p{N}_.-]{3,24}$/u.test(n)&&!isBadUsername(n);out.username={value:n,valid,available:valid&&!mem.users.some(u=>u.username.toLowerCase()===n.toLowerCase())};}
  if(!out.email&&!out.username)return send(res,400,{error:'Podaj e-mail albo nazwę użytkownika.'});
  send(res,200,out);}
 
@@ -510,22 +548,22 @@ const routes={
   if(!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email))return send(res,400,{error:'Podaj poprawny e-mail.'});
   if(!body.password||String(body.password).length<8)return send(res,400,{error:'Hasło musi mieć co najmniej 8 znaków.'});
   if(!/^[\p{L}\p{N}_.-]{3,24}$/u.test(username))return send(res,400,{error:'Nazwa użytkownika: 3-24 znaki, litery, cyfry, _ . -'});
-  if(BAD_WORDS.some(w=>username.toLowerCase().includes(w)))return send(res,400,{error:'Nie można użyć takich słów w nicku.'});
+  if(isBadUsername(username))return send(res,400,{error:'Nie można użyć takich słów w nicku.'});
   if(!TEAMS.includes(body.team))return send(res,400,{error:'Wybierz drużynę.'});
   if(mem.users.some(u=>u.email.toLowerCase()===email.toLowerCase()))return send(res,409,{error:'Ten e-mail jest już zajęty.'});
   if(mem.users.some(u=>u.username.toLowerCase()===username.toLowerCase()))return send(res,409,{error:'Ta nazwa użytkownika jest już zajęta.'});
   const{salt,hash}=hashPassword(String(body.password));
-  const user={id:uid(),email,username,gender:['mezczyzna','kobieta','nie_podaje'].includes(body.gender)?body.gender:'nie_podaje',character:body.character==='dziewczyna'?'dziewczyna':'chlopak',team:body.team,salt,hash,createdAt:now(),avatar:'',age:body.age?+body.age:null,heightCm:body.heightCm?+body.heightCm:null,weightKg:body.weightKg?+body.weightKg:null,nationality:String(body.nationality||'Polska').slice(0,40),language:body.language==='en'?'en':'pl',country:String(body.country||'Polska').slice(0,60),city:String(body.city||'').slice(0,60),district:String(body.district||'').slice(0,80),firstName:String(body.firstName||'').slice(0,60),lastName:String(body.lastName||'').slice(0,60),dateOfBirth:validDateOfBirth(body.dateOfBirth)?body.dateOfBirth:null,weeklyGoalKm:(isFinite(+body.weeklyGoalKm)&&+body.weeklyGoalKm>0?Math.min(500,+body.weeklyGoalKm):20),trainingPlan:null,routePlans:[],coachHistory:[],streakNotified:{},xp:0,trazki:username==='Sztunia13'?80000:0,ownedSkins:['podstawowy','zolty','niebieski','czerwony'],skin:'podstawowy',premiumUntil:0,redeemedCodes:[],adViews:{},challengeClaims:[],settings:{voice:true,vibration:true,routePrivate:false,marketing:body.marketing===true||body.settings?.marketing===true,location:body.settings?.location===true,notifications:body.settings?.notifications===true,wakeLock:false}};
+  const user={id:uid(),email,username,gender:['mezczyzna','kobieta','nie_podaje'].includes(body.gender)?body.gender:'nie_podaje',character:body.character==='dziewczyna'?'dziewczyna':'chlopak',team:body.team,salt,hash,createdAt:now(),avatar:'',age:body.age?+body.age:null,heightCm:body.heightCm?+body.heightCm:null,weightKg:body.weightKg?+body.weightKg:null,nationality:String(body.nationality||'Polska').slice(0,40),language:body.language==='en'?'en':'pl',country:String(body.country||'Polska').slice(0,60),city:String(body.city||'').slice(0,60),district:String(body.district||'').slice(0,80),firstName:String(body.firstName||'').slice(0,60),lastName:String(body.lastName||'').slice(0,60),dateOfBirth:validDateOfBirth(body.dateOfBirth)?body.dateOfBirth:null,weeklyGoalKm:(isFinite(+body.weeklyGoalKm)&&+body.weeklyGoalKm>0?Math.min(500,+body.weeklyGoalKm):20),trainingPlan:null,routePlans:[],coachHistory:[],streakNotified:{},xp:0,trazki:username==='Sztunia13'?80000:0,ownedSkins:['podstawowy','zolty','niebieski','czerwony'],skin:'podstawowy',premiumUntil:0,redeemedCodes:[],adViews:{},challengeClaims:[],settings:{voice:true,vibration:true,routePrivate:false,marketing:body.marketing===true||body.settings?.marketing===true||body.consents?.marketing===true,location:body.settings?.location===true||body.consents?.liveLocation===true,notifications:body.settings?.notifications===true||body.consents?.notifications===true,wakeLock:false},consents:body.consents&&typeof body.consents==='object'?{terms:body.consents.terms===true,age16:body.consents.age16===true,health:body.consents.health===true,liveLocation:body.consents.liveLocation===true,notifications:body.consents.notifications===true,marketing:body.consents.marketing===true,analytics:body.consents.analytics===true,tracking:body.consents.tracking===true,version:String(body.consents.version||'1').slice(0,20),at:now()}:null};
   user.playerId=username==='Sztunia13'?'TRZ-SZTUNIA13':'TRZ-'+uid().slice(0,8).toUpperCase();user.moderator=username==='Sztunia13';user.referralCode='TRZ-'+uid().slice(0,6).toUpperCase();
   mem.users.push(user);
   const code=String(body.code||'').trim().toUpperCase();
   if(code)redeemCode(user,code);
-  send(res,201,{user:publicUser(user,user)},setSession(user.id));
+  const token=createSession(user.id);send(res,201,{user:publicUser(user,user),token},setSession(user.id,token));
  },
  'GET /api/auth/availability':async(req,res,body,url)=>availability(req,res,url.searchParams.get('email'),url.searchParams.get('username')),
  'POST /api/auth/check-availability':async(req,res,body)=>availability(req,res,body.email,body.username),
- 'POST /api/login':async(req,res,body)=>{const u=mem.users.find(x=>x.email.toLowerCase()===String(body.email||'').toLowerCase());if(!u||!checkPassword(String(body.password||''),u))return send(res,401,{error:'Zły e-mail albo hasło.'});send(res,200,{user:publicUser(u,u)},setSession(u.id));},
- 'POST /api/logout':async(req,res)=>{const u=sessionUser(req);const m=(req.headers.cookie||'').match(/trazen_session=([a-f0-9]+)/);if(m)delete mem.sessions[m[1]];if(u)delete mem.presence[u.id];saveSoon();send(res,200,{ok:true},{'Set-Cookie':'trazen_session=; HttpOnly; Path=/; Max-Age=0'});},
+ 'POST /api/login':async(req,res,body)=>{const u=mem.users.find(x=>x.email.toLowerCase()===String(body.email||'').toLowerCase());if(!u||!checkPassword(String(body.password||''),u))return send(res,401,{error:'Zły e-mail albo hasło.'});const token=createSession(u.id);send(res,200,{user:publicUser(u,u),token},setSession(u.id,token));},
+ 'POST /api/logout':async(req,res)=>{const u=sessionUser(req);const m=String(req.headers.authorization||'').match(/^Bearer\s+([a-f0-9]+)$/i)||(req.headers.cookie||'').match(/trazen_session=([a-f0-9]+)/);if(m)delete mem.sessions[m[1]];if(u)delete mem.presence[u.id];saveSoon();send(res,200,{ok:true},{'Set-Cookie':'trazen_session=; HttpOnly; Path=/; Max-Age=0'});},
  'GET /api/me':async(req,res)=>{const u=sessionUser(req);send(res,200,{user:u?publicUser(u,u):null});},
  'POST /api/profile':async(req,res,body)=>{const u=needUser(req,res);if(!u)return;
   if(body.avatar!==undefined){if(typeof body.avatar!=='string'||body.avatar.length>900000||(body.avatar&&!body.avatar.startsWith('data:image/')))return send(res,400,{error:'Zdjęcie jest za duże albo ma zły format.'});u.avatar=body.avatar;}
