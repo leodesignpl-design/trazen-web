@@ -3,7 +3,7 @@ process.env.DATA_FILE = require('path').join(__dirname, 'test-data.json');
 process.env.PORT = '0';
 const fs = require('fs');
 try { fs.unlinkSync(process.env.DATA_FILE); } catch {}
-const { server, initStorage } = require('../server');
+const { server, initStorage, fetchBoundaries, _clearBoundaryCache, _clearWeatherCache, _state, _normalize } = require('../server');
 
 let base;
 function client() {
@@ -14,6 +14,10 @@ function client() {
     if (sc) cookie = sc.split(';')[0];
     return { status: r.status, data: await r.json().catch(() => ({})) };
   };
+}
+async function loginCookie(email) {
+  const r = await fetch(base + '/api/login', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ email, password: 'haslo123' }) });
+  return (r.headers.get('set-cookie') || '').split(';')[0];
 }
 const post = body => ({ method: 'POST', body: JSON.stringify(body) });
 let passed = 0;
@@ -127,6 +131,220 @@ function check(name, cond) {
   check('usunięcie konta działa', r.status === 200);
   r = await d('/api/me');
   check('po usunięciu brak sesji', r.data.user === null);
+
+
+  // ===== nowe funkcje =====
+  const e = client();
+  r = await e('/api/register', post({ email: 'normalny@test.pl', password: 'haslo123', username: 'NormalnyKRK', team: 'blysk', city: 'Kraków', district: 'Nowa Huta', country: 'Polska', firstName: 'Jan', lastName: 'Kowalski', dateOfBirth: '2000-05-01', weeklyGoalKm: 15 }));
+  check('rejestracja z danymi prywatnymi i celem', r.status === 201 && r.data.user.firstName === 'Jan' && r.data.user.dateOfBirth === '2000-05-01' && r.data.user.weeklyGoalKm === 15);
+  r = await b('/api/users/profile?username=NormalnyKRK');
+  check('publiczny profil bez e-maila/ID/danych prywatnych', r.status === 200 && !('email' in r.data.profile) && !('playerId' in r.data.profile) && !('id' in r.data.profile) && !('firstName' in r.data.profile) && !('dateOfBirth' in r.data.profile));
+  r = await a('/api/users/NormalnyKRK');
+  check('moderator widzi ID gracza w profilu publicznym', !!r.data.profile.playerId);
+  r = await e('/api/users/NormalnyKRK');
+  check('właściciel widzi swoje ID gracza', !!r.data.profile.playerId);
+  r = await e('/api/auth/availability?email=wolny@test.pl&username=WolnyNick');
+  check('wolny e-mail i nazwa', r.data.email.available === true && r.data.username.available === true);
+  r = await e('/api/auth/availability?email=normalny@test.pl&username=NormalnyKRK');
+  check('zajęty e-mail i nazwa wykryte', r.data.email.available === false && r.data.username.available === false);
+
+  // cel tygodniowy, statystyki, rekordy, kalendarz, plan na dziś
+  r = await e('/api/goal/weekly', post({ goalKm: 20 }));
+  check('cel tygodniowy ustawiony', r.data.weeklyGoal.goalKm === 20);
+  const ptsE = [0,1,2,3].map(i => ({ lat: 50.0647 + i * 0.001, lng: 19.945, t: t0 + i * 60000 }));
+  r = await e('/api/activities', post({ discipline: 'bieg', points: ptsE, durationSec: 180, zoneKey: 'krakow|nowa huta', zoneName: 'Nowa Huta', city: 'Kraków' }));
+  const actE = r.data.activity;
+  check('aktywność Normalnego w Nowej Hucie', r.status === 201 && actE.creditedKm > 0.3);
+  r = await e('/api/stats');
+  check('statystyki dziś/tydzień/miesiąc i rekordy', r.data.stats.today.km > 0.3 && r.data.stats.week.km > 0.3 && r.data.stats.month.km > 0.3 && r.data.stats.records.longestKm > 0.3);
+  r = await e('/api/records');
+  check('endpoint rekordów', r.data.records.perDiscipline.bieg.totalKm > 0.3);
+  r = await e('/api/calendar');
+  check('kalendarz aktywności', Array.isArray(r.data.days) && r.data.totalKm > 0.3);
+  r = await e('/api/plan/today');
+  check('plan na dziś', r.data.planToday.doneTodayKm > 0.3 && typeof r.data.planToday.message === 'string');
+
+  // ręczna aktywność: tylko Aktywności, bez XP/statystyk/rankingu
+  const beforeManual = await e('/api/me');
+  r = await e('/api/activities/manual', post({ discipline: 'bieg', distanceKm: 10, durationSec: 3600, title: 'Ręczny wpis' }));
+  check('ręczna aktywność bez credited/XP', r.status === 201 && r.data.activity.manual === true && r.data.activity.creditedKm === 0 && r.data.xpGain === 0);
+  r = await e('/api/activities?scope=mine&source=manual');
+  check('ręczna widoczna w Aktywnościach (filtr source)', r.data.activities.length === 1);
+  r = await e('/api/stats');
+  check('ręczna nie liczy się do statystyk', r.data.stats.total.km < 1);
+  const afterManual = await e('/api/me');
+  check('ręczna bez XP i TRAZKÓW', afterManual.data.user.xp === beforeManual.data.user.xp && afterManual.data.user.trazki === beforeManual.data.user.trazki);
+
+  // import GPX (treść pliku) i TCX (punkty z klienta też działają przez import)
+  const gpx = `<?xml version="1.0"?><gpx><trk><type>running</type><trkseg>${[0,1,2,3].map(i=>`<trkpt lat="${50.07+i*0.001}" lon="19.95"><time>${new Date(t0+i*60000).toISOString()}</time></trkpt>`).join('')}</trkseg></trk></gpx>`;
+  r = await e('/api/activities/import', post({ format: 'gpx', content: gpx, zoneKey: 'krakow|nowa huta', zoneName: 'Nowa Huta', city: 'Kraków' }));
+  check('import GPX parsowany na serwerze', r.status === 201 && r.data.activity.source === 'import' && r.data.activity.creditedKm > 0.3 && r.data.discipline === 'bieg');
+  const tcx = `<TrainingCenterDatabase><Activities><Activity Sport="Biking"><Lap><Track>${[0,1,2].map(i=>`<Trackpoint><Time>${new Date(t0+i*120000).toISOString()}</Time><Position><LatitudeDegrees>${50.07+i*0.002}</LatitudeDegrees><LongitudeDegrees>19.96</LongitudeDegrees></Position></Trackpoint>`).join('')}</Track></Lap></Activity></Activities></TrainingCenterDatabase>`;
+  r = await e('/api/activities/import', post({ format: 'tcx', content: tcx }));
+  check('import TCX z wykrytą dyscypliną rower', r.status === 201 && r.data.discipline === 'rower' && r.data.activity.creditedKm > 0.3);
+  r = await e('/api/activities/import', post({ discipline: 'marsz', points: [0,1,2].map(i=>({lat:50.08+i*0.001,lng:19.97,t:t0+i*120000})) }));
+  check('import z punktów przekazanych z klienta', r.status === 201 && r.data.activity.creditedKm > 0.1);
+  // surowy GPX jako treść żądania
+  const cookieE = await loginCookie('normalny@test.pl');
+  let raw = await fetch(base + '/api/activities/import?format=gpx&discipline=bieg', { method: 'POST', headers: { 'Content-Type': 'application/gpx+xml', Cookie: cookieE }, body: gpx });
+  check('import surowego GPX (treść pliku)', raw.status === 201);
+
+  // anti-cheat: teleport zachowuje distance, credited 0
+  r = await e('/api/activities', post({ discipline: 'bieg', points: [{lat:50.06,lng:19.94,t:t0},{lat:50.16,lng:19.94,t:t0+60000}], durationSec: 60 }));
+  check('teleport: distance zachowany, credited odrzucony', r.data.activity.distanceKm > 10 && r.data.activity.creditedKm === 0 && r.data.activity.rejectedSegments >= 1);
+
+  // strefy per dyscyplina + migracja starych totals
+  _state().zoneTotals['stara|strefa'] = { name: 'Stara Strefa', city: 'Mielec', country: 'Polska', totals: { fala: 2, plomien: 1, blysk: 0 } };
+  _normalize();
+  check('migracja: stare totals zachowane i w biegu', _state().zoneTotals['stara|strefa'].totals.fala === 2 && _state().zoneTotals['stara|strefa'].byDiscipline.bieg.fala === 2);
+  await a('/api/activities', post({ discipline: 'marsz', points: pts, durationSec: 180, zoneKey: 'test|dzielnica', zoneName: 'Dzielnica Test', city: 'Kraków' }));
+  r = await b('/api/activities', post({ discipline: 'bieg', points: pts2, durationSec: 360, zoneKey: 'test|dzielnica', zoneName: 'Dzielnica Test', city: 'Kraków' }));
+  check('przejęcie per dyscyplina: bieg Płomień, marsz Fala', r.data.zone.owner === 'plomien' && r.data.zone.ownersByDiscipline.marsz.team === 'fala' && r.data.zone.totalsByDiscipline.marsz.fala > 0.3 && r.data.zone.totalsAll.plomien > 0.5);
+  r = await a('/api/zones?city=Kraków&discipline=marsz');
+  const dz = r.data.zones.find(z => z.zoneKey === 'test|dzielnica');
+  check('lista stref w dyscyplinie marsz pokazuje właściciela marszu', dz && dz.owner === 'fala');
+  r = await e('/api/zones/mine');
+  check('moje strefy z moimi km', r.data.zones.some(z => z.zoneKey === 'krakow|nowa huta' && z.myKm > 0.3));
+  r = await e('/api/teams/podium?discipline=bieg');
+  check('podium drużyn per dyscyplina', r.data.podium.length === 3 && r.data.perDiscipline.marsz.length === 3 && r.data.perDiscipline.rower.length === 3);
+  r = await e('/api/rankings/countries?period=month');
+  check('ranking krajów', r.data.countries.some(c => c.country === 'Polska' && c.km > 0));
+
+  // powiadomienie o ataku na strefę (przekroczenie progu 5 km)
+  const longPts = [0,1,2,3,4,5].map(i => ({ lat: 50.0 + i * 0.01, lng: 19.9, t: t0 + i * 600000 }));
+  await b('/api/activities', post({ discipline: 'bieg', points: longPts, durationSec: 3000, zoneKey: 'atak|strefa', zoneName: 'Strefa Ataku', city: 'Kraków' }));
+  await a('/api/activities', post({ discipline: 'bieg', points: pts2, durationSec: 360, zoneKey: 'atak|strefa', zoneName: 'Strefa Ataku', city: 'Kraków' }));
+  r = await b('/api/notifications');
+  check('powiadomienie o ataku na strefę', r.data.notifications.some(n => n.type === 'zone_attack'));
+  // powiadomienie o serii: cofamy jedną aktywność Normalnego na wczoraj
+  const st = _state(); const mine = st.activities.find(x => x.username === 'NormalnyKRK' && !x.manual);
+  mine.createdAt = Date.now() - 24 * 3600e3;
+  await e('/api/activities', post({ discipline: 'marsz', points: [0,1,2].map(i=>({lat:50.09+i*0.001,lng:19.98,t:Date.now()+i*120000})), durationSec: 240 }));
+  r = await e('/api/notifications');
+  check('powiadomienie o serii dni', r.data.notifications.some(n => n.type === 'streak'));
+
+  // ranking: zakresy i wyszukiwarka
+  await b('/api/profile', post({ city: 'Kraków', district: 'Nowa Huta' }));
+  for (const scope of ['global','local','country','city','district']) {
+    r = await e(`/api/rankings?scope=${scope}&period=all&discipline=all&district=${encodeURIComponent('Nowa Huta')}&city=${encodeURIComponent('Kraków')}&country=Polska`);
+    check('ranking zakres ' + scope, r.status === 200 && r.data.rankings.length >= 1);
+  }
+  r = await e('/api/rankings?scope=global&q=Normalny');
+  check('ranking z wyszukiwarką', r.data.rankings.length === 1 && r.data.rankings[0].username === 'NormalnyKRK' && !!r.data.rankings[0].playerId);
+  r = await b('/api/rankings?scope=global&q=Normalny');
+  check('ranking: cudze ID gracza ukryte dla nie-moderatora', !('playerId' in r.data.rankings[0]));
+
+  // obserwujący
+  r = await e('/api/follow', post({ username: 'KolegaKRK' }));
+  check('obserwowanie gracza', r.status === 200 && r.data.profile.followersCount >= 1 && r.data.profile.isFollowing === true);
+  r = await b('/api/followers');
+  check('lista obserwujących', r.data.followers.some(x => x.username === 'NormalnyKRK'));
+  r = await e('/api/feed');
+  check('feed zawiera aktywności obserwowanych', r.data.feed.some(x => x.username === 'KolegaKRK'));
+
+  // szczegóły / GPX / szukaj / filtry / usuwanie aktywności
+  r = await e('/api/activities?scope=mine&q=Nowa&discipline=bieg');
+  check('szukanie i filtry aktywności', r.data.activities.length >= 1 && r.data.activities.every(x => x.discipline === 'bieg'));
+  r = await e('/api/activities/' + actE.id);
+  check('szczegóły aktywności z punktami i tempem', r.status === 200 && r.data.activity.points.length >= 2 && r.data.activity.paceMinPerKm > 0);
+  raw = await fetch(base + '/api/activities/' + actE.id + '/gpx', { headers: { Cookie: cookieE } });
+  const gpxOut = await raw.text();
+  check('eksport GPX aktywności', raw.status === 200 && gpxOut.includes('<gpx') && gpxOut.includes('<trkpt'));
+  r = await e('/api/activities', post({ discipline: 'bieg', points: ptsE, durationSec: 180, zoneKey: 'usun|strefa', zoneName: 'Do Usunięcia', city: 'Kraków' }));
+  const delId = r.data.activity.id;
+  r = await e('/api/activities/delete', post({ activityId: delId }));
+  check('usuwanie własnej aktywności', r.status === 200);
+  r = await e('/api/activities/' + delId);
+  check('usunięta aktywność niedostępna', r.status === 404);
+  r = await e('/api/zones?city=Kraków&discipline=bieg');
+  const delZone = r.data.zones.find(z => z.zoneKey === 'usun|strefa');
+  check('usunięcie cofa km ze strefy', !delZone || delZone.totals.blysk === 0);
+
+  // Premium: bramki i narzędzia
+  r = await e('/api/premium/coach', post({ message: 'dieta' }));
+  check('czat AI tylko Premium', r.status === 403 && r.data.premiumRequired === true);
+  r = await e('/api/premium/training-plan', post({ goal: '42k' }));
+  check('plan treningowy tylko Premium', r.status === 403);
+  r = await b('/api/premium/training-plan', post({ goal: '42k', daysPerWeek: 5 }));
+  check('plan 42K Premium', r.status === 200 && r.data.plan.goalKm === 42.2 && r.data.plan.planWeeks.length >= 12);
+  r = await b('/api/premium/training-plan?goal=5k');
+  check('plan 5K Premium', r.data.plan.goalKm === 5);
+  r = await b('/api/premium/coach', post({ message: 'Co jeść, dieta i białko?' }));
+  check('czat AI trenera/diety odpowiada', r.status === 200 && /białka/.test(r.data.reply));
+  r = await b('/api/premium/stats');
+  check('zaawansowane statystyki Premium', r.status === 200 && r.data.stats.last8Weeks.length === 8);
+  r = await b('/api/premium/route-plan', post({ name: 'Pętla', discipline: 'bieg', points: [{lat:50.0647,lng:19.945},{lat:50.0747,lng:19.945},{lat:50.0747,lng:19.955}] }));
+  check('planowanie trasy po punktach z dystansem', r.status === 201 && r.data.routePlan.distanceKm > 1.5 && r.data.routePlan.segments.length === 2 && r.data.routePlan.estimatedDurationSec > 0);
+  r = await b('/api/premium/challenges');
+  check('wyzwania premium', r.data.challenges.length >= 3 && r.data.challenges.every(c => c.premium));
+  r = await b('/api/premium/badges');
+  check('odznaki premium', Array.isArray(r.data.badges) && r.data.badges.length >= 3);
+  r = await a('/api/shop');
+  check('Premium bez reklam w sklepie', r.data.ad.enabled === false && r.data.premium.active === true);
+  r = await a('/api/shop/ad', post({}));
+  check('Premium nie ogląda reklam', r.status === 403 && r.data.adsEnabled === false);
+  r = await e('/api/premium');
+  check('status Premium dla darmowego konta', r.data.premium.active === false && r.data.premium.adsEnabled === true);
+
+  // top 3 kraju miesięcznie: idempotentne naliczanie
+  const month = new Date().toISOString().slice(0, 7);
+  r = await e('/api/premium/top3-awards/run', post({ month }));
+  check('top3 uruchamia tylko moderator', r.status === 403);
+  r = await a('/api/premium/top3-awards/run', post({ month }));
+  check('top3 kraju: przyznano Premium', r.status === 200 && r.data.granted.length >= 1 && r.data.granted.every(x => x.days === 30));
+  const kolegaUntil = (await b('/api/me')).data.user.premiumUntil;
+  r = await a('/api/premium/top3-awards/run', post({ month }));
+  check('top3 idempotentne: drugie uruchomienie bez nowych nagród', r.data.granted.length === 0 && r.data.skipped.length >= 1);
+  check('top3 idempotentne: premiumUntil bez zmian', (await b('/api/me')).data.user.premiumUntil === kolegaUntil);
+
+  // granice Krakowa offline: podmieniony Overpass, 18 dzielnic + 220 osiedli
+  const origFetch = global.fetch;
+  const square = (lat, lon) => [{lat,lon},{lat:lat+0.01,lon},{lat:lat+0.01,lon:lon+0.01},{lat,lon:lon+0.01},{lat,lon}]; // format Overpass: {lat, lon}
+  const fakeElements = [];
+  for (let i = 1; i <= 18; i++) fakeElements.push({ id: 1000 + i, tags: { name: `Dzielnica ${i} Kraków`, admin_level: '9' }, members: [{ type: 'way', role: 'outer', geometry: square(50.0 + i * 0.02, 19.9) }] });
+  for (let i = 1; i <= 220; i++) fakeElements.push({ id: 2000 + i, tags: { name: `Osiedle ${i}`, admin_level: '10' }, members: [{ type: 'way', role: 'outer', geometry: square(50.0 + i * 0.001, 20.1) }] });
+  let overpassCalls = 0;
+  global.fetch = async (url, opts) => {
+    const u = String(url);
+    if (u.includes('overpass')) { overpassCalls++; return { ok: true, status: 200, json: async () => ({ elements: fakeElements }) }; }
+    if (u.includes('open-meteo')) return { ok: true, status: 200, json: async () => ({ current: { temperature_2m: 12, apparent_temperature: 10, relative_humidity_2m: 60, precipitation: 0, weather_code: 1, wind_speed_10m: 8, time: '2026-12-29T12:00' }, daily: { time: ['2026-12-29'], temperature_2m_max: [14], temperature_2m_min: [5], precipitation_probability_max: [10], weather_code: [1] } }) };
+    return origFetch(url, opts);
+  };
+  _clearBoundaryCache(); _clearWeatherCache();
+  r = await a('/api/zone-boundaries?lat=50.0647&lng=19.945');
+  check('granice Krakowa: 18 dzielnic na początku mimo 220 osiedli', r.status === 200 && r.data.countsByAdminLevel['9'] === 18 && r.data.features.slice(0, 18).every(f => f.properties.adminLevel === '9') && r.data.center.lat === 50.0647);
+  check('granice Krakowa: brak Warszawy w podglądzie', !r.data.features.some(f => /warszaw/i.test(f.properties.name)));
+  const callsAfterFirst = overpassCalls;
+  r = await a('/api/zone-boundaries?lat=50.0647&lng=19.945');
+  check('granice: cache działa (bez drugiego Overpass)', r.data.cached === true && overpassCalls === callsAfterFirst);
+  // fallback: pierwszy serwer Overpass pada, drugi odpowiada
+  _clearBoundaryCache();
+  let first = true;
+  global.fetch = async (url, opts) => {
+    const u = String(url);
+    if (u.includes('overpass-api.de')) { if (first) { first = false; throw new Error('timeout'); } }
+    if (u.includes('overpass')) return { ok: true, status: 200, json: async () => ({ elements: fakeElements.slice(0, 18) }) };
+    return origFetch(url, opts);
+  };
+  const fb = await fetchBoundaries(50.0647, 19.945);
+  check('granice: fallback na zapasowy Overpass po błędzie/timeout', fb.features.length === 18 && fb.endpoint.includes('kumi'));
+  // pogoda Open-Meteo offline + dane z klienta
+  global.fetch = async (url, opts) => {
+    const u = String(url);
+    if (u.includes('open-meteo')) return { ok: true, status: 200, json: async () => ({ current: { temperature_2m: 12, apparent_temperature: 10, relative_humidity_2m: 60, precipitation: 0, weather_code: 1, wind_speed_10m: 8 }, daily: { time: ['2026-12-29'], temperature_2m_max: [14], temperature_2m_min: [5], precipitation_probability_max: [10], weather_code: [1] } }) };
+    return origFetch(url, opts);
+  };
+  _clearWeatherCache();
+  r = await e('/api/weather?lat=50.0647&lng=19.945');
+  check('pogoda Open-Meteo bez klucza', r.status === 200 && r.data.weather.current.tempC === 12 && !!r.data.weather.advice);
+  global.fetch = origFetch;
+  r = await e('/api/weather', post({ client: { tempC: 3, windKmh: 10, precipitationMm: 0, condition: 'pochmurno' } }));
+  check('pogoda z danych klienta', r.status === 200 && r.data.weather.source === 'klient' && r.data.weather.current.tempC === 3);
+
+  // limit sprawdzeń dostępności
+  let limited = false;
+  for (let i = 0; i < 40; i++) { const rr = await e('/api/auth/availability?username=LimitTest' + i); if (rr.status === 429) { limited = true; break; } }
+  check('limit sprawdzeń wolnej nazwy/e-maila (429)', limited);
 
   console.log(`\n${passed} testów OK`);
   server.close();
