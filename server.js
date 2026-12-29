@@ -1,5 +1,5 @@
 'use strict';
-const http=require('http'),fs=require('fs'),path=require('path'),crypto=require('crypto');
+const http=require('http'),https=require('https'),fs=require('fs'),path=require('path'),crypto=require('crypto');
 const PORT=process.env.PORT||3000;
 const DATA_FILE=process.env.DATA_FILE||path.join(__dirname,'data.json');
 const TEAMS=['plomien','fala','blysk'];
@@ -250,18 +250,38 @@ function availability(req,res,email,username){
  if(username!==undefined&&username!==null&&String(username).trim()!==''){const n=String(username).trim();const valid=/^[\p{L}\p{N}_.-]{3,24}$/u.test(n)&&!BAD_WORDS.some(w=>n.toLowerCase().includes(w));out.username={value:n,valid,available:valid&&!mem.users.some(u=>u.username.toLowerCase()===n.toLowerCase())};}
  if(!out.email&&!out.username)return send(res,400,{error:'Podaj e-mail albo nazwę użytkownika.'});
  send(res,200,out);}
+
+function httpsJson(url,opts={},timeoutMs=18000){return new Promise((resolve,reject)=>{
+ const u=new URL(url);const body=opts.body||null;
+ const req=https.request({hostname:u.hostname,path:u.pathname+u.search,method:opts.method||'GET',
+  headers:{'User-Agent':'TRAZEN-web/1.0 (https://trazen-web.onrender.com)','Accept':'application/json',...(opts.headers||{}),...(body?{'Content-Length':Buffer.byteLength(body)}:{})},
+  timeout:timeoutMs},res=>{const chunks=[];res.on('data',c=>chunks.push(c));res.on('end',()=>{
+   const text=Buffer.concat(chunks).toString('utf8');
+   if(res.statusCode<200||res.statusCode>=300)return reject(new Error('http '+res.statusCode+' '+u.hostname+' '+text.slice(0,120)));
+   try{resolve(JSON.parse(text));}catch(e){reject(new Error('zly JSON z '+u.hostname));}});});
+ req.on('timeout',()=>req.destroy(new Error('timeout '+u.hostname)));
+ req.on('error',reject);if(body)req.write(body);req.end();});}
+async function fetchJson(url,opts={},timeoutMs=18000,mode='both'){
+ // Najpierw globalny fetch; gdy na Render odmawia od razu (granice i pogoda
+ // padaly w ~1,6 s), zapasowo pobieramy przez https z Node.
+ let e1=null;
+ if(typeof fetch==='function'){
+  const ctrl=new AbortController();const t=setTimeout(()=>ctrl.abort(),timeoutMs);
+  try{const r=await fetch(url,{...opts,signal:ctrl.signal,headers:{'User-Agent':'TRAZEN-web/1.0 (https://trazen-web.onrender.com)',...(opts.headers||{})}});
+   if(!r.ok)throw new Error('http '+r.status+' '+new URL(url).hostname);
+   return await r.json();}catch(e){e1=e;}finally{clearTimeout(t);}}
+ if(mode==='fetch')throw e1||new Error('fetch niedostępny');
+ try{return await httpsJson(url,opts,timeoutMs);}
+ catch(e2){throw new Error((e1?e1.message+' | ':'')+'https: '+e2.message);}}
 const weatherCache=new Map();
 async function fetchWeather(lat,lng){
  const key=lat.toFixed(2)+','+lng.toFixed(2);const hit=weatherCache.get(key);
  if(hit&&Date.now()-hit.at<30*60e3)return{...hit.data,cached:true};
  const url=`https://api.open-meteo.com/v1/forecast?latitude=${lat}&longitude=${lng}&current=temperature_2m,relative_humidity_2m,apparent_temperature,precipitation,weather_code,wind_speed_10m&hourly=temperature_2m,precipitation_probability,weather_code&daily=temperature_2m_max,temperature_2m_min,precipitation_probability_max,weather_code&forecast_days=3&timezone=auto`;
- const ctrl=new AbortController();const timer=setTimeout(()=>ctrl.abort(),Math.max(1000,+process.env.WEATHER_TIMEOUT_MS||8000));
- try{const r=await fetch(url,{headers:{'User-Agent':'TRAZEN-web/1.0'},signal:ctrl.signal});
-  if(!r.ok)throw new Error('open-meteo '+r.status);
-  const d=await r.json();const c=d.current||{};
+ const d=await fetchJson(url,{},Math.max(1000,+process.env.WEATHER_TIMEOUT_MS||10000));const c=d.current||{};
   const out={source:'Open-Meteo (bez klucza)',cached:false,lat,lng,current:{tempC:c.temperature_2m??null,apparentTempC:c.apparent_temperature??null,humidityPercent:c.relative_humidity_2m??null,precipitationMm:c.precipitation??null,weatherCode:c.weather_code??null,windKmh:c.wind_speed_10m??null,time:c.time||null},daily:(d.daily?.time||[]).map((date,i)=>({date,tempMaxC:d.daily.temperature_2m_max?.[i]??null,tempMinC:d.daily.temperature_2m_min?.[i]??null,precipitationProbabilityPercent:d.daily.precipitation_probability_max?.[i]??null,weatherCode:d.daily.weather_code?.[i]??null})),advice:weatherAdvice(c)};
   weatherCache.set(key,{at:Date.now(),data:out});return out;
- }finally{clearTimeout(timer);}}
+}
 function weatherAdvice(c){const t=c.temperature_2m,wind=c.wind_speed_10m,prec=c.precipitation;
  if(prec>1)return'Pada: wodoodporna kurtka, uważaj na śliskie nawierzchnie.';
  if(t!==undefined&&t<0)return'Mróz: warstwy, czapka i rękawiczki, rozgrzewka w domu.';
@@ -269,7 +289,7 @@ function weatherAdvice(c){const t=c.temperature_2m,wind=c.wind_speed_10m,prec=c.
  if(wind>35)return'Silny wiatr: wybierz osłoniętą trasę, na rowerze uważaj na podmuchy.';
  return'Dobre warunki na trening. Pamiętaj o wodzie.';}
 const boundaryCache=new Map();
-const OVERPASS_ENDPOINTS=['https://overpass-api.de/api/interpreter','https://overpass.kumi.systems/api/interpreter','https://overpass.nchc.org.tw/api/interpreter'];
+const OVERPASS_ENDPOINTS=['https://overpass-api.de/api/interpreter','https://overpass.kumi.systems/api/interpreter','https://overpass.private.coffee/api/interpreter','https://overpass.nchc.org.tw/api/interpreter','https://maps.mail.ru/osm/tools/overpass/api/interpreter'];
 function closePt(a,b){return Math.abs(a[0]-b[0])<2e-6&&Math.abs(a[1]-b[1])<2e-6;}
 function stitchRings(ways){
  const segs=ways.filter(w=>w.length>1).map(w=>w.slice()),rings=[];
@@ -299,16 +319,21 @@ function simplifyRing(ring,max=400){
  return out;
 }
 async function overpassQuery(q,timeoutMs){
- let lastErr=null;
- for(const endpoint of OVERPASS_ENDPOINTS){
-  const ctrl=new AbortController();const timer=setTimeout(()=>ctrl.abort(),timeoutMs);
-  try{
-   const r=await fetch(endpoint,{method:'POST',headers:{'Content-Type':'application/x-www-form-urlencoded','User-Agent':'TRAZEN-web/1.0'},body:'data='+encodeURIComponent(q),signal:ctrl.signal});
-   if(!r.ok)throw new Error('overpass '+r.status+' '+endpoint);
-   return{data:await r.json(),endpoint};
-  }catch(e){lastErr=e;}finally{clearTimeout(timer);}
+ const errors=[];
+ // Najpierw wszystkie serwery Overpass przez fetch, potem te same przez
+ // https z Node (gdy globalny fetch na hostingu odmawia od razu).
+ for(const mode of['fetch','https']){
+  for(const endpoint of OVERPASS_ENDPOINTS){
+   try{
+    const data=mode==='https'
+     ?await httpsJson(endpoint,{method:'POST',headers:{'Content-Type':'application/x-www-form-urlencoded'},body:'data='+encodeURIComponent(q)},timeoutMs)
+     :await fetchJson(endpoint,{method:'POST',headers:{'Content-Type':'application/x-www-form-urlencoded'},body:'data='+encodeURIComponent(q)},timeoutMs,'fetch');
+    if(!data||!Array.isArray(data.elements))throw new Error('overpass bez elements '+endpoint);
+    return{data,endpoint};
+   }catch(e){errors.push(mode+' '+endpoint.split('/')[2]+': '+e.message);}
+  }
  }
- throw lastErr||new Error('overpass niedostępny');
+ throw new Error('Overpass niedostępny ('+errors.join('; ')+')');
 }
 async function fetchBoundaries(lat,lng){
  // Cache per zaokrąglony środek (Kraków 50.06,19.94 != Warszawa 52.23,21.01),
@@ -316,7 +341,7 @@ async function fetchBoundaries(lat,lng){
  const key=`v2:${lat.toFixed(2)},${lng.toFixed(2)}`;
  const hit=boundaryCache.get(key);
  if(hit&&Date.now()-hit.at<24*3600e3)return{...hit.data,cached:true};
- const timeoutMs=Math.max(1000,+process.env.OVERPASS_TIMEOUT_MS||18000);
+ const timeoutMs=Math.max(5000,+process.env.OVERPASS_TIMEOUT_MS||25000);
  // Dzielnice (9) i wsie/miasta (8) są strefami TRAZEN; osiedla (10) tylko
  // jako uzupełnienie. Wcześniej sortowanie malejąco po admin_level przy
  // limicie 180 wypychało 18 dzielnic Krakowa za setki osiedli (level 10).
@@ -424,7 +449,7 @@ const routes={
  'GET /api/feed':async(req,res)=>{const u=needUser(req,res);if(!u)return;const ids=new Set([...mem.friendships.flatMap(f=>f.a===u.id?[f.b]:f.b===u.id?[f.a]:[]),...mem.follows.filter(f=>f.followerId===u.id).map(f=>f.followingId)]);send(res,200,{feed:mem.activities.filter(a=>ids.has(a.userId)&&!a.manual).slice(0,50).map(a=>activityView(a,u)),mine:mem.activities.filter(a=>a.userId===u.id).slice(0,30).map(a=>activityView(a,u))});},
  'POST /api/activities/kudos':async(req,res,body)=>{const u=needUser(req,res);if(!u)return;const a=mem.activities.find(x=>x.id===body.activityId);if(!a||(a.userId!==u.id&&!areFriends(u.id,a.userId)))return send(res,404,{error:'Nie ma takiej aktywności.'});const i=mem.kudos.findIndex(k=>k.activityId===a.id&&k.userId===u.id);if(i>=0)mem.kudos.splice(i,1);else{mem.kudos.push({activityId:a.id,userId:u.id,createdAt:now()});if(a.userId!==u.id)notify(a.userId,`${u.username} dał Ci kudos.`);}saveSoon();send(res,200,{activity:activityView(a,u)});},
  'POST /api/activities/comment':async(req,res,body)=>{const u=needUser(req,res);if(!u)return;const a=mem.activities.find(x=>x.id===body.activityId);const text=String(body.text||'').trim().slice(0,300);if(!a||(a.userId!==u.id&&!areFriends(u.id,a.userId)))return send(res,404,{error:'Nie ma takiej aktywności.'});if(!text)return send(res,400,{error:'Wpisz komentarz.'});mem.comments.push({id:uid(),activityId:a.id,userId:u.id,username:u.username,text,createdAt:now()});if(a.userId!==u.id)notify(a.userId,`${u.username} skomentował Twój trening.`);saveSoon();send(res,201,{activity:activityView(a,u)});},
- 'GET /api/zone-boundaries':async(req,res,body,url)=>{const u=needUser(req,res);if(!u)return;const lat=parseFloat(url.searchParams.get('lat')),lng=parseFloat(url.searchParams.get('lng'));if(!isFinite(lat)||!isFinite(lng)||Math.abs(lat)>90||Math.abs(lng)>180)return send(res,400,{error:'Brak środka mapy.',features:[]});try{send(res,200,await fetchBoundaries(lat,lng));}catch(e){console.error('zone-boundaries',lat,lng,e.message);send(res,502,{error:'Nie udało się pobrać granic z OpenStreetMap.',features:[],center:{lat,lng},count:0});}},
+ 'GET /api/zone-boundaries':async(req,res,body,url)=>{const u=needUser(req,res);if(!u)return;const lat=parseFloat(url.searchParams.get('lat')),lng=parseFloat(url.searchParams.get('lng'));if(!isFinite(lat)||!isFinite(lng)||Math.abs(lat)>90||Math.abs(lng)>180)return send(res,400,{error:'Brak środka mapy.',features:[]});try{send(res,200,await fetchBoundaries(lat,lng));}catch(e){console.error('zone-boundaries',lat,lng,e.message);send(res,502,{error:'Nie udało się pobrać granic z OpenStreetMap.',detail:String(e.message||e).slice(0,400),features:[],center:{lat,lng},count:0});}},
  'GET /api/zones':async(req,res,body,url)=>{const u=needUser(req,res);if(!u)return;const city=(url.searchParams.get('city')||'').toLowerCase(),country=(url.searchParams.get('country')||'').toLowerCase(),disc=url.searchParams.get('discipline');const zones=Object.keys(mem.zoneTotals).filter(k=>(!city||(mem.zoneTotals[k].city||'').toLowerCase()===city)&&(!country||(mem.zoneTotals[k].country||'').toLowerCase()===country)).map(k=>zoneView(k,disc)).sort((a,b)=>(b.totals.plomien+b.totals.fala+b.totals.blysk)-(a.totals.plomien+a.totals.fala+a.totals.blysk));send(res,200,{zones,history:mem.zoneHistory.slice(0,30),discipline:DISCIPLINES.includes(disc)?disc:null});},
  'GET /api/rankings':async(req,res,body,url)=>{const u=needUser(req,res);if(!u)return;
   const scope=['global','local','country','city','district'].includes(url.searchParams.get('scope'))?url.searchParams.get('scope'):'global';
@@ -532,7 +557,7 @@ function redeemCode(u,code){
 }
 const MIME={'.html':'text/html; charset=utf-8','.js':'text/javascript; charset=utf-8','.css':'text/css; charset=utf-8','.json':'application/json','.png':'image/png','.jpg':'image/jpeg','.svg':'image/svg+xml','.glb':'model/gltf-binary'};
 const server=http.createServer(async(req,res)=>{try{const url=new URL(req.url,'http://localhost');
- if(url.pathname==='/health')return send(res,200,{ok:true,storage:pool?'postgres':'file',version:'full-web-3d-zones'});
+ if(url.pathname==='/health')return send(res,200,{ok:true,storage:pool?'postgres':'file',version:'full-web-3d-zones-v3'});
  const key=`${req.method} ${url.pathname}`;
  if(routes[key]){let body={};
   if(req.method==='POST'){const ct=req.headers['content-type']||'';
