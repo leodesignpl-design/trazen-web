@@ -420,11 +420,12 @@ async function initState(c) {
   let renderer;
   try {
     renderer = new THREE.WebGLRenderer({
-      canvas, alpha: true, antialias: true, stencil: false,
+      canvas, alpha: true, antialias: true, stencil: false, premultipliedAlpha: false,
       preserveDrawingBuffer: !live, powerPreference: 'high-performance',
     });
   } catch (_) { return fail(c); }
-  renderer.setClearColor(0x000000, 0);
+  renderer.setClearColor(0x000000, 0); renderer.setClearAlpha(0);
+  canvas.style.background='transparent';
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
   renderer.toneMappingExposure = 1.06;
 

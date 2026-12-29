@@ -317,11 +317,13 @@ async function refreshCountryRanking(){if(!me)return;
  try{const d=await api(`/api/rankings?scope=country&period=month&discipline=all&country=${encodeURIComponent(me.country||'Polska')}`);
   const rows=(d.rankings||[]).filter(u=>normName(u.country||'')===normName(me.country||'Polska'));
   const list=rows.length?rows:(d.rankings||[]);
+  if(!list.length){$('countryRanking').innerHTML=`<b style="color:#fff">Ten miesiąc · ${esc(me.country||'Polska')}</b><br>Brak graczy w rankingu kraju w tym miesiącu. Zrób pierwszy trening i bądź #1. Top 3 dostaje Premium na 30 dni.`;return;}
   const myIdx=list.findIndex(u=>u.id===me.id);
   $('countryRanking').innerHTML=`<b style="color:#fff">Ten miesiąc · ${esc(me.country||'Polska')}</b><br>`+
    (myIdx>=0?`Jesteś #${myIdx+1} z ${list.length} · ${fmtKm(list[myIdx].km)} km. `:'')+
    `Top 3 dostaje Premium na 30 dni.<br>`+list.slice(0,3).map((u,i)=>`#${i+1} ${esc(u.username)} · ${fmtKm(u.km)} km`).join('<br>');
- }catch(e){$('countryRanking').textContent='Nie udało się pobrać rankingu kraju: '+e.message;}}
+ }catch(e){$('countryRanking').innerHTML='Nie udało się pobrać rankingu kraju: '+esc(e.message)+' <button class="linkbtn" id="countryRankRetry">Spróbuj ponownie</button>';
+  const rb=$('countryRankRetry');if(rb)rb.onclick=refreshCountryRanking;}}
 
 /* ===== mapa, GPS, strefy ===== */
 function setDiscipline(d){discipline=d;
@@ -523,13 +525,58 @@ async function refreshZones(){if(!me)return;const seq=++zonesSeq;
   $('zones').innerHTML=`<span class="err">Nie udało się pobrać stref: ${esc(e.message)}</span>`;
   $('zonesRetry').classList.remove('hidden');}}
 $('zonesRetry').onclick=()=>{boundaryCache={};refreshZones();};
+
+/* Gdy serwer (Render) nie moze pobrac granic z Overpass, przegladarka
+   pobiera je bezposrednio z OpenStreetMap i parsuje tak samo jak serwer. */
+function closePtC(a,b){return Math.abs(a[0]-b[0])<2e-6&&Math.abs(a[1]-b[1])<2e-6;}
+function stitchRingsC(ways){const segs=ways.filter(w=>w.length>1).map(w=>w.slice()),rings=[];
+ while(segs.length){let ring=segs.shift(),guard=0;
+  while(guard++<1000){const a=ring[0],b=ring[ring.length-1];
+   if(ring.length>3&&closePtC(a,b))break;
+   let idx=-1,rev=false,prepend=false;
+   for(let i=0;i<segs.length;i++){const w=segs[i],f=w[0],l=w[w.length-1];
+    if(closePtC(f,b)){idx=i;break;} if(closePtC(l,b)){idx=i;rev=true;break;}
+    if(closePtC(l,a)){idx=i;prepend=true;break;} if(closePtC(f,a)){idx=i;rev=true;prepend=true;break;}}
+   if(idx<0)break;const w0=segs.splice(idx,1)[0],w=rev?w0.slice().reverse():w0;
+   ring=prepend?w.slice(0,-1).concat(ring):ring.concat(w.slice(1));}
+  if(ring.length>3){if(!closePtC(ring[0],ring[ring.length-1]))ring.push(ring[0]);rings.push(ring);}}
+ return rings;}
+function simplifyRingC(ring,max=400){if(ring.length<=max)return ring;
+ const step=Math.ceil(ring.length/max),out=ring.filter((_,i)=>i%step===0);
+ if(out[out.length-1]!==ring[ring.length-1])out.push(ring[ring.length-1]);return out;}
+async function fetchBoundariesFromBrowser(center){
+ const q=`[out:json][timeout:25];(relation["boundary"="administrative"]["admin_level"~"^(8|9|10)$"](around:25000,${center.lat},${center.lng}););out geom;`;
+ const endpoints=['https://overpass-api.de/api/interpreter','https://overpass.kumi.systems/api/interpreter','https://overpass.private.coffee/api/interpreter'];
+ let data=null,lastErr=null;
+ for(const ep of endpoints){try{
+   const ctrl=new AbortController();const t=setTimeout(()=>ctrl.abort(),30000);
+   const r=await fetch(ep,{method:'POST',headers:{'Content-Type':'application/x-www-form-urlencoded'},body:'data='+encodeURIComponent(q),signal:ctrl.signal});
+   clearTimeout(t);if(!r.ok)throw new Error('Overpass '+r.status);
+   data=await r.json();if(data&&Array.isArray(data.elements))break;throw new Error('Overpass bez danych');
+  }catch(e){lastErr=e;data=null;}}
+ if(!data)throw lastErr||new Error('Overpass niedostępny z przeglądarki');
+ const features=[],seen=new Set();
+ for(const el of data.elements||[]){const name=el.tags?.name,level=String(el.tags?.admin_level||'');
+  const dedup=name?level+'|'+name.toLowerCase():null;
+  if(!name||seen.has(dedup))continue;const outer=[];
+  for(const m of el.members||[]){if(m.type!=='way'||!m.geometry||m.role==='inner')continue;
+   outer.push(m.geometry.filter(g=>isFinite(+g.lat)&&isFinite(+g.lon)).map(g=>[+(+g.lon).toFixed(6),+(+g.lat).toFixed(6)]));}
+  const rings=stitchRingsC(outer).map(r=>simplifyRingC(r));
+  if(!rings.length)continue;seen.add(dedup);
+  features.push({type:'Feature',properties:{name,adminLevel:level,osmId:el.id},
+   geometry:{type:rings.length>1?'MultiPolygon':'Polygon',coordinates:rings.length>1?rings.map(r=>[r]):rings}});}
+ const priority={'9':0,'8':1,'10':2};
+ features.sort((a,b)=>((priority[a.properties.adminLevel]??3)-(priority[b.properties.adminLevel]??3))||a.properties.name.localeCompare(b.properties.name,'pl'));
+ return{type:'FeatureCollection',features:features.slice(0,250),center,count:Math.min(features.length,250),source:'OpenStreetMap Overpass z przeglądarki'};}
 async function drawBoundaries(zones){
  const center=viewCenter||pos;
  if(!center||!map)return{features:[],error:''};
  const key=`v3|${center.lat.toFixed(2)},${center.lng.toFixed(2)}`;
  try{
-  if(!boundaryCache[key]||!(boundaryCache[key].features||[]).length)
-   boundaryCache[key]=await api(`/api/zone-boundaries?lat=${center.lat}&lng=${center.lng}`);
+  if(!boundaryCache[key]||!(boundaryCache[key].features||[]).length){
+   try{boundaryCache[key]=await api(`/api/zone-boundaries?lat=${center.lat}&lng=${center.lng}`);}
+   catch(serverErr){boundaryCache[key]=await fetchBoundariesFromBrowser(center);}
+   if(!(boundaryCache[key].features||[]).length)boundaryCache[key]=await fetchBoundariesFromBrowser(center);}
   const geo=boundaryCache[key],features=geo.features||[];
   if(!features.length)return{features:[],error:'Serwer nie zwrócił granic dla tego środka mapy. Spróbuj ponownie za chwilę.'};
   const owners={};for(const z of zones||[])owners[normName(z.name)]=z;
@@ -872,6 +919,7 @@ $('friendSearchBtn').onclick=async()=>{
  }catch(e){$('searchResults').innerHTML=`<p class="err">${esc(e.message)}</p>`;}};
 $('friendSearch').addEventListener('keydown',e=>{if(e.key==='Enter')$('friendSearchBtn').click();});
 async function refreshChallenges(){if(!me)return;
+ refreshCountryRanking();
  $('challengesWallet').textContent=me.trazki||0;
  try{const d=await api('/api/challenges');const all=d.challenges||[];
   const cat=c=>c.premium?'premium':(c.category||c.type||(c.team?'team':c.period));
