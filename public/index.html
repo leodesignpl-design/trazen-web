@@ -127,6 +127,100 @@ body{background-image:radial-gradient(60% 40% at 100% 0%,rgba(145,244,35,.10),tr
 .streak-mini .today i{background:transparent;border:2px dashed #555}
 .foot-badge{display:inline-flex;width:34px;height:34px;border-radius:50%;background:#1d3308;align-items:center;justify-content:center;font-size:16px}
 .wallet-gold{border-color:#4a3a12;background:linear-gradient(155deg,#241c08,#101010 72%)}
+
+/* Audyt 29.12: Strefy karta zawsze widoczna, Postepy 1:1, ikony liniowe */
+.disc-ic{width:19px;height:19px;vertical-align:-4px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round;flex:0 0 auto}
+.foot-badge .disc-ic{width:19px;height:19px}
+.chal-ic .disc-ic{width:24px;height:24px}
+.disc-row-line>span:first-child{display:flex;align-items:center;gap:9px}
+.disc-row-line .disc-ic{color:var(--green)}
+.region-bar{width:100%;text-align:left;color:#fff;cursor:pointer}
+.region-bar .muted{flex:0 0 auto}.region-bar b{flex:1}
+.other-region-card{background:#121212}
+.other-region-title{display:flex;align-items:center;gap:9px;font-size:16px;margin-bottom:12px}
+.other-region-title svg{width:21px;height:21px;fill:none;stroke:var(--green);stroke-width:1.9;stroke-linecap:round}
+.other-region-row{display:flex;gap:8px;align-items:center}
+.other-region-row select{flex:0 0 34%;margin:0;border-radius:99px;background:#1d1d1d;padding:13px 12px;font-weight:800}
+.other-region-row .city-search{flex:1;display:flex;align-items:center;gap:7px;background:#1d1d1d;border:1px solid var(--line);border-radius:99px;padding:0 14px;min-width:0}
+.other-region-row .city-search svg{width:17px;height:17px;fill:none;stroke:#999;stroke-width:2;stroke-linecap:round;flex:0 0 auto}
+.other-region-row .city-search input{margin:0;border:0;background:transparent;padding:13px 0;min-width:0}
+.other-region-row #zoneCityBtn{flex:0 0 auto;border-radius:99px;padding:13px 16px}
+.week-disc{display:flex;align-items:center;gap:6px;color:var(--green);font-weight:900}
+.week-disc select{margin:0;width:auto;border:0;background:transparent;color:#fff;font-weight:900;padding:6px 2px}
+.week-stats{display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px;margin-top:14px}
+.week-stats span{display:block;color:var(--muted);font-size:13px;line-height:1.25}
+.week-stats b{display:block;font-size:23px;margin-top:3px;letter-spacing:-.4px}
+.total-card{background:linear-gradient(150deg,#22380d,#101408 75%);border-color:#38551a}
+.total-km b{font-size:42px;letter-spacing:-1px}.total-km span{color:var(--muted);font-weight:800;margin-left:8px}
+.gold-streak{background:linear-gradient(150deg,#33270a,#141005 75%);border-color:#6b5518}
+.gold-streak-row{display:flex;gap:14px;align-items:center}
+.gold-streak-row b{font-size:21px}.gold-streak-row p{margin:3px 0 0;font-size:13px}
+.gold-streak-record{text-align:center}.gold-streak-record b{display:block;font-size:21px}
+.gold-streak-record span{font-size:10px;color:var(--muted);font-weight:900;letter-spacing:.6px}
+.gold-streak-days{display:grid;grid-template-columns:repeat(7,1fr);gap:6px;margin-top:16px;text-align:center}
+.gold-streak-days span{color:var(--muted);font-size:11px;font-weight:900}
+.gold-streak-days i{display:block;width:34px;height:34px;margin:5px auto 0;border-radius:50%;background:#1d1d1d;border:1px solid #2c2c2c}
+.gold-streak-days i.on{background:radial-gradient(circle at 35% 30%,#ffe27a,#e8b10e 70%);border-color:#e8b10e}
+.gold-streak-days i.today{border:2px dashed #888}
+.badge-grid{grid-template-columns:1fr 1fr;gap:10px}
+.badge-tile{text-align:left;align-items:flex-start;padding:16px;border-radius:18px;position:relative;min-height:104px}
+.badge-tile .badge-icon{width:auto;height:auto;border:0;background:transparent;color:#ddd;font-size:24px}
+.badge-tile b{font-size:16px}
+.badge-tile .badge-desc{font-size:12.5px;color:var(--muted);line-height:1.35}
+.badge-tile .badge-check{position:absolute;top:14px;right:14px;font-weight:900}
+.badge-tile.got{background:linear-gradient(150deg,#2a2108,#141414 75%);border-color:#6b5518}
+.badge-tile.got .badge-icon{color:var(--yellow)}
+.badge-tile.premium-got{background:linear-gradient(145deg,#f2cd63,#d9a514);color:#191204;border-color:#f2cd63}
+.badge-tile.premium-got .badge-icon,.badge-tile.premium-got .badge-desc{color:#191204}
+.badge-tile.locked{opacity:.62}
+.detail-head .avatar-sm,.detail-head .player-pin{width:46px;height:46px;flex:0 0 auto}
+.detail-head .grow{min-width:0}.detail-head .muted{font-size:12.5px}
+.detail-edit{color:#ddd;font-weight:800;flex:0 0 auto}
+.map-wrap.zones-mode .map-tools{top:10px}
+.map-wrap.zones-mode .zoom-pill{order:-1}
+.leaflet-control-zoom{border:0!important;border-radius:99px!important;overflow:hidden;box-shadow:0 4px 16px rgba(0,0,0,.3)!important}
+.leaflet-control-zoom a{width:38px!important;height:36px!important;line-height:36px!important;color:#111!important}
+
+/* Audyt nagrania: Dziś, Znajomi, Wyzwania, profil */
+.flame-ic{width:15px;height:15px;vertical-align:-2px;fill:#191204}
+#homeStreakPill{margin-top:34px}
+.week-cal .cal-lab{display:block}
+.week-cal .today .cal-lab{color:var(--yellow)}
+.cal-dots{display:flex;gap:3px;justify-content:center;min-height:6px;margin-top:2px}
+.cal-dots i{width:5px;height:5px;border-radius:50%;background:var(--yellow);margin:0}
+.today-card .kick{color:var(--yellow)}
+.streak-num{font-size:30px}
+.streak-record b{color:var(--yellow)}
+.streak-mini .today .cal-lab{color:var(--yellow)}
+.streak-mini .today i{border:2px dashed var(--yellow);position:relative}
+.streak-mini .today i:after{content:"";width:7px;height:7px;border-radius:50%;background:var(--yellow)}
+.streak-mini .done i .flame-ic{width:17px;height:17px}
+.week-day{align-items:center}
+.week-dot{width:9px;height:9px;border-radius:50%;background:#3a3a3a;flex:0 0 auto}
+.week-dot.on{background:var(--yellow)}
+.week-day-name{flex:0 0 92px}
+.week-day-km{flex:0 0 auto}
+.plan-card .progress{position:relative}
+.plan-card .progress:before{content:"";position:absolute;left:0;top:50%;transform:translateY(-50%);width:9px;height:9px;border-radius:50%;background:var(--green);z-index:1}
+.act-card .trazek3d.tiny{width:44px;height:56px}
+.friend-chip .trazek3d.tiny{width:26px;height:34px}
+.id-full{background:#1d1d1d;border:1px solid #2a2a2a;border-radius:14px;padding:13px;text-align:center;font-weight:800}
+.chal-title{display:flex;align-items:center;gap:9px}
+.chal-title svg{width:27px;height:27px;fill:none;stroke:var(--green);stroke-width:2}
+.chal-head h4{font-size:22px}
+.challenge .chal-ic{background:#1d1d1d;color:var(--green)}
+.challenge.premium-chal .chal-ic{background:linear-gradient(145deg,#f2cd63,#d9a514);color:#191204}
+.coin-z.coin-sm{width:19px;height:19px;font-size:11px;vertical-align:-4px;border-width:1px}
+.chal-reward b{background:transparent;border:0;padding:0}
+.city-rank-row{display:flex;gap:11px;align-items:center;background:#101010;border:1px solid #232323;border-radius:16px;padding:14px;margin:10px 0}
+.pin-green{color:var(--green);font-size:20px}
+.rank-reward{font-weight:900;white-space:nowrap}
+.reward-table{background:#101010;border:1px solid #232323;border-radius:16px;padding:14px}
+.reward-table b{color:#fff}
+.country-rank-box{display:flex;gap:12px;align-items:center;background:#101010;border:1px solid #232323;border-radius:16px;padding:14px}
+.trophy-gold{font-size:30px}
+.rec-ic{color:var(--green)}
+.profile-pills .flame-ic{fill:#191204}
 </style></head><body>
 <style>
 /* start */
@@ -575,7 +669,7 @@ body{background-image:none!important}
  <div id="welcomeView">
   <p class="auth-sub" data-i18n="welcomeSub">Marsz, bieg i rower. Przejmuj dzielnice i wsie ze swoją drużyną, zbieraj TRAZKI i rozwijaj TRAZKA.</p>
   <div class="welcome-feats">
-   <div><span>🚶🏃🚴</span><span data-i18n="featTrain">Trenuj z GPS</span></div>
+   <div><span><svg class="disc-ic" viewBox="0 0 24 24" aria-hidden="true"><ellipse cx="8" cy="7" rx="2.6" ry="4"/><path d="M8 13.5c-1.8 0-3 1.6-3 3.4 0 1.5 1.2 2.6 3 2.6s3-1.1 3-2.6c0-1.8-1.2-3.4-3-3.4z"/><ellipse cx="16.5" cy="4.5" rx="2.2" ry="3.4"/><path d="M16.5 10.2c-1.5 0-2.5 1.3-2.5 2.8 0 1.3 1 2.2 2.5 2.2s2.5-.9 2.5-2.2c0-1.5-1-2.8-2.5-2.8z"/></svg><svg class="disc-ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M13 2 4.5 13.5H11L9.5 22 19 10h-6.5L13 2z"/></svg><svg class="disc-ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="5.5" cy="17" r="3.5"/><circle cx="18.5" cy="17" r="3.5"/><path d="M5.5 17 9 9h6l3.5 8M9 9 8 6H6M15 9l-1.5-3H11M12 17l3-8"/></svg></span><span data-i18n="featTrain">Trenuj z GPS</span></div>
    <div><span>🗺️</span><span data-i18n="featZones">Przejmuj strefy</span></div>
    <div><span>🏆</span><span data-i18n="featRank">Rankingi drużyn</span></div>
   </div>
@@ -623,13 +717,13 @@ body{background-image:none!important}
  </div>
  <div class="week-cal" id="weekCal"></div>
  <div class="today-card">
-  <div class="kick">⚡ TRENING NA DZIŚ</div>
+  <div class="kick"><svg class="disc-ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M13 2 4.5 13.5H11L9.5 22 19 10h-6.5L13 2z"/></svg> TRENING NA DZIŚ</div>
   <h3 id="todayTitle" style="font-size:23px;margin:8px 0 4px">Bieg swobodny · 4,9 km</h3>
   <p class="muted" style="margin:0">Spokojne tempo, bez spiny. Do celu okolicy. Trasa, tempo i strefy dzielnic zapiszą się same.</p>
   <button class="white-btn" id="todayStart">▶ Rozpocznij bieg</button>
   <div class="row" style="margin-top:8px">
    <button class="btn2" id="todayManual">+ Dodaj ręcznie</button>
-   <button class="btn2" id="todayHistory">∿ Historia</button>
+   <button class="btn2" id="todayHistory"><svg class="disc-ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12h4l3-8 4 16 3-8h4"/></svg> Historia</button>
   </div>
  </div>
  <div class="card streak-card">
@@ -676,9 +770,9 @@ body{background-image:none!important}
  <div class="sheet ready-panel" id="trainSheet">
   <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px"><b style="font-size:19px">Gotowy do startu?</b><span class="muted" id="gpsReady">● GPS nieaktywny</span></div>
   <div class="disc-pills train-discs">
-   <button class="disc on" data-d="bieg">⚡ <span data-i18n="bieg">Bieg</span></button>
-   <button class="disc" data-d="marsz">👣 <span data-i18n="marsz">Marsz</span></button>
-   <button class="disc" data-d="rower">🚴 <span data-i18n="rower">Rower</span></button>
+   <button class="disc on" data-d="bieg"><svg class="disc-ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M13 2 4.5 13.5H11L9.5 22 19 10h-6.5L13 2z"/></svg> <span data-i18n="bieg">Bieg</span></button>
+   <button class="disc" data-d="marsz"><svg class="disc-ic" viewBox="0 0 24 24" aria-hidden="true"><ellipse cx="8" cy="7" rx="2.6" ry="4"/><path d="M8 13.5c-1.8 0-3 1.6-3 3.4 0 1.5 1.2 2.6 3 2.6s3-1.1 3-2.6c0-1.8-1.2-3.4-3-3.4z"/><ellipse cx="16.5" cy="4.5" rx="2.2" ry="3.4"/><path d="M16.5 10.2c-1.5 0-2.5 1.3-2.5 2.8 0 1.3 1 2.2 2.5 2.2s2.5-.9 2.5-2.2c0-1.5-1-2.8-2.5-2.8z"/></svg> <span data-i18n="marsz">Marsz</span></button>
+   <button class="disc" data-d="rower"><svg class="disc-ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="5.5" cy="17" r="3.5"/><circle cx="18.5" cy="17" r="3.5"/><path d="M5.5 17 9 9h6l3.5 8M9 9 8 6H6M15 9l-1.5-3H11M12 17l3-8"/></svg> <span data-i18n="rower">Rower</span></button>
   </div>
   <div class="train-stats hidden" id="trainStats">
    <div><b id="dist">0,00</b><span>km</span></div>
@@ -704,24 +798,21 @@ body{background-image:none!important}
 <!-- STREFY -->
 <div id="tab-zones" class="hidden">
  <div class="friend-head"><h2 class="tab-title" style="margin:0">Strefy</h2><span style="display:flex;gap:8px"><button class="pill" id="zonesRankPill" style="background:var(--green);color:#000;border:0;font-weight:900">🏆 Ranking</button><span class="pill" id="zonesTeamPill" style="border:0;font-weight:900">Fala</span></span></div>
- <div class="region-bar"><span class="muted">Region</span><b id="regionName">Wykryj okolicę albo wybierz miasto</b><span class="chev">⌄</span></div>
- <button class="other-region" id="otherRegionBtn">◎ Inny kraj lub miasto</button>
- <div class="card region-card">
-  <div class="region-row"><span class="pin-ic">◎</span><p id="regionSub">Strefy działają na całym świecie: miasto i wsie w promieniu 25 km.</p>
-  <button class="detect-btn" id="detectRegionBtn">◎ Wykryj okolicę</button></div>
-  <div id="otherRegionBox" class="hidden" style="margin-top:10px">
-   <div class="search-bar">
-    <input id="zoneCitySearch" placeholder="Wpisz miasto, np. Kraków">
-    <input id="zoneCountrySearch" placeholder="Kraj" style="flex:0 0 30%">
-    <button class="btn2" id="zoneCityBtn">Pokaż</button>
-   </div>
-   <div class="row" style="margin-top:8px"><button class="btn2" id="wholeWorldBtn">Cały świat</button>
-   <button class="btn2" id="myCityBtn2">Mój region</button>
-   <button class="btn2" id="defaultViewBtn2">Widok domyślny</button></div>
+ <button class="region-bar" id="regionBar" type="button"><span class="muted">Region</span><b id="regionName">Wykryj okolicę albo wybierz miasto</b><span class="chev">⌄</span></button>
+ <div class="card other-region-card">
+  <div class="other-region-title"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.5 2.6 3.8 5.7 3.8 9S14.5 18.4 12 21c-2.5-2.6-3.8-5.7-3.8-9S9.5 5.6 12 3z"/></svg><b>Inny kraj lub miasto</b></div>
+  <div class="other-region-row">
+   <select id="zoneCountrySearch" aria-label="Kraj"><option value="">Cały świat</option><option>Polska</option><option>Niemcy</option><option>Czechy</option><option>Słowacja</option><option>Ukraina</option><option>Wielka Brytania</option><option>Francja</option><option>Hiszpania</option><option>Włochy</option><option>Holandia</option><option>Stany Zjednoczone</option></select>
+   <span class="city-search"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.8-3.8"/></svg><input id="zoneCitySearch" placeholder="Wpisz miasto, np. Berlin" autocomplete="off"></span>
+   <button class="btn2" id="zoneCityBtn">Pokaż</button>
   </div>
  </div>
+ <div class="card region-card">
+  <div class="region-row"><span class="pin-ic">◎</span><p id="regionSub">Włącz lokalizację, żeby wykryć Twoją okolicę i zobaczyć mapę.</p>
+  <button class="detect-btn" id="detectRegionBtn">◎ Wykryj okolicę</button></div>
+ </div>
  <div class="disc-pills" id="zoneDiscPills" style="margin:12px 0 6px">
-  <button data-zdisc="marsz">👣 Marsz</button><button data-zdisc="bieg" class="on">⚡ Bieg</button><button data-zdisc="rower">🚴 Rower</button>
+  <button data-zdisc="marsz"><svg class="disc-ic" viewBox="0 0 24 24" aria-hidden="true"><ellipse cx="8" cy="7" rx="2.6" ry="4"/><path d="M8 13.5c-1.8 0-3 1.6-3 3.4 0 1.5 1.2 2.6 3 2.6s3-1.1 3-2.6c0-1.8-1.2-3.4-3-3.4z"/><ellipse cx="16.5" cy="4.5" rx="2.2" ry="3.4"/><path d="M16.5 10.2c-1.5 0-2.5 1.3-2.5 2.8 0 1.3 1 2.2 2.5 2.2s2.5-.9 2.5-2.2c0-1.5-1-2.8-2.5-2.8z"/></svg> Marsz</button><button data-zdisc="bieg" class="on"><svg class="disc-ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M13 2 4.5 13.5H11L9.5 22 19 10h-6.5L13 2z"/></svg> Bieg</button><button data-zdisc="rower"><svg class="disc-ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="5.5" cy="17" r="3.5"/><circle cx="18.5" cy="17" r="3.5"/><path d="M5.5 17 9 9h6l3.5 8M9 9 8 6H6M15 9l-1.5-3H11M12 17l3-8"/></svg> Rower</button>
  </div>
  <p class="muted" style="margin:4px 0 10px">Strefy aktualizują się automatycznie. Marsz, bieg i rower to osobne mapy: przejęcie w biegu nie zmienia mapy marszu.</p>
  <div id="zonesMapSlot">
@@ -844,21 +935,21 @@ body{background-image:none!important}
 
 <!-- WYZWANIA -->
 <div id="tab-challenges" class="hidden">
- <h2 style="margin:8px 0">◎ <span data-i18n="challenges">Wyzwania</span></h2>
+ <h2 class="chal-title" style="margin:8px 0"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1.4" fill="currentColor"/></svg> <span data-i18n="challenges">Wyzwania</span></h2>
  <p class="muted" data-i18n="challengesSub">Misje tygodniowe i miesięczne dają TRAZKI i XP. Małe kwoty, ale co tydzień.</p>
  <div class="card wallet-gold"><div style="display:flex;align-items:center;gap:12px">
   <span class="coin-z big-z">Z</span>
   <div class="grow"><b style="font-size:30px" id="challengesWallet">0</b> <b style="color:var(--yellow)">TRAZKÓW</b>
   <p class="muted" style="margin:4px 0 0" id="challengesWalletText">Starcza na cały skin. Zajrzyj do garderoby TRAZKA.</p></div>
-  <button class="pill" id="walletSkinsBtn" style="background:#3a2c07;color:var(--yellow);border:1px solid var(--gold);font-weight:900;flex:0 0 auto">Skiny ›</button></div>
+  <button class="pill" id="walletSkinsBtn" style="background:#2a2a2a;color:#fff;border:1px solid #3a3a3a;font-weight:900;flex:0 0 auto">Skiny ›</button></div>
   <div class="progress thin" style="margin-top:14px"><i id="walletSkinBar" style="width:0%;background:var(--yellow)"></i></div>
   <p class="muted" id="walletIdNote" style="font-size:12.5px;margin:10px 0 0"></p></div>
  <div id="challenges"></div>
- <div class="card city-rank-card"><h3>🏆 Ranking miasta</h3>
+ <div class="card city-rank-card"><h3><span style="color:var(--yellow)"><svg class="disc-ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 21h8M12 17v4M7 4h10v5a5 5 0 0 1-10 0V4z"/><path d="M7 6H4a3 3 0 0 0 3 4M17 6h3a3 3 0 0 1-3 4"/></svg></span> Ranking miasta</h3>
   <p class="muted">Nagrody za miejsca w Twoim mieście wypłacamy po zakończeniu tygodnia i miesiąca.</p>
   <div id="cityRanking" class="muted">Ładuję ranking miasta...</div>
-  <div class="reward-table"><div><span>MIESIĄC W MIEŚCIE</span><p>#1 <b><span class="coin-z">Z</span> 250</b></p><p>#2 <b><span class="coin-z">Z</span> 150</b></p><p>#3 <b><span class="coin-z">Z</span> 100</b></p><p>#4-10 <b><span class="coin-z">Z</span> 40</b></p></div>
-  <div><span>TYDZIEŃ W MIEŚCIE</span><p>#1 <b><span class="coin-z">Z</span> 20</b></p><p>#2 <b><span class="coin-z">Z</span> 12</b></p><p>#3 <b><span class="coin-z">Z</span> 8</b></p></div></div></div>
+  <div class="reward-table"><div><span>MIESIĄC W MIEŚCIE</span><p>#1 <b><span class="coin-z coin-sm">Z</span> 250</b></p><p>#2 <b><span class="coin-z coin-sm">Z</span> 150</b></p><p>#3 <b><span class="coin-z coin-sm">Z</span> 100</b></p><p>#4-10 <b><span class="coin-z coin-sm">Z</span> 40</b></p></div>
+  <div><span>TYDZIEŃ W MIEŚCIE</span><p>#1 <b><span class="coin-z coin-sm">Z</span> 20</b></p><p>#2 <b><span class="coin-z coin-sm">Z</span> 12</b></p><p>#3 <b><span class="coin-z coin-sm">Z</span> 8</b></p></div></div></div>
  <div class="premium-card"><h3>👑 Ranking kraju <span class="pill" style="background:var(--yellow);color:#000">PREMIUM</span></h3>
   <p class="muted" style="color:#ddd">Top 3 miesięcznego rankingu każdego kraju dostaje Premium na 30 dni za darmo. Trzy osoby z Polski, trzy z Anglii i tak dalej, na cały świat. Nagrodę odbierzesz tutaj po zakończeniu miesiąca.</p>
   <div id="countryRanking" class="muted">Ładuję ranking kraju...</div></div>
@@ -883,7 +974,7 @@ body{background-image:none!important}
   <div class="profile-actions">
    <button class="btn2" id="editProfileBtn">Edytuj profil</button>
    <button class="btn2" id="myZonesBtn">Moje strefy</button>
-   <button id="profileRankBtn">🏆 Ranking</button>
+   <button id="profileRankBtn"><svg class="disc-ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 21h8M12 17v4M7 4h10v5a5 5 0 0 1-10 0V4z"/><path d="M7 6H4a3 3 0 0 0 3 4M17 6h3a3 3 0 0 1-3 4"/></svg> Ranking</button>
   </div>
   <button class="dress-row" id="dressBtn"><span class="dress-ic"><svg viewBox="0 0 24 24"><path d="M8 4L3 8l3 3 2-1v10h8V10l2 1 3-3-5-4a4 4 0 0 1-8 0z"/></svg></span>
    <span class="grow"><b>Ubierz TRAZKA</b><span class="muted" id="dressSub">Skiny jako całe stroje, sklep TRAZKÓW</span></span><span class="chev">›</span></button>
@@ -904,26 +995,39 @@ body{background-image:none!important}
    <div class="progress thin"><i id="progressXpBar" style="width:0%"></i></div>
    <div class="xp-scale"><span id="xpScaleFrom">0 XP</span><span id="xpScaleTo">100 XP</span></div></div></div>
    <div class="disc-xp" id="progressDiscXp"></div>
-   <p class="muted small-note">XP za aktywności z GPS: 10 XP za kilometr, +25 XP za przejęcie strefy. Wpisy ręczne dają 0 XP. Misje i Wyzwania dokładają XP.</p>
-   <button class="btn" id="progressRankBtn">🏆 Zobacz ranking globalny i lokalny</button></div>
-  <div class="card"><div class="section-head" style="margin:0"><span class="muted">Cel tygodniowy</span><span class="muted" id="progressGoalText">–</span></div>
-   <div class="progress thin" style="margin-top:10px"><i id="progressGoalBar" style="width:0%"></i></div>
-   <p class="muted" style="margin:16px 0 4px">Ostatnie 12 tygodni</p>
-   <div id="weeks12Chart"></div></div>
-  <div class="card"><div class="section-head" style="margin:0"><h3>W tym tygodniu</h3><span class="muted">Bieganie</span></div><div id="progressWeek"></div><h4>W tym miesiącu</h4><div id="progressMonth"></div></div>
+   <p class="muted small-note">XP za aktywność z GPS: bieg 10 XP/km, marsz 6 XP/km, rower 3 XP/km, bonus za przewyższenie, maks. 250 XP za jedną aktywność. Wpisy ręczne dają 0 XP. Misje z Wyzwań dokładają XP do poziomu. Progi rosną z poziomem, więc wyższe poziomy wymagają setek kilometrów.</p>
+   <button class="btn" id="progressRankBtn"><svg class="disc-ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 21h8M12 17v4M7 4h10v5a5 5 0 0 1-10 0V4z"/><path d="M7 6H4a3 3 0 0 0 3 4M17 6h3a3 3 0 0 1-3 4"/></svg> Zobacz ranking globalny i lokalny</button></div>
+  <div class="card"><div class="section-head" style="margin:0"><h3>W tym tygodniu</h3>
+   <label class="week-disc"><span id="progressWeekDiscIcon"></span><select id="progressWeekDisc" aria-label="Dyscyplina tygodnia"><option value="bieg" selected>Bieganie</option><option value="marsz">Marsz</option><option value="rower">Rower</option></select></label></div>
+   <div class="week-stats"><div><span>Dystans</span><b id="progressWeekKm">0,0 km</b></div>
+   <div><span>Czas</span><b id="progressWeekTime">0 min</b></div>
+   <div><span>Suma przewyższeń</span><b id="progressWeekElev">0 m</b></div></div>
+   <div class="section-head" style="margin:14px 0 0"><span class="muted">Cel tygodniowy</span><span class="muted" id="progressGoalText">–</span></div>
+   <div class="progress thin" style="margin-top:8px"><i id="progressGoalBar" style="width:0%"></i></div></div>
+  <div class="card"><p class="muted" style="margin:0 0 4px">Ostatnie 12 tygodni</p><div id="weeks12Chart"></div></div>
   <div class="card streak-big"><div class="section-head" style="margin:0"><h3>Seria</h3><span class="muted">W tym miesiącu ›</span></div>
    <div class="streak-big-row"><span class="flame-green"><svg viewBox="0 0 24 24"><path d="M12 3c1 4-3 5.5-3 9a4.5 4.5 0 0 0 9 0c0-2-1-3.5-2-5-.3 1.2-1 2-2 2.5C14.5 7 13.5 4.5 12 3z"/></svg></span>
    <div><b id="progressStreak">0</b><span class="muted">Tygodni(e)</span><p class="muted" id="progressStreakText"></p></div>
    <div><div class="month-dots" id="monthDots"></div><p class="muted" id="activeDaysText" style="text-align:right;margin:8px 0 0"></p></div></div></div>
+  <div class="card"><h3>📅 Ten miesiąc</h3><div id="progressMonth"></div></div>
+  <div class="card"><h3>🏆 Rekordy osobiste</h3><div id="recordsList" class="muted">Brak rekordów.</div><div id="statsList" class="hidden"></div></div>
+  <div class="card total-card"><div class="total-km"><b id="progressTotalKm">0,00</b><span>km łącznie</span></div>
+   <div class="week-stats" style="margin-top:14px"><div><b id="progressTotalCount">0</b><span>AKTYWNOŚCI</span></div>
+   <div><b id="progressTotalTime">0:00</b><span>CZAS RUCHU</span></div>
+   <div><b id="progressTotalElev">0 m</b><span>PRZEWYŻSZENIE</span></div></div></div>
+  <div class="card gold-streak"><div class="gold-streak-row"><span class="flame-badge"><svg viewBox="0 0 24 24"><path d="M12 3c1 4-3 5.5-3 9a4.5 4.5 0 0 0 9 0c0-2-1-3.5-2-5-.3 1.2-1 2-2 2.5C14.5 7 13.5 4.5 12 3z"/></svg></span>
+   <div class="grow"><b id="goldStreakNum">0 dni serii</b><p class="muted" id="goldStreakText">Zrób dziś aktywność, żeby utrzymać serię.</p></div>
+   <div class="gold-streak-record"><b id="goldStreakRecord">0</b><span>REKORD</span></div></div>
+   <div class="gold-streak-days" id="goldStreakDays"></div></div>
+  <div class="card badges-card"><h3>Odznaki</h3><div id="badgesList" class="muted">Brak odznak.</div></div>
+  <div class="card badges-card"><h3>✦ Odznaki premium <span class="premium-tag">♛ PREMIUM</span></h3><div id="badgesPremium" class="muted"></div></div>
   <div class="card" id="progressDiscCard"><div id="progressDiscRows"></div>
    <button class="btn2" id="progressAddManual" style="width:100%;margin-top:10px">+ Dodaj aktywność ręcznie</button></div>
   <button class="card row-card" id="teamCard"><span class="team-ic" id="teamCardIcon"></span>
    <span class="grow"><b id="teamCardTitle">Drużyna</b><span class="muted" id="teamCardText"></span></span><span class="chev">›</span></button>
   <button class="card row-card" id="statsCardBtn"><span class="row-ic green-ic">▥</span>
    <span class="grow"><b>Statystyki i rekordy</b><span class="muted">Tygodnie, tempo i najlepsze wyniki</span></span><span class="chev">›</span></button>
-  <div class="card"><h3>Rekordy</h3><div id="recordsList" class="muted">Brak rekordów.</div></div>
-  <div class="card"><h3>Odznaki</h3><div id="badgesList" class="muted">Brak odznak.</div></div>
-  <div class="card"><h3>Statystyki</h3><div id="statsList" class="muted">Ładuję...</div></div>
+  <div class="card badges-card"><h3>🏅 Odznaki</h3><p class="muted" id="badgesZoneSub" style="margin-top:0"></p><div id="badgesZoneList" class="muted"></div></div>
  </div>
  <div id="psub-activities" class="hidden"><div id="profileActivities"></div>
   <button class="btn2" id="profileAddManual" style="width:100%">+ Dodaj aktywność ręcznie</button></div>
