@@ -19,6 +19,42 @@ const BAD_WORDS=['kurw','chuj','pizd','jeb','hitler','stalin','fuck','shit','bit
 let pool=null,mem=null;
 function emptyState(){return{users:[],sessions:{},presence:{},activities:[],zoneTotals:{},friendRequests:[],friendships:[],kudos:[],comments:[],bonusCodes:[],zoneHistory:[],notifications:[],premiumAwards:[],follows:[]};}
 function emptyTeamTotals(){return Object.fromEntries(TEAMS.map(t=>[t,0]));}
+// Strefa to jedna dzielnica/wies, takze gdy stare dane w bazie maja ja pod
+// kilkoma kluczami ("Złotniki", "Złotniki 2", "Wola Mielecka 8" z dawnych
+// nazw granic/Nominatim). Numer na koncu nazwy nie tworzy nowej strefy;
+// legitne "Osiedle 1" / "Dzielnica 1" zostaja osobne.
+const ZONE_GENERIC=['osiedle','dzielnica','strefa','sektor','blok','etap'];
+function normZoneText(s){return String(s||'').toLowerCase().replace(/ł/g,'l').replace(/đ/g,'d').normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/\s+/g,' ').trim();}
+function zoneBaseName(s){const n=normZoneText(s).replace(/^(osiedle|dzielnica)\s+/,'');const b=n.replace(/\s+\d+$/,'');return ZONE_GENERIC.includes(b)?n:b;}
+function zoneDisplayName(s){const t=String(s||'').trim().replace(/\s+/g,' ');const b=t.replace(/\s+\d+$/,'');return ZONE_GENERIC.includes(normZoneText(b))?t:b;}
+// Scala wpisy zoneTotals o tej samej nazwie bazowej w tym samym miescie
+// i kraju, sumujac totals i byDiscipline. Zwraca mape stary klucz -> klucz
+// kanoniczny (wpis bez numeru na koncu nazwy), zeby przepiac aktywnosci
+// i historie przejęć. Nic nie kasuje kilometrow.
+function mergeDuplicateZones(){
+ const groups=new Map(),remap={};
+ for(const [k,z] of Object.entries(mem.zoneTotals)){
+  let gk=[normZoneText(z.country),normZoneText(z.city),zoneBaseName(z.name)].join('|');
+  if(!normZoneText(z.city))for(const ek of groups.keys()){const p=ek.split('|');
+   if(p[0]===normZoneText(z.country)&&p[2]===zoneBaseName(z.name)){gk=ek;break;}}
+  if(!groups.has(gk)){groups.set(gk,{key:k,zone:z});continue;}
+  let keep=groups.get(gk),drop={key:k,zone:z};
+  const keepNum=/\s\d+$/.test(String(keep.zone.name||'').trim()),dropNum=/\s\d+$/.test(String(z.name||'').trim());
+  if(keepNum&&!dropNum){drop=keep;keep={key:k,zone:z};groups.set(gk,keep);}
+  for(const tm of TEAMS){keep.zone.totals[tm]=(+keep.zone.totals[tm]||0)+(+drop.zone.totals?.[tm]||0);
+   for(const d of DISCIPLINES)keep.zone.byDiscipline[d][tm]=(+keep.zone.byDiscipline[d][tm]||0)+(+drop.zone.byDiscipline?.[d]?.[tm]||0);}
+  if(!keep.zone.city&&drop.zone.city)keep.zone.city=drop.zone.city;
+  if(!keep.zone.country&&drop.zone.country)keep.zone.country=drop.zone.country;
+  if(keep.zone.lat==null)keep.zone.lat=drop.zone.lat??null;
+  if(keep.zone.lng==null)keep.zone.lng=drop.zone.lng??null;
+  remap[drop.key]=keep.key;
+  for(const rk of Object.keys(remap))if(remap[rk]===drop.key)remap[rk]=keep.key;
+ }
+ const merged={};
+ for(const {key,zone} of groups.values()){zone.name=zoneDisplayName(zone.name);merged[key]=zone;}
+ mem.zoneTotals=merged;
+ return remap;
+}
 function normalize(){
  mem={...emptyState(),...(mem||{})};
  for(const k of['users','activities','friendRequests','friendships','kudos','comments','bonusCodes','zoneHistory','notifications','premiumAwards','follows'])if(!Array.isArray(mem[k]))mem[k]=[];
@@ -30,8 +66,13 @@ function normalize(){
  for(const k of Object.keys(mem.zoneTotals)){const z=mem.zoneTotals[k]||{};z.totals={...emptyTeamTotals(),...(z.totals||{})};
   if(!z.byDiscipline||typeof z.byDiscipline!=='object')z.byDiscipline={marsz:emptyTeamTotals(),bieg:{...z.totals},rower:emptyTeamTotals()};
   for(const d of DISCIPLINES)z.byDiscipline[d]={...emptyTeamTotals(),...(z.byDiscipline[d]||{})};
-  z.name=z.name||k;z.city=z.city||'';z.country=z.country||'';mem.zoneTotals[k]=z;}
- mem.activities.forEach(a=>{a.manual=a.manual===true||a.source==='manual';a.source=a.source||(a.manual?'manual':'gps');if(a.manual)a.creditedKm=0;a.kudosCount=mem.kudos.filter(k=>k.activityId===a.id).length;});
+  z.name=z.name||String(k).split('|').pop();z.city=z.city||'';z.country=z.country||'';mem.zoneTotals[k]=z;}
+ // Stare duplikaty z bazy ("Złotniki 2", "Wola Mielecka 8") scal w jedna
+ // strefe i przepnij na nia aktywnosci oraz historie przejęć, inaczej lista
+ // stref bierze surowe wpisy z bazy i pokazuje te sama strefe kilka razy.
+ const zoneRemap=mergeDuplicateZones();
+ mem.activities.forEach(a=>{a.manual=a.manual===true||a.source==='manual';a.source=a.source||(a.manual?'manual':'gps');if(a.manual)a.creditedKm=0;if(a.zoneKey&&zoneRemap[a.zoneKey])a.zoneKey=zoneRemap[a.zoneKey];if(a.zoneName)a.zoneName=zoneDisplayName(a.zoneName);a.kudosCount=mem.kudos.filter(k=>k.activityId===a.id).length;});
+ mem.zoneHistory.forEach(h=>{if(h.zoneKey&&zoneRemap[h.zoneKey])h.zoneKey=zoneRemap[h.zoneKey];if(h.zoneName)h.zoneName=zoneDisplayName(h.zoneName);});
 }
 async function initStorage(){
  if(process.env.DATABASE_URL){const{Pool}=require('pg');pool=new Pool({connectionString:process.env.DATABASE_URL,ssl:{rejectUnauthorized:false}});await pool.query('CREATE TABLE IF NOT EXISTS trazen_state (id int PRIMARY KEY, data jsonb NOT NULL)');const r=await pool.query('SELECT data FROM trazen_state WHERE id=1');mem=r.rows[0]?r.rows[0].data:emptyState();normalize();await save();}
@@ -124,7 +165,19 @@ function analyzePoints(points,discipline,durationSec){
  return{points:pts,distanceKm,creditedKm,rejectedKm,rejectedSegments,durationSec:Math.round(effDuration)};}
 function createActivity(u,body,source='gps'){
  const discipline=body.discipline;
- const zoneKey=String(body.zoneKey||'').slice(0,160),zoneName=String(body.zoneName||body.district||'').slice(0,120),city=String(body.city||'').slice(0,80),country=String(body.country||u.country||'').slice(0,80);
+ let zoneKey=String(body.zoneKey||'').slice(0,160);
+ const zoneName=zoneDisplayName(String(body.zoneName||body.district||'').slice(0,120)),city=String(body.city||'').slice(0,80),country=String(body.country||u.country||'').slice(0,80);
+ // Klient moze przyslac nazwe z numerem ("Złotniki 2") albo inny klucz tej
+ // samej strefy: dolicz kilometry do istniejacego wpisu o tej samej nazwie
+ // bazowej w tym miescie, zamiast tworzyc kolejny duplikat w bazie.
+ if(zoneKey||zoneName){
+  const base=zoneBaseName(zoneName||zoneKey.split('|').pop());
+  const existing=Object.entries(mem.zoneTotals).find(([,z])=>zoneBaseName(z.name)===base
+   &&(!city||!z.city||normZoneText(z.city)===normZoneText(city))
+   &&(!country||!z.country||normZoneText(z.country)===normZoneText(country)));
+  if(existing)zoneKey=existing[0];
+  else if(!zoneKey&&zoneName)zoneKey=`${country}|${city}|${zoneName}`.toLowerCase();
+ }
  if(source==='manual'){
   const distanceKm=Math.max(0,Math.min(+body.distanceKm||0,1000));
   const activity={id:uid(),userId:u.id,username:u.username,team:u.team,discipline,source:'manual',manual:true,title:String(body.title||'').slice(0,120),distanceKm:+distanceKm.toFixed(3),creditedKm:0,durationSec:Math.max(0,Math.min(+body.durationSec||0,12*3600)),zoneKey:null,zoneName:zoneName||null,city:city||null,country,tookOver:false,routePrivate:true,published:body.published!==false,points:[],createdAt:body.date&&isFinite(Date.parse(body.date))?Math.min(Date.parse(body.date),now()):now()};
@@ -335,14 +388,21 @@ async function overpassQuery(q,timeoutMs){
  try{return await Promise.any(OVERPASS_ENDPOINTS.map(ep=>attempt(ep,'https')));}catch{}
  throw new Error('Overpass niedostępny ('+errors.join('; ')+')');
 }
+// Stary cache granic (baza/localStorage) mogl trzymac nazwy z numerami
+// sprzed deduplikacji: czyscimy kazda odpowiedz, takze z cache.
+function dedupeBoundaryFeatures(features){const seen=new Set(),out=[];
+ for(const f of features||[]){const name=f?.properties?.name;if(!name)continue;
+  const k=zoneBaseName(name);if(seen.has(k))continue;seen.add(k);
+  out.push({...f,properties:{...f.properties,name:zoneDisplayName(name)}});}
+ return out;}
 async function fetchBoundaries(lat,lng){
  // Cache per zaokrąglony środek (Kraków 50.06,19.94 != Warszawa 52.23,21.01),
  // tylko udane odpowiedzi; błąd Overpass nie jest cache'owany.
- const key=`v5:${lat.toFixed(2)},${lng.toFixed(2)}`;
+ const key=`v6:${lat.toFixed(2)},${lng.toFixed(2)}`;
  const hit=boundaryCache.get(key);
- if(hit&&Date.now()-hit.at<24*3600e3)return{...hit.data,cached:true};
+ if(hit&&Date.now()-hit.at<24*3600e3)return{...hit.data,features:dedupeBoundaryFeatures(hit.data.features),cached:true};
  const dbHit=await boundaryDbGet(key);
- if(dbHit){boundaryCache.set(key,{at:Date.now(),data:dbHit});return{...dbHit,cached:true};}
+ if(dbHit){const clean={...dbHit,features:dedupeBoundaryFeatures(dbHit.features)};boundaryCache.set(key,{at:Date.now(),data:clean});return{...clean,cached:true};}
  if(boundaryInFlight.has(key))return boundaryInFlight.get(key);
  const work=fetchBoundariesFresh(lat,lng,key);
  boundaryInFlight.set(key,work);
@@ -365,14 +425,14 @@ async function fetchBoundariesFresh(lat,lng,key){
  for(const el of elements){
   const name=el.tags?.name,level=String(el.tags?.admin_level||'');
   // Ta sama nazwa na kilku poziomach to jedna strefa: bez duplikatow.
-  const dedup=name?(()=>{const n=name.trim().toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,''),b=n.replace(/\s+\d+$/,'');return['osiedle','dzielnica','strefa','sektor','blok','etap'].includes(b)?n:b;})():null;
+  const dedup=name?zoneBaseName(name):null;
   if(!name||seen.has(dedup))continue;
   const outer=[],inner=[];
   for(const m of el.members||[]){if(m.type!=='way'||!m.geometry)continue;const coords=m.geometry.filter(g=>isFinite(+g.lat)&&isFinite(+(g.lon??g.lng))).map(g=>[+(+(g.lon??g.lng)).toFixed(6),+(+g.lat).toFixed(6)]);(m.role==='inner'?inner:outer).push(coords);}
   const rings=stitchRings(outer).map(r=>simplifyRing(r));
   if(!rings.length)continue;
   seen.add(dedup);
-  features.push({type:'Feature',properties:{name:(b=>['osiedle','dzielnica','strefa','sektor','blok','etap'].includes(b.toLowerCase())?name:b)(name.replace(/\s+\d+$/,'')),adminLevel:level,osmId:el.id},geometry:{type:rings.length>1?'MultiPolygon':'Polygon',coordinates:rings.length>1?rings.map(r=>[r]):rings}});
+  features.push({type:'Feature',properties:{name:zoneDisplayName(name),adminLevel:level,osmId:el.id},geometry:{type:rings.length>1?'MultiPolygon':'Polygon',coordinates:rings.length>1?rings.map(r=>[r]):rings}});
  }
  const priority={'9':0,'8':1,'10':2};
  features.sort((a,b)=>((priority[a.properties.adminLevel]??3)-(priority[b.properties.adminLevel]??3))||a.properties.name.localeCompare(b.properties.name,'pl'));
