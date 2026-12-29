@@ -753,7 +753,25 @@ h3{font-size:22px}
 .modal.profile-sheet .box{height:calc(100dvh - var(--nav-h) - env(safe-area-inset-bottom));max-height:calc(100dvh - var(--nav-h) - env(safe-area-inset-bottom));margin-bottom:calc(var(--nav-h) + env(safe-area-inset-bottom));border-radius:24px 24px 0 0}
 .modal.profile-sheet #modalClose{display:none}
 
-/* Runda geometrii map: trening ma jeden ujemny margines (pelna szerokosc
+/* Geometria map, finalna kaskada: jeden ujemny margines treningu,
+   mapa bez drugiego marginesu, przyciski 12 px od prawej krawedzi
+   widocznej mapy na telefonie i desktopie. */
+html,body{overflow-x:hidden}
+#tab-train{margin-left:-14px!important;margin-right:-14px!important;width:calc(100% + 28px)!important;max-width:calc(100% + 28px)!important}
+#trainMapSlot,#zonesMapSlot{width:100%;max-width:100%}
+#tab-train .map-wrap,#tab-zones .map-wrap{margin:0!important;width:100%!important;max-width:100%!important}
+.map-tools{left:auto!important;right:max(12px,env(safe-area-inset-right))!important;transform:none!important}
+.map-tools button{flex:0 0 auto}
+/* .map-tools button.wide z poczatku pliku ma wyzsza specyficznosc niz
+   .map-tools .wide, wiec bez tego przyciski Widok domyslny/Moj region
+   zostawaly szerokimi pigulkami z tekstem i wystawaly poza mape. */
+.map-tools button.wide{width:44px!important;min-width:44px!important;max-width:44px!important;height:44px!important;padding:0!important;border-radius:50%!important;font-size:0!important;overflow:hidden!important;white-space:nowrap}
+.map-tools .zoom-pill{width:44px!important;max-width:44px!important;overflow:hidden}
+#tab-zones #map{height:380px!important}
+.train-stats b{font-size:clamp(17px,5vw,25px)!important}
+.train-overlay{max-width:52%!important}
+
+ /* Runda geometrii map: trening ma jeden ujemny margines (pelna szerokosc
    kolumny), mapa w srodku nie wystaje juz poza ekran, wiec kolumna
    przyciskow w calosci miesci sie na 390 px i na desktopie. Bez zgody
    obszar mapy to jasnoszary placeholder jak podklad mapy, nie czarna dziura;
@@ -976,7 +994,7 @@ h3{font-size:22px}
     <button id="gpsBtn" data-i18n="enableLocation">Włącz lokalizację</button>
    </div>
   </div>
-  <div class="map-hint" id="mapHint">Dwa palce: przybliżanie i obracanie mapy</div>
+  <div class="map-hint" id="mapHint">Dwa palce: przybliżanie mapy</div>
   <div class="map-bottom-note" id="mapBottomNote">Szare strefy czekają na pierwszą aktywność GPS.</div>
   <div class="map-tools">
    <button id="centerBtn" class="nav-circle" aria-label="Wyśrodkuj na mnie">◎</button>
@@ -1021,11 +1039,8 @@ h3{font-size:22px}
     <input id="manualDate" type="datetime-local">
     <input id="manualKm" type="number" min="0.01" step="0.01" placeholder="Dystans km">
     <input id="manualMin" type="number" min="1" step="1" placeholder="Czas w minutach">
-    <input id="manualZone" placeholder="Strefa / dzielnica (opcjonalnie)">
-    <input id="manualCity" placeholder="Miasto (opcjonalnie)">
    </div>
    <p class="muted">Wpis ręczny pokazuje się tylko w Aktywnościach. Nie daje XP ani TRAZKÓW i nie liczy się do stref, misji, rankingu ani statystyk.</p>
-   <label class="switch"><span>Opublikuj znajomym</span><input type="checkbox" id="manualPublish"></label>
    <button class="btn" id="manualBtn" data-i18n="addManual">Dodaj ręczny wpis</button>
    <p class="muted" id="manualMsg"></p>
   </div>
@@ -1055,7 +1070,7 @@ h3{font-size:22px}
  <div class="card hidden" id="friendSearchCard">
   <div class="row"><input id="friendSearch" placeholder="Szukaj po nazwie" style="margin:0"><button class="btn" id="friendSearchBtn" style="flex:0 0 104px;width:auto">Szukaj</button></div>
   <div id="searchResults"></div>
-  <h4>Zaproszenia</h4><div id="incoming" class="muted">Brak zaproszeń.</div>
+  <div id="incoming" class="hidden"></div>
   <h4>Wysłane zaproszenia</h4><div id="outgoing" class="muted">Brak wysłanych zaproszeń.</div>
   <h4>Twoi znajomi</h4><div id="friendsList" class="muted">Brak znajomych.</div>
  </div>
@@ -1162,7 +1177,7 @@ h3{font-size:22px}
  <div id="psub-activities" class="hidden"><div id="profileActivities"></div>
   <button class="btn2" id="profileAddManual" style="width:100%">+ Dodaj aktywność ręcznie</button></div>
  <div id="psub-more" class="hidden">
- <div class="premium-card"><h3><svg class="line-ic" viewBox="0 0 24 24" aria-hidden="true"><path d="m12 3 2.7 5.6 6.1.8-4.4 4.2 1.1 6-5.5-3-5.5 3 1.1-6L3.2 9.4l6.1-.8L12 3z"/></svg> TRAZEN Premium</h3>
+ <div class="premium-card" id="premiumCard"><h3><svg class="line-ic" viewBox="0 0 24 24" aria-hidden="true"><path d="m12 3 2.7 5.6 6.1.8-4.4 4.2 1.1 6-5.5-3-5.5 3 1.1-6L3.2 9.4l6.1-.8L12 3z"/></svg> TRAZEN Premium</h3>
   <p class="muted" style="color:#ddd">19,99 zł miesięcznie albo 149,99 zł rocznie. 3 dni za darmo po podpięciu płatności, potem automatyczna opłata przy braku anulowania. Premium: plan treningowy, czat AI, zaawansowane statystyki, planowanie tras, wyzwania i odznaki premium, 20% zniżki na skiny, brak reklam.</p>
   <p class="muted" id="premiumState"></p>
   <div class="row"><button class="gold" data-premium="monthly">19,99 zł / mies.</button><button class="gold" data-premium="yearly">149,99 zł / rok</button></div>

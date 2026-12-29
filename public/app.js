@@ -11,8 +11,8 @@ const DISC_GEN={marsz:'marszerów',bieg:'biegaczy',rower:'rowerzystów'};
 const SPEED_LIMIT={marsz:9,bieg:27,rower:65};
 const COUNTRY_CC={'polska':'pl','poland':'pl','niemcy':'de','germany':'de','czechy':'cz','słowacja':'sk','ukraina':'ua','wielka brytania':'gb','francja':'fr','hiszpania':'es','włochy':'it','holandia':'nl','stany zjednoczone':'us'};
 const I18N={
-pl:{welcomeSub:'Marsz, bieg i rower. Przejmuj dzielnice i wsie ze swoją drużyną, zbieraj TRAZKI i rozwijaj TRAZKA.',featTrain:'Trenuj z GPS',featZones:'Przejmuj strefy',featRank:'Rankingi drużyn',createAccount:'Załóż konto',haveAccount:'Mam już konto, zaloguj',noAccount:'Nie mam konta, załóż',termsPrivacy:'Regulamin i polityka prywatności',loginTitle:'Zaloguj się',login:'Zaloguj',back:'Wstecz',skip:'Pomiń',next:'Dalej',today:'Dziś',week:'Tydzień',total:'Razem',streak:'Seria dni',weeklyGoal:'Cel tygodniowy',setGoal:'Ustal cel tygodniowy',quickStart:'Szybki start',marsz:'Marsz',bieg:'Bieg',rower:'Rower',recent:'Ostatnie aktywności',activities:'Aktywności',ranking:'Ranking',liveTotal:'Gracze na żywo łącznie',liveHere:'Na mapie (miasto + 25 km)',show:'Pokaż',enableLocation:'Włącz lokalizację',defaultView:'Widok domyślny',myRegion:'📍 Mój region',mapHiddenTitle:'Mapa jest ukryta',mapHiddenText:'Bez zgody Twój region się nie wyświetla. Możesz też wybrać inne miasto do obejrzenia.',time:'Czas',pace:'Tempo /km',calories:'Kalorie',lock:'Blokada',finish:'ZAKOŃCZ',zones:'Strefy',retryZones:'Spróbuj ponownie pobrać granice',zoneHistory:'Historia przejęć',friends:'Znajomi',search:'Szukaj',invitations:'Zaproszenia',sentInvitations:'Wysłane zaproszenia',yourFriends:'Twoi znajomi',friendsActivities:'Aktywności znajomych',yourActivities:'Twoje aktywności',challenges:'Wyzwania',challengesSub:'Misje tygodniowe i miesięczne dają TRAZKI i XP. Małe kwoty, ale co tydzień.',wardrobe:'Garderoba TRAZKA',shop:'Sklep TRAZKÓW',premiumTools:'Narzędzia Premium',toolPlan:'Plan',toolChat:'Czat AI',toolStats:'Statystyki',toolRoutes:'Trasy',codes:'Kody',editProfile:'Edytuj profil',saveProfile:'Zapisz profil',settings:'Ustawienia',saveSettings:'Zapisz ustawienia',accountLaw:'Konto i prawo',terms:'Regulamin',privacy:'Polityka prywatności',logout:'Wyloguj',deleteAccount:'Usuń konto',tabHome:'Start',tabMap:'Mapa',tabProfile:'Profil',manualEntry:'Ręczny wpis treningu',addManual:'Dodaj ręczny wpis',importEntry:'Import GPX / TCX',importBtn:'Importuj aktywność',close:'Zamknij',finishTitle:'Trening zakończony',publish:'Opublikuj znajomym',savePrivate:'Zapisz bez publikacji',discard:'Odrzuć trening',done:'Gotowe',lockText:'Trening trwa. Ekran zablokowany.',lockHold:'Przytrzymaj przycisk, żeby odblokować.',unlock:'Przytrzymaj i odblokuj'},
-en:{welcomeSub:'Walk, run and cycle. Take over districts and villages with your team, collect TRAZKI and grow your TRAZEK.',featTrain:'Train with GPS',featZones:'Take over zones',featRank:'Team rankings',createAccount:'Create account',haveAccount:'I have an account, log in',noAccount:'No account yet, create one',termsPrivacy:'Terms and privacy policy',loginTitle:'Log in',login:'Log in',back:'Back',skip:'Skip',next:'Next',today:'Today',week:'Week',total:'Total',streak:'Day streak',weeklyGoal:'Weekly goal',setGoal:'Set weekly goal',quickStart:'Quick start',marsz:'Walk',bieg:'Run',rower:'Bike',recent:'Recent activities',activities:'Activities',ranking:'Ranking',liveTotal:'Live players total',liveHere:'On map (city + 25 km)',show:'Show',enableLocation:'Enable location',defaultView:'Default view',myRegion:'📍 My region',mapHiddenTitle:'Map is hidden',mapHiddenText:'Without consent your region is not shown. You can also pick another city to preview.',time:'Time',pace:'Pace /km',calories:'Calories',lock:'Lock',finish:'FINISH',zones:'Zones',retryZones:'Retry loading boundaries',zoneHistory:'Takeover history',friends:'Friends',search:'Search',invitations:'Invitations',sentInvitations:'Sent invitations',yourFriends:'Your friends',friendsActivities:'Friends activities',yourActivities:'Your activities',challenges:'Challenges',challengesSub:'Weekly missions first, then monthly, Premium and team ones. Rewards are small, a skin takes a long time.',wardrobe:'TRAZEK wardrobe',shop:'TRAZKI shop',premiumTools:'Premium tools',toolPlan:'Plan',toolChat:'AI chat',toolStats:'Stats',toolRoutes:'Routes',codes:'Codes',editProfile:'Edit profile',saveProfile:'Save profile',settings:'Settings',saveSettings:'Save settings',accountLaw:'Account and law',terms:'Terms',privacy:'Privacy policy',logout:'Log out',deleteAccount:'Delete account',tabHome:'Home',tabMap:'Map',tabProfile:'Profile',manualEntry:'Manual training entry',addManual:'Add manual entry',importEntry:'Import GPX / TCX',importBtn:'Import activity',close:'Close',finishTitle:'Training finished',publish:'Publish to friends',savePrivate:'Save without publishing',discard:'Discard training',done:'Done',lockText:'Training in progress. Screen locked.',lockHold:'Hold the button to unlock.',unlock:'Hold to unlock'}};
+pl:{welcomeSub:'Marsz, bieg i rower. Przejmuj dzielnice i wsie ze swoją drużyną, zbieraj TRAZKI i rozwijaj TRAZKA.',featTrain:'Trenuj z GPS',featZones:'Przejmuj strefy',featRank:'Rankingi drużyn',createAccount:'Załóż konto',haveAccount:'Mam już konto, zaloguj',noAccount:'Nie mam konta, załóż',termsPrivacy:'Regulamin i polityka prywatności',loginTitle:'Zaloguj się',login:'Zaloguj',back:'Wstecz',skip:'Pomiń',next:'Dalej',today:'Dziś',week:'Tydzień',total:'Razem',streak:'Seria dni',weeklyGoal:'Cel tygodniowy',setGoal:'Ustal cel tygodniowy',quickStart:'Szybki start',marsz:'Marsz',bieg:'Bieg',rower:'Rower',recent:'Ostatnie aktywności',activities:'Aktywności',ranking:'Ranking',liveTotal:'Gracze na żywo łącznie',liveHere:'Na mapie (miasto + 25 km)',show:'Pokaż',enableLocation:'Włącz lokalizację',defaultView:'Widok domyślny',myRegion:'Mój region',mapHiddenTitle:'Mapa jest ukryta',mapHiddenText:'Bez zgody Twój region się nie wyświetla. Możesz też wybrać inne miasto do obejrzenia.',time:'Czas',pace:'Tempo /km',calories:'Kalorie',lock:'Blokada',finish:'ZAKOŃCZ',zones:'Strefy',retryZones:'Spróbuj ponownie pobrać granice',zoneHistory:'Historia przejęć',friends:'Znajomi',search:'Szukaj',invitations:'Zaproszenia',sentInvitations:'Wysłane zaproszenia',yourFriends:'Twoi znajomi',friendsActivities:'Aktywności znajomych',yourActivities:'Twoje aktywności',challenges:'Wyzwania',challengesSub:'Misje tygodniowe i miesięczne dają TRAZKI i XP. Małe kwoty, ale co tydzień.',wardrobe:'Garderoba TRAZKA',shop:'Sklep TRAZKÓW',premiumTools:'Narzędzia Premium',toolPlan:'Plan',toolChat:'Czat AI',toolStats:'Statystyki',toolRoutes:'Trasy',codes:'Kody',editProfile:'Edytuj profil',saveProfile:'Zapisz profil',settings:'Ustawienia',saveSettings:'Zapisz ustawienia',accountLaw:'Konto i prawo',terms:'Regulamin',privacy:'Polityka prywatności',logout:'Wyloguj',deleteAccount:'Usuń konto',tabHome:'Start',tabMap:'Mapa',tabProfile:'Profil',manualEntry:'Ręczny wpis treningu',addManual:'Dodaj ręczny wpis',importEntry:'Import GPX / TCX',importBtn:'Importuj aktywność',close:'Zamknij',finishTitle:'Trening zakończony',publish:'Opublikuj znajomym',savePrivate:'Zapisz bez publikacji',discard:'Odrzuć trening',done:'Gotowe',lockText:'Trening trwa. Ekran zablokowany.',lockHold:'Przytrzymaj przycisk, żeby odblokować.',unlock:'Przytrzymaj i odblokuj'},
+en:{welcomeSub:'Walk, run and cycle. Take over districts and villages with your team, collect TRAZKI and grow your TRAZEK.',featTrain:'Train with GPS',featZones:'Take over zones',featRank:'Team rankings',createAccount:'Create account',haveAccount:'I have an account, log in',noAccount:'No account yet, create one',termsPrivacy:'Terms and privacy policy',loginTitle:'Log in',login:'Log in',back:'Back',skip:'Skip',next:'Next',today:'Today',week:'Week',total:'Total',streak:'Day streak',weeklyGoal:'Weekly goal',setGoal:'Set weekly goal',quickStart:'Quick start',marsz:'Walk',bieg:'Run',rower:'Bike',recent:'Recent activities',activities:'Activities',ranking:'Ranking',liveTotal:'Live players total',liveHere:'On map (city + 25 km)',show:'Show',enableLocation:'Enable location',defaultView:'Default view',myRegion:'My region',mapHiddenTitle:'Map is hidden',mapHiddenText:'Without consent your region is not shown. You can also pick another city to preview.',time:'Time',pace:'Pace /km',calories:'Calories',lock:'Lock',finish:'FINISH',zones:'Zones',retryZones:'Retry loading boundaries',zoneHistory:'Takeover history',friends:'Friends',search:'Search',invitations:'Invitations',sentInvitations:'Sent invitations',yourFriends:'Your friends',friendsActivities:'Friends activities',yourActivities:'Your activities',challenges:'Challenges',challengesSub:'Weekly missions first, then monthly, Premium and team ones. Rewards are small, a skin takes a long time.',wardrobe:'TRAZEK wardrobe',shop:'TRAZKI shop',premiumTools:'Premium tools',toolPlan:'Plan',toolChat:'AI chat',toolStats:'Stats',toolRoutes:'Routes',codes:'Codes',editProfile:'Edit profile',saveProfile:'Save profile',settings:'Settings',saveSettings:'Save settings',accountLaw:'Account and law',terms:'Terms',privacy:'Privacy policy',logout:'Log out',deleteAccount:'Delete account',tabHome:'Home',tabMap:'Map',tabProfile:'Profile',manualEntry:'Manual training entry',addManual:'Add manual entry',importEntry:'Import GPX / TCX',importBtn:'Import activity',close:'Close',finishTitle:'Training finished',publish:'Publish to friends',savePrivate:'Save without publishing',discard:'Discard training',done:'Done',lockText:'Training in progress. Screen locked.',lockHold:'Hold the button to unlock.',unlock:'Hold to unlock'}};
 let lang=localStorage.getItem('trazen_lang')||'pl';
 const t=k=>(I18N[lang]||I18N.pl)[k]||I18N.pl[k]||k;
 function applyLanguage(l){if(l)lang=l==='en'?'en':'pl';localStorage.setItem('trazen_lang',lang);document.documentElement.lang=lang;
@@ -105,8 +105,8 @@ const REG_STEPS=[
   read:()=>{reg.team=document.querySelector('input[name=r-team]:checked')?.value||'';if(!reg.team)throw new Error('Wybierz drużynę: Płomień, Fala albo Błysk.');}},
  {q:'Twój TRAZEK',sub:'Postać, która biega z Tobą po mapie.',
   html:()=>`<div class="choice-row">
-   <label><input type="radio" name="r-char" value="chlopak" ${reg.character==='chlopak'?'checked':''}><span class="qic">🧢</span>Chłopak</label>
-   <label><input type="radio" name="r-char" value="dziewczyna" ${reg.character==='dziewczyna'?'checked':''}><span class="qic">🎀</span>Dziewczyna</label></div>
+   <label><input type="radio" name="r-char" value="chlopak" ${reg.character==='chlopak'?'checked':''}><span class="qic"><svg class="line-ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 15a8 8 0 0 1 16 0Z"/><path d="M2 15h20"/></svg></span>Chłopak</label>
+   <label><input type="radio" name="r-char" value="dziewczyna" ${reg.character==='dziewczyna'?'checked':''}><span class="qic"><svg class="line-ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="2"/><path d="M10 11 4 7v10l6-4M14 11l6-4v10l-6-4"/></svg></span>Dziewczyna</label></div>
    <label class="f">Płeć (niepubliczna)</label><select id="r-gender"><option value="nie_podaje">Wolę nie odpowiadać</option><option value="mezczyzna">Mężczyzna</option><option value="kobieta">Kobieta</option></select>`,
   mount:()=>{$('r-gender').value=reg.gender;},
   read:()=>{reg.character=document.querySelector('input[name=r-char]:checked')?.value||'chlopak';reg.gender=$('r-gender').value;}},
@@ -269,7 +269,7 @@ $('editProfileBtn').onclick=()=>{showProfileSub('more');setTimeout(()=>$('pFirst
 $('dressBtn').onclick=()=>{$('wardrobeView').classList.remove('hidden');document.body.style.overflow='hidden';refreshShop();};
 $('wardrobeClose').onclick=()=>{$('wardrobeView').classList.add('hidden');document.body.style.overflow='';};
 $('wardrobeTopup').onclick=()=>$('packs').scrollIntoView({behavior:'smooth'});
-$('premiumRow').onclick=()=>{showProfileSub('more');setTimeout(()=>document.querySelector('.premium-card').scrollIntoView({behavior:'smooth'}),80);};
+$('premiumRow').onclick=()=>{showProfileSub('more');setTimeout(()=>$('premiumCard').scrollIntoView({behavior:'smooth'}),80);};
 $('goalToggle').onclick=()=>{$('goalBox').classList.toggle('hidden');if(!$('goalBox').classList.contains('hidden'))$('goalInput').focus();};
 $('missionsBtn').onclick=()=>goTab('train');
 $('zonesRunBtn').onclick=()=>goTab('train');
@@ -405,14 +405,14 @@ async function refreshCityRanking(){if(!me)return;
  try{const[wk,mo]=await Promise.all([
    api('/api/rankings?scope=local&period=week&discipline=all'),
    api('/api/rankings?scope=local&period=month&discipline=all')]);
-  const line=(label,rows,reward)=>{const idx=(rows||[]).findIndex(u=>u.id===me.id);
-   return `<div class="city-rank-row"><span class="pin-green">◎</span><span class="grow"><b>${label}</b> · ${esc(me.city||'Miasto')}<br><span class="muted">${idx>=0?`Jesteś #${idx+1} z ${rows.length} · ${fmtKm(rows[idx].km)} km · na dziś nagroda ${reward} TRAZKÓW`:'Brak aktywności w tym okresie'}</span></span><span class="rank-reward"><span class="coin-z coin-sm">Z</span> ${reward}</span></div>`;};
-  $('cityRanking').innerHTML=line('Ten tydzień',wk.rankings,20)+line('Ten miesiąc',mo.rankings,250);
+  const line=(label,rows,rewards)=>{const idx=(rows||[]).findIndex(u=>u.id===me.id);const reward=idx>=0?(rewards[idx]??(idx<10?rewards[rewards.length-1]:0)):0;
+   return `<div class="city-rank-row"><span class="pin-green">◎</span><span class="grow"><b>${label}</b> · ${esc(me.city||'Miasto')}<br><span class="muted">${idx>=0?`Jesteś #${idx+1} z ${rows.length} · ${fmtKm(rows[idx].km)} km · ${reward?'na dziś nagroda '+reward+' TRAZKÓW':'poza strefą nagród'}`:'Brak aktywności w tym okresie'}</span></span><span class="rank-reward"><span class="coin-z coin-sm">Z</span> ${reward}</span></div>`;};
+  $('cityRanking').innerHTML=line('Ten tydzień',wk.rankings,[20,12,8])+line('Ten miesiąc',mo.rankings,[250,150,100,40]);
  }catch(e){$('cityRanking').textContent='Nie udało się pobrać rankingu miasta: '+e.message;}}
 async function refreshCountryRanking(){if(!me)return;refreshCityRanking();
  try{const d=await api(`/api/rankings?scope=country&period=month&discipline=all&country=${encodeURIComponent(me.country||'Polska')}`);
   const rows=(d.rankings||[]).filter(u=>normName(u.country||'')===normName(me.country||'Polska'));
-  const list=rows.length?rows:(d.rankings||[]);
+  const list=rows;
   if(!list.length){$('countryRanking').innerHTML=`<b style="color:#fff">Ten miesiąc · ${esc(me.country||'Polska')}</b><br>Brak graczy w rankingu kraju w tym miesiącu. Zrób pierwszy trening i bądź #1. Top 3 dostaje Premium na 30 dni.`;return;}
   const myIdx=list.findIndex(u=>u.id===me.id);
   $('countryRanking').innerHTML=`<div class="country-rank-box"><span class="trophy-gold">${ICON_TROPHY}</span><div class="grow"><b style="color:#fff">Ten miesiąc · ${esc(me.country||'Polska')}</b><br>`+
@@ -426,7 +426,7 @@ async function refreshCountryRanking(){if(!me)return;refreshCityRanking();
 function setDiscipline(d){if(training&&d!==discipline){$('trainMsg').textContent='Dyscypliny nie zmienisz w trakcie treningu. Zakończ go i zacznij nowy.';return;}discipline=d;
  document.querySelectorAll('.disc').forEach(x=>x.classList.toggle('on',x.dataset.d===d));
  document.querySelectorAll('[data-zdisc]').forEach(x=>x.classList.toggle('on',x.dataset.zdisc===d));
- $('zonesDiscLabel').textContent=DISC_LABEL[d];$('mapRankDiscLabel').textContent=DISC_LABEL[d];
+ $('zonesDiscLabel').textContent=DISC_LABEL[d];$('zonesRunBtn').textContent=d==='marsz'?'▶ Idź po dzielnice':d==='rower'?'▶ Jedź po dzielnice':'▶ Biegnij po dzielnice';$('mapRankDiscLabel').textContent=DISC_LABEL[d];
  if(me){refreshZones();refreshMapRanking();refreshTeamPodium();}}
 document.querySelectorAll('.disc').forEach(b=>b.onclick=()=>setDiscipline(b.dataset.d));
 document.querySelectorAll('[data-zdisc]').forEach(b=>b.onclick=()=>setDiscipline(b.dataset.zdisc));
@@ -484,7 +484,7 @@ $('zoneCityBtn').onclick=zoneSearch;
 $('zoneCitySearch').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();zoneSearch();}});
 $('regionBar').onclick=()=>{$('zoneCitySearch').focus();$('zoneCitySearch').select();};
 $('zoneCountrySearch').onchange=()=>{const ctry=$('zoneCountrySearch').value.trim();if(ctry){const q=$('zoneCitySearch').value.trim();previewCity(q,ctry);return;}
- viewCenter={lat:52.1,lng:19.4};viewCity='';viewCountry='';desiredView={lat:52.1,lng:19.4,zoom:6};
+ viewCenter={lat:52.1,lng:19.4};viewCity='';viewCountry='';explicitPreview=true;desiredViews.zones={lat:52.1,lng:19.4,zoom:6};desiredViews.train={lat:52.1,lng:19.4,zoom:6};desiredView=desiredViews[mapMode];
  if(map)map.setView([52.1,19.4],6);
  updateMapVisibility();regionLabel();refreshLive();refreshZones();};
 $('myCityBtn').onclick=async()=>{if(pos&&sharing){viewCenter=null;viewCity='';viewCountry='';desiredViews[mapMode]={lat:pos.lat,lng:pos.lng,zoom:mapMode==='train'?16:11};desiredView=desiredViews[mapMode];
@@ -507,9 +507,9 @@ $('defaultViewBtn').onclick=async()=>{if(!map)return;const c=viewCenter||pos;
 $('centerBtn').onclick=()=>{if(pos&&map){followMap=true;desiredViews[mapMode]={lat:pos.lat,lng:pos.lng,zoom:mapMode==='train'?16:12};desiredView=desiredViews[mapMode];map.setView([pos.lat,pos.lng],desiredView.zoom);showMapToast('Mapa wyśrodkowana na Tobie.');}
  else if(sharing)showMapToast('Czekam na sygnał GPS...');
  else{showMapToast('Włączam lokalizację, żeby wyśrodkować mapę na Tobie...');$('gpsBtn').click();}};
-let heading=null;
-$('compassBtn').onclick=async()=>{
- const start=()=>{window.addEventListener('deviceorientationabsolute',onHeading,true);window.addEventListener('deviceorientation',onHeading,true);
+let heading=null,compassOn=false;
+$('compassBtn').onclick=async()=>{if(compassOn){compassOn=false;window.removeEventListener('deviceorientationabsolute',onHeading,true);window.removeEventListener('deviceorientation',onHeading,true);$('compassBtn').style.transform='';showMapToast('Strzałka kierunku wyłączona.');return;}
+ const start=()=>{compassOn=true;window.addEventListener('deviceorientationabsolute',onHeading,true);window.addEventListener('deviceorientation',onHeading,true);
   $('gpsState').textContent='Strzałka kierunku włączona. Obróć telefon, strzałka pokaże kierunek.';showMapToast('Strzałka kierunku włączona. Obróć telefon.');};
  if(window.DeviceOrientationEvent&&typeof DeviceOrientationEvent.requestPermission==='function'){
   try{const res=await DeviceOrientationEvent.requestPermission();if(res==='granted')start();else{$('gpsState').textContent='Telefon odmówił dostępu do kompasu.';showMapToast('Telefon odmówił dostępu do kompasu.');}}
@@ -538,7 +538,7 @@ async function fetchWeather(){if(!pos)return;
   }catch{$('weatherOverlay').textContent='☁ Brak danych o pogodzie';}}}
 async function publishPresence(){if(!sharing||!pos)return;
  await api('/api/presence',{method:'POST',body:JSON.stringify({share:true,lat:pos.lat,lng:pos.lng,city,country,training:training&&!paused,discipline})}).catch(()=>{});}
-function stopGps(msg){sharing=false;if(watchId!==null)navigator.geolocation.clearWatch(watchId);watchId=null;
+function stopGps(msg){sharing=false;if(!training)pos=null;if(watchId!==null)navigator.geolocation.clearWatch(watchId);watchId=null;
  api('/api/presence',{method:'POST',body:JSON.stringify({share:false})}).catch(()=>{});
  $('gpsState').textContent=msg||'Lokalizacja wyłączona. Nikt Cię nie widzi na żywo.';
  $('gpsBtn').textContent=t('enableLocation');$('gpsAccuracy').textContent='GPS: brak sygnału';
@@ -824,7 +824,7 @@ function drawRoute(){const sec=training?elapsedSec():0;
  $('lockDist').textContent=fmtKm(distanceKm)+' km';$('lockTime').textContent=fmtTime(sec);
  $('time').textContent=fmtTime(sec);$('pace').textContent=fmtPace(sec,distanceKm);
  $('cal').textContent=calories(distanceKm,discipline);
- if(map){const latlngs=points.map(p=>[p.lat,p.lng]);
+ if(map){const latlngs=[];let seg=[];for(const p of points){if(p.break&&seg.length){latlngs.push(seg);seg=[];}seg.push([p.lat,p.lng]);}if(seg.length)latlngs.push(seg);
   if(routeLine)routeLine.setLatLngs(latlngs);
   else if(latlngs.length)routeLine=L.polyline(latlngs,{color:'#91f423',weight:5,pane:'routePane'}).addTo(map);}}
 async function requestWakeLock(){if(!me?.settings?.wakeLock||!('wakeLock'in navigator))return;
@@ -841,6 +841,7 @@ $('startBtn').onclick=()=>{
 function beginTraining(){training=true;paused=false;points=[{...pos,t:Date.now()}];distanceKm=0;lastKmSpoken=0;
  startAt=Date.now();pausedMs=0;pauseAt=0;
  $('startBtn').classList.add('hidden');$('trainBtns').classList.remove('hidden');
+ document.querySelector('.train-discs')?.classList.add('hidden');$('readyTitle').textContent='Trening trwa';$('zonePlaque')?.classList.add('hidden');
  $('pauseBtn').textContent='PAUZA';$('resumeBanner').classList.add('hidden');
  $('trainMsg').textContent='Trening trwa. Trzymaj przeglądarkę otwartą, zapisujemy go na urządzeniu.';
  $('speedMsg').textContent='';speak('Start treningu.');vibrate([120]);
@@ -877,7 +878,7 @@ function showFinish(){const f=finishData;if(!f)return;
  setTimeout(()=>{if(!finishMap){finishMap=L.map('finishMap',{zoomControl:false});L.control.zoom({position:'topright'}).addTo(finishMap);
     L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{attribution:'© OpenStreetMap',maxZoom:19}).addTo(finishMap);}
   finishMap.invalidateSize();
-  const latlngs=f.points.map(p=>[p.lat,p.lng]);
+  const latlngs=[];let fseg=[];for(const p of f.points){if(p.break&&fseg.length){latlngs.push(fseg);fseg=[];}fseg.push([p.lat,p.lng]);}if(fseg.length)latlngs.push(fseg);
   if(finishLine)finishLine.remove();
   if(latlngs.length){finishLine=L.polyline(latlngs,{color:'#91f423',weight:5}).addTo(finishMap);
    finishMap.fitBounds(finishLine.getBounds().pad(0.2));}
@@ -1013,13 +1014,13 @@ async function openActivityDetail(id){let a=findActivity(id);if(!a)return;
    <div><b>↓ ${Math.round(a.elevationLossM||0)} m</b><span>Zniżenie</span></div>
    <div><b>${a.elevationMinM!=null&&a.elevationMaxM!=null?Math.round(a.elevationMinM)+'–'+Math.round(a.elevationMaxM)+' m':'–'}</b><span>Wysokość min–max</span></div>
   </div></div>
-  ${(a.points||a.route||[]).length?'<button class="btn2" id="detailGpx" style="width:100%;border-radius:99px">⬇ Pobierz trasę GPX</button>':''}
+  ${(a.points||a.route||[]).length?'<button class="btn2" id="detailGpx" style="width:100%;border-radius:99px">↓ Pobierz trasę GPX</button>':''}
   <p class="muted" id="detailGpxMsg"></p>
   <div class="xp-card"><span class="xp-circle">XP</span><div>${a.manual?'<b>+0 XP</b> Wpis ręczny nie daje XP, TRAZKÓW, stref ani rankingu.':`<b>+${a.xpGain??Math.round(km*(a.discipline==='bieg'?10:a.discipline==='marsz'?6:3))} XP</b> za tę aktywność. XP buduje Twój poziom w rankingu.`}</div></div>
   ${!a.manual&&a.zoneName&&a.team?`<div class="card" style="margin:10px 0"><span class="dot ${a.team}"></span><b>Dla drużyny ${TEAM_LABEL[a.team]}</b>
    <div class="day-row" style="border:0"><span>${esc(a.zoneName)}</span><b>+${Math.round(km*1000)} m</b></div></div>`:''}
   <div class="row" style="align-items:center"><button class="kudos-pill" data-kudos="${a.id}">♥ Kudosy · ${a.kudosCount||0}</button>
-  <span class="muted">💬 ${(a.comments||[]).length}</span>
+  <span class="muted"><svg class="line-ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v11H9l-5 4V5z"/></svg> ${(a.comments||[]).length}</span>
 </div>
   <div>${(a.comments||[]).map(c=>`<div class="card comment-card" style="margin:8px 0;padding:12px 14px">${avatarHtml({username:c.username,team:c.team,avatar:c.avatar})}<div><b>${esc(c.username)}</b><br>${esc(c.text)}</div>${trazekHtml(c.character,c.skin,{tiny:true})}</div>`).join('')}</div>
   <div class="row" style="margin-top:10px"><input placeholder="Komentarz" id="comment-${a.id}" style="margin:0"><button class="btn2 smallbtn" data-comment="${a.id}" style="flex:0 0 104px">Dodaj</button></div>${own?`<button class="btn-red detail-delete" data-delete-act="${a.id}">Usuń aktywność</button>`:''}`,true);
@@ -1057,8 +1058,7 @@ $('manualBtn').onclick=async()=>{const km=parseFloat(String($('manualKm').value)
  if(!km||km<=0||!min||min<=0){$('manualMsg').textContent='Podaj dystans w km i czas w minutach.';return;}
  const body={discipline:$('manualDisc').value,distanceKm:km,durationSec:Math.round(min*60),
   date:$('manualDate').value?new Date($('manualDate').value).toISOString():new Date().toISOString(),
-  zoneName:$('manualZone').value.trim(),city:$('manualCity').value.trim()||me.city||'',
-  country:me.country||'Polska',published:$('manualPublish').checked,manual:true};
+  zoneName:'',city:me.city||'',country:me.country||'Polska',published:false,manual:true};
  $('manualBtn').disabled=true;$('manualMsg').textContent='Zapisuję ręczny wpis...';
  try{const d=await api('/api/activities/manual',{method:'POST',body:JSON.stringify(body)});
   if(d.user){me=d.user;renderProfile();}
@@ -1096,7 +1096,7 @@ $('importBtn').onclick=async()=>{if(!importData){$('importMsg').textContent='Naj
  $('importBtn').disabled=true;$('importMsg').textContent='Importuję aktywność...';
  try{const d=await api('/api/activities/import',{method:'POST',body:JSON.stringify(body)});
   if(d.user){me=d.user;renderProfile();}
-  $('importMsg').textContent='Zaimportowano aktywność.';
+  $('importMsg').textContent='Zaimportowano aktywność.';importData=null;$('importFile').value='';$('importPreview').textContent='';
   refreshFriends();refreshRanking();refreshZones();
  }catch(e){
   if(e.status===404){
@@ -1104,7 +1104,7 @@ $('importBtn').onclick=async()=>{if(!importData){$('importMsg').textContent='Naj
      discipline:body.discipline,points:body.points,durationSec:body.durationSec,
      published:body.published,city:body.city,country:body.country})});
     me=d.user;renderProfile();
-    $('importMsg').textContent=`Zaimportowano trasę: ${fmtKm(d.activity.creditedKm)} km, +${d.xpGain} XP.`;
+    $('importMsg').textContent=`Zaimportowano trasę: ${fmtKm(d.activity.creditedKm)} km, +${d.xpGain} XP.`;importData=null;$('importFile').value='';$('importPreview').textContent='';
     refreshFriends();refreshRanking();refreshZones();
    }catch(e2){$('importMsg').textContent='Import się nie udał: '+e2.message;}
   }else $('importMsg').textContent='Import się nie udał: '+e.message;}
@@ -1127,8 +1127,8 @@ async function refreshFriends(){if(!me)return;
    :'<div class="card empty-feed"><svg viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.8-3.4 3.4-5 6.5-5s5.7 1.6 6.5 5"/><circle cx="17.5" cy="9" r="2.8"/><path d="M16 15.2c2.6.2 4.7 1.7 5.4 4.8"/></svg><b>Nie ma jeszcze postów</b><p class="muted">Twoi znajomi nie opublikowali jeszcze żadnego treningu. Gdy ktoś z nich udostępni trasę, pojawi się tutaj.</p></div>';
   $('mine').innerHTML=myActivities.length?myActivities.slice(0,10).map(a=>activityCard(a,true)).join(''):'Brak aktywności.';
   const today=new Date().toDateString(),ws=weekStart();
-  const todayKm=myActivities.filter(a=>new Date(a.createdAt).toDateString()===today).reduce((s,a)=>s+(+a.creditedKm||0),0);
-  weekKm=myActivities.filter(a=>new Date(a.createdAt)>=ws).reduce((s,a)=>s+(+a.creditedKm||0),0);
+  const todayKm=myActivities.filter(a=>!a.manual&&new Date(a.createdAt).toDateString()===today).reduce((s,a)=>s+(+a.creditedKm||0),0);
+  weekKm=myActivities.filter(a=>!a.manual&&new Date(a.createdAt)>=ws&&new Date(a.createdAt)<=new Date()).reduce((s,a)=>s+(+a.creditedKm||0),0);
   const recent=[...myActivities].sort((a,b)=>new Date(b.createdAt)-new Date(a.createdAt)).slice(0,3);
   $('homeRecent').innerHTML=recent.length?recent.map(a=>activityCard(a,a.userId===me.id)).join('')
    :'<p class="muted">Brak aktywności. Zrób pierwszy trening.</p>';
@@ -1154,9 +1154,10 @@ $('friendSearch').addEventListener('keydown',e=>{if(e.key==='Enter')$('friendSea
 async function refreshChallenges(){if(!me)return;
  refreshCountryRanking();
  $('challengesWallet').textContent=(me.trazki||0).toLocaleString('pl-PL');
- if($('walletSkinBar'))$('walletSkinBar').style.width=Math.min(100,(me.trazki||0)/2200*100)+'%';
- if($('challengesWalletText'))$('challengesWalletText').textContent=(me.trazki||0)>=2200?'Starcza na cały skin. Zajrzyj do garderoby TRAZKA.':`Do całego skina brakuje ${(2200-(me.trazki||0)).toLocaleString('pl-PL')} TRAZKÓW.`;
- if($('walletIdNote'))$('walletIdNote').textContent=`Nagrody zapisują się na Twoje ID gracza: ${me.playerId||''}${me.moderator?' · konto moderatora':''}`;
+ const skinTarget=me.moderator?0:me.premium?1760:2200;
+ if($('walletSkinBar'))$('walletSkinBar').style.width=(skinTarget?Math.min(100,(me.trazki||0)/skinTarget*100):100)+'%';
+ if($('challengesWalletText'))$('challengesWalletText').textContent=!skinTarget?'Jako moderator masz skiny za darmo.':(me.trazki||0)>=skinTarget?'Starcza na cały skin. Zajrzyj do garderoby TRAZKA.':`Do całego skina brakuje ${(skinTarget-(me.trazki||0)).toLocaleString('pl-PL')} TRAZKÓW.`;
+ if($('walletIdNote'))$('walletIdNote').textContent='Nagrody zapisują się na Twoje konto.';
  try{const d=await api('/api/challenges');const all=d.challenges||[];
   const cat=c=>c.premium?'premium':(c.category||c.type||(c.team?'team':c.period));
   const daysLeft=period=>{const n=new Date();if(period==='week'){const d=(n.getDay()+6)%7;return 6-d;}
@@ -1187,7 +1188,7 @@ async function refreshChallenges(){if(!me)return;
      +section(`PREMIUM MIESIĘCZNE · ZOSTAŁO ${daysLeft('month')} DNI`,premiumMonth,'','month',true):'');
   const open=all.filter(c=>!c.claimed).length;
   $('homeChallengesText').textContent=`Misje tygodnia i miesiąca za TRAZKI i XP. Masz ${(me.trazki||0).toLocaleString('pl-PL')} TRAZKÓW.`;
-  document.querySelectorAll('[data-claim]').forEach(b=>b.onclick=async()=>{
+  document.querySelectorAll('[data-claim]').forEach(b=>b.onclick=async()=>{b.disabled=true;
    try{const r=await api('/api/challenges/claim',{method:'POST',body:JSON.stringify({claimKey:b.dataset.claim})});
     me=r.user;renderProfile();refreshChallenges();refreshShop();}
    catch(e){alert(e.message);}});
@@ -1322,21 +1323,21 @@ function renderProgress(){if(!me||!$('progressLevel'))return;
  const badgeCatalog=[
   ['♛','Pierwsza dzielnica','Bądź osobiście w dzielnicy, którą trzyma Twoja drużyna',held>=1||myActivities.some(a=>a.tookOver)],
   [ICON_TROPHY,'Władca '+cityGen,'5 dzielnic biegaczy zdobytych osobiście',held>=5],
-  ['♨','Seria 3 dni','Aktywność 3 dni z rzędu',has('Seria 3 dni')||streak>=3],
-  ['♨','Seria 7 dni','Aktywność 7 dni z rzędu',has('Seria 7 dni')||streak>=7],
+  [FLAME,'Seria 3 dni','Aktywność 3 dni z rzędu',has('Seria 3 dni')||streak>=3],
+  [FLAME,'Seria 7 dni','Aktywność 7 dni z rzędu',has('Seria 7 dni')||streak>=7],
   ['◎','Pierwsze 10 km','10 km łącznie',has('10 km')||totalKm>=10],
   [ICON_MEDAL,'Setka','100 km łącznie',has('100 km')||totalKm>=100]];
  $('badgesZoneList').innerHTML=`<div class="badge-grid">${badgeCatalog.map(b=>badgeTile(b)).join('')}</div>`;
  const premiumCatalog=[
   ['♛','Członek Premium','Aktywna subskrypcja TRAZEN Premium',!!me.premium],
-  ['♨','Seria 14 dni','Aktywność 14 dni z rzędu',streak>=14],
-  ['♨','Seria 30 dni','Aktywność 30 dni z rzędu',streak>=30],
+  [FLAME,'Seria 14 dni','Aktywność 14 dni z rzędu',streak>=14],
+  [FLAME,'Seria 30 dni','Aktywność 30 dni z rzędu',streak>=30],
   ['∞','Półmaraton','21,1 km w jednej aktywności',myActivities.some(a=>(+a.creditedKm||0)>=21.1)],
   [ICON_MEDAL,'Maraton','42,2 km w jednej aktywności',myActivities.some(a=>(+a.creditedKm||0)>=42.2)],
   [DISC_ICON.bieg,'250 kilometrów','250 km łącznie',totalKm>=250],
   [ICON_TROPHY,'500 kilometrów','500 km łącznie',totalKm>=500],
   [ICON_MOUNTAIN,'Wspinacz','500 m przewyższenia w jednej aktywności',myActivities.some(a=>(+a.elevationGainM||0)>=500)]];
- $('badgesPremium').innerHTML=`<div class="badge-grid">${premiumCatalog.map(b=>badgeTile(b,b[3]&&b[1]==='Członek Premium'?'premium-got':'')).join('')}</div>`;
+ $('badgesPremium').innerHTML=`<div class="badge-grid">${premiumCatalog.map(b=>badgeTile([b[0],b[1],b[2],!!me.premium&&b[3]],b[3]&&me.premium&&b[1]==='Członek Premium'?'premium-got':'')).join('')}</div>`;
  $('statsList').innerHTML=['marsz','bieg','rower'].map(d=>{const s=byDisc(d);
    return `<div class="day-row"><span>${DISC_ICON[d]} ${DISC_LABEL[d]}</span><span class="muted">${s.count} akt. · <b style="color:#fff">${fmtKm(s.km)} km</b> · ${fmtTime(s.sec)}</span></div>`;}).join('')
   +`<div class="day-row"><span>Razem</span><b>${fmtKm(me.totalKm||0)} km · ${me.activities||0} aktywności</b></div>`;}
@@ -1391,25 +1392,26 @@ async function refreshShop(){if(!me)return;
   if(eq)$('wardrobeStageCaption').textContent=`${eq.name} · założony`;
   $('adLimitText').textContent=`Limit 5 dziennie · zostało dziś: ${Math.max(0,5-(me.adCountToday||0))}/5`;
   $('wardrobe').innerHTML=d.skins.map(s=>`<div class="card skin-card">${trazekHtml(me.character,s.id,{small:true,live:s.equipped})}<b>${esc(s.name)}</b>
-   <p class="muted">${s.owned?'Posiadasz':coinZ((me.premium?s.pricePremium:s.price)+' TRAZKÓW')+(me.premium?' (Premium -20%)':'')}</p>
-   <button class="${s.equipped?'btn2':'btn'}" data-skin="${s.id}">${s.equipped?'Założony':s.owned?'Załóż':'Kup i załóż'}</button></div>`).join('');
+   <p class="muted">${s.owned?'Posiadasz':me.moderator||!s.price?'Darmowy':coinZ(((me.premium?(s.pricePremium??Math.round(s.price*0.8)):s.price))+' TRAZKÓW')+(me.premium?' (Premium -20%)':'')}</p>
+   <button class="${s.equipped?'btn2':'btn'}" data-skin="${s.id}" ${s.equipped?'disabled':''}>${s.equipped?'Założony':s.owned||me.moderator||!s.price?'Załóż':'Kup i załóż'}</button></div>`).join('');
   document.querySelectorAll('[data-skin]').forEach(b=>b.onclick=async()=>{
    try{const r=await api('/api/shop/skin',{method:'POST',body:JSON.stringify({skinId:b.dataset.skin})});
     me=r.user;renderProfile();refreshShop();refreshRanking();}
    catch(e){alert(e.message);}});
   $('packs').innerHTML=d.packs.map(p=>`<div class="pack"><span class="coin-z">Z</span><div class="grow"><b>${p.trazki} TRAZKÓW</b><br><span class="muted">${esc(p.price)}</span></div><button class="btn2 smallbtn" data-pack="${p.trazki}">Kup</button></div>`).join('');
   document.querySelectorAll('[data-pack]').forEach(b=>b.onclick=async()=>{
-   try{await api('/api/shop/pack',{method:'POST',body:JSON.stringify({trazki:+b.dataset.pack})});}
+   try{await api('/api/shop/pack',{method:'POST',body:JSON.stringify({trazki:+b.dataset.pack})});$('adMsg').textContent='Pakiet dodany do salda.';refreshShop();}
    catch(e){$('adMsg').textContent=e.message;}});
   $('adBtn').textContent='Obejrzyj';
-  $('adBtn').disabled=d.ad.used>=d.ad.limit;$('adBtn').style.opacity=d.ad.used>=d.ad.limit?0.45:1;
+  $('adBtn').disabled=adRunning||d.ad.used>=d.ad.limit;$('adBtn').style.opacity=d.ad.used>=d.ad.limit?0.45:1;
  }catch{}}
-$('adBtn').onclick=()=>{let left=5;$('adBtn').disabled=true;$('adMsg').textContent=`Reklama testowa: ${left} s`;
+let adRunning=false;
+$('adBtn').onclick=()=>{if(adRunning)return;adRunning=true;let left=5;$('adBtn').disabled=true;$('adMsg').textContent=`Reklama testowa: ${left} s`;
  const t=setInterval(async()=>{left--;if(left>0){$('adMsg').textContent=`Reklama testowa: ${left} s`;return;}
   clearInterval(t);
   try{const d=await api('/api/shop/ad',{method:'POST',body:'{}'});me=d.user;renderProfile();
    $('adMsg').textContent=`+5 TRAZKÓW. Dziś ${d.used}/${d.limit}.`;}
-  catch(e){$('adMsg').textContent=e.message;}refreshShop();},1000);};
+  catch(e){$('adMsg').textContent=e.message;}adRunning=false;refreshShop();},1000);};
 document.querySelectorAll('[data-premium]').forEach(b=>b.onclick=async()=>{
  try{await api('/api/premium',{method:'POST',body:JSON.stringify({plan:b.dataset.premium})});}
  catch(e){$('premiumMsg').textContent=e.message;}});
