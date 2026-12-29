@@ -500,7 +500,7 @@ button.card{width:100%;text-align:left;color:#fff;display:block}
 .train-stats b{font-size:25px}
 /* Wyzwania */
 .challenge{background:linear-gradient(155deg,#2a2108,#121212 72%);border-color:#4a3a12;border-radius:20px}
-.challenge .progress{height:5px}.challenge .progress i{background:var(--yellow)}
+.challenge .progress{height:5px}.challenge .progress i{background:var(--green)}.challenge.premium-chal .progress i{background:var(--yellow)}
 .chal-top{display:flex;gap:12px;align-items:flex-start}
 .chal-ic{width:46px;height:46px;border-radius:50%;background:#3a2c07;color:var(--yellow);display:flex;align-items:center;justify-content:center;flex:0 0 auto;font-size:21px}
 .chal-reward{text-align:right;white-space:nowrap}.chal-reward b{color:var(--yellow)}
@@ -701,7 +701,7 @@ body{background-image:radial-gradient(420px 300px at 92% -60px,rgba(145,244,35,.
 .disc-ic-circle{width:36px;height:36px;border-radius:50%;background:#12300a;color:var(--green);display:inline-flex;align-items:center;justify-content:center;flex:0 0 auto}
 .disc-ic-circle svg{width:20px;height:20px}
 
-.chal-head h4{font-size:17px}
+.chal-head h4{font-size:21px}
 .chal-head .muted{font-size:12.5px}
 .challenge .chal-ic{border-radius:14px;background:#12300a;color:var(--green)}
 .challenge.premium-chal .chal-ic{background:linear-gradient(145deg,#f6d365,#d9a514);color:#191204}
@@ -788,6 +788,10 @@ html,body{overflow-x:hidden}
 .trophy-gold .line-ic{width:30px;height:30px;color:var(--yellow)}
 .chal-ic .line-ic,.badge-icon .line-ic,.rec-ic .line-ic{width:24px;height:24px}
 #homeStreakPill .flame-ic{width:16px;height:16px;fill:#191204;vertical-align:-3px}
+.today-card .kick{color:var(--yellow)!important}
+.foot-badge{color:var(--green)}
+.card.empty-feed{padding:34px 22px}
+.week-card{padding:6px 16px}
 
 </style>
 
@@ -1057,7 +1061,7 @@ html,body{overflow-x:hidden}
    <p class="muted" id="importMsg"></p>
   </div>
   </div>
-  <div class="section-head"><h3 id="activitiesMonth">Aktywności</h3><span class="muted" id="activitiesSummary"></span></div>
+  <div class="section-head hidden"><h3 id="activitiesMonth">Aktywności</h3><span class="muted" id="activitiesSummary"></span></div>
   <div id="activitiesList"><p class="muted">Ładuję...</p></div>
  </div>
 
@@ -1301,7 +1305,7 @@ html,body{overflow-x:hidden}
   <h3 style="margin:18px 0 4px">Skiny: całe stroje</h3>
  <div id="wardrobeCard"><div id="wardrobe" class="grid"></div></div>
 
- <div class="card"><h3><span class="coin-z">Z</span> <span data-i18n="shop">Sklep TRAZKÓW</span></h3><div id="packs"></div>
+ <div class="card"><h3><span class="coin-z">Z</span> <span data-i18n="shop">Sklep TRAZKÓW</span></h3><div id="packs"></div><p class="muted" id="packMsg"></p>
 </div>
 
 
