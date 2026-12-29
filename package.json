@@ -1,0 +1,1 @@
+{"dependencies":{"pg":"^8.13.1"},"engines":{"node":">=20"},"name":"trazen-web","private":true,"scripts":{"start":"node server.js","test":"node test/api.test.js"},"type":"commonjs","version":"1.0.0"}
