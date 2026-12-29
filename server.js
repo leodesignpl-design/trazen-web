@@ -338,7 +338,7 @@ async function overpassQuery(q,timeoutMs){
 async function fetchBoundaries(lat,lng){
  // Cache per zaokrąglony środek (Kraków 50.06,19.94 != Warszawa 52.23,21.01),
  // tylko udane odpowiedzi; błąd Overpass nie jest cache'owany.
- const key=`v3:${lat.toFixed(2)},${lng.toFixed(2)}`;
+ const key=`v4:${lat.toFixed(2)},${lng.toFixed(2)}`;
  const hit=boundaryCache.get(key);
  if(hit&&Date.now()-hit.at<24*3600e3)return{...hit.data,cached:true};
  const timeoutMs=Math.max(5000,+process.env.OVERPASS_TIMEOUT_MS||25000);
@@ -357,14 +357,14 @@ async function fetchBoundaries(lat,lng){
  for(const el of elements){
   const name=el.tags?.name,level=String(el.tags?.admin_level||'');
   // Ta sama nazwa na kilku poziomach to jedna strefa: bez duplikatow.
-  const dedup=name?name.trim().toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,''):null;
+  const dedup=name?(()=>{const n=name.trim().toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,''),b=n.replace(/\s+\d+$/,'');return['osiedle','dzielnica','strefa','sektor','blok','etap'].includes(b)?n:b;})():null;
   if(!name||seen.has(dedup))continue;
   const outer=[],inner=[];
   for(const m of el.members||[]){if(m.type!=='way'||!m.geometry)continue;const coords=m.geometry.filter(g=>isFinite(+g.lat)&&isFinite(+(g.lon??g.lng))).map(g=>[+(+(g.lon??g.lng)).toFixed(6),+(+g.lat).toFixed(6)]);(m.role==='inner'?inner:outer).push(coords);}
   const rings=stitchRings(outer).map(r=>simplifyRing(r));
   if(!rings.length)continue;
   seen.add(dedup);
-  features.push({type:'Feature',properties:{name,adminLevel:level,osmId:el.id},geometry:{type:rings.length>1?'MultiPolygon':'Polygon',coordinates:rings.length>1?rings.map(r=>[r]):rings}});
+  features.push({type:'Feature',properties:{name:(b=>['osiedle','dzielnica','strefa','sektor','blok','etap'].includes(b.toLowerCase())?name:b)(name.replace(/\s+\d+$/,'')),adminLevel:level,osmId:el.id},geometry:{type:rings.length>1?'MultiPolygon':'Polygon',coordinates:rings.length>1?rings.map(r=>[r]):rings}});
  }
  const priority={'9':0,'8':1,'10':2};
  features.sort((a,b)=>((priority[a.properties.adminLevel]??3)-(priority[b.properties.adminLevel]??3))||a.properties.name.localeCompare(b.properties.name,'pl'));
