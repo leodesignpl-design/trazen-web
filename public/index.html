@@ -533,6 +533,23 @@ body{background-image:none!important}
 .badge-tile.locked{opacity:.45}
 .badge-tile.locked .badge-icon{background:#222;color:#888;border-color:#333}
 .zones-more summary{font-weight:900;cursor:pointer;padding:4px 0}
+
+/* Audyt z nagrania 29.12: zlota moneta z zielonym Z, etykiety stref jako
+   goly ciemny napis, podium biale z kolorowa kreska, misje neutralne. */
+.coin-z{background:radial-gradient(circle at 35% 30%,#ffe98a,#f5c518 58%,#c9920a);color:#2e7d12;border-color:#fff3c4}
+.zone-label{background:transparent;border-radius:0;box-shadow:none;color:#262626;font-size:11.5px;font-weight:800;padding:0;text-shadow:0 1px 0 rgba(255,255,255,.9),0 -1px 0 rgba(255,255,255,.9),1px 0 0 rgba(255,255,255,.9),-1px 0 0 rgba(255,255,255,.9)}
+.zone-label-sm{font-size:10px;color:#3a3a3a;background:transparent}
+.team-podium>div{color:#fff}
+.map-wrap.zones-mode #centerBtn{display:none}
+.map-wrap.train-mode .zoom-pill{background:rgba(16,16,16,.92)}
+.map-wrap.train-mode .zoom-pill button{color:#fff}
+.profile-trazek .trazek3d{width:64px;height:124px}
+@media(max-width:420px){.profile-trazek .trazek3d{width:58px;height:116px}}
+.disc-xp div{border:0}
+.challenge{background:#161616}
+.challenge.premium-chal{background:linear-gradient(150deg,#3a2c07,#171106 75%)}
+.chal-reward b{background:#2a2305;border:1px solid var(--gold);border-radius:99px;padding:4px 10px;display:inline-block}
+#tab-challenges .chal-section h4{font-size:19px}
 </style>
 
 <div id="splash"><img src="/logo.jpg" alt="TRAZEN"><div class="bar"><i></i></div></div>
@@ -844,8 +861,7 @@ body{background-image:none!important}
   <div><span>TYDZIEŃ W MIEŚCIE</span><p>#1 <b><span class="coin-z">Z</span> 20</b></p><p>#2 <b><span class="coin-z">Z</span> 12</b></p><p>#3 <b><span class="coin-z">Z</span> 8</b></p></div></div></div>
  <div class="premium-card"><h3>👑 Ranking kraju <span class="pill" style="background:var(--yellow);color:#000">PREMIUM</span></h3>
   <p class="muted" style="color:#ddd">Top 3 miesięcznego rankingu każdego kraju dostaje Premium na 30 dni za darmo. Trzy osoby z Polski, trzy z Anglii i tak dalej, na cały świat. Nagrodę odbierzesz tutaj po zakończeniu miesiąca.</p>
-  <div id="countryRanking" class="muted">Ładuję ranking kraju...</div>
-  <button class="btn" id="countryRankBtn" style="margin-top:12px">Zobacz ranking kraju</button></div>
+  <div id="countryRanking" class="muted">Ładuję ranking kraju...</div></div>
  <p class="muted small-note">Liczą się tylko aktywności z GPS, z limitem prędkości dyscypliny. Wpisy ręczne nie dają XP, TRAZKÓW ani postępu misji. Nagrody z poprzedniego tygodnia i miesiąca odbierzesz jeszcze przez kolejny okres.</p>
  <button class="btn missions-btn" id="missionsBtn">▶ Biegnij po misje</button>
 </div>
