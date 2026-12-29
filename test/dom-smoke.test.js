@@ -104,6 +104,16 @@ const flush=async()=>{for(let i=0;i<12;i++)await new Promise(r=>setImmediate(r))
  assert(html.indexOf('Spójność trening/Strefy bez zgody')>html.indexOf('.map-wrap.zones-mode.consent-hidden{background:#0a0a0a}'),'finalna kaskada zgody wygrywa z czarną mapą Stref');
  assert(html.includes('nav{left:50%;right:auto;transform:translateX(-50%);width:min(560px,100%)'),'dolna nawigacja w kolumnie treści');
  assert(navButtons.map(b=>b.dataset.tab).join(',')==='home,activities,friends,train,zones,challenges,profile','kolejność dolnej nawigacji');
+ const coinSvg=fs.readFileSync(path.join(root,'public/coin-z.svg'),'utf8');
+ assert(html.includes("background:url('/coin-z.svg') center/contain no-repeat"),'moneta TRAZKÓW używa wektorowego SVG');
+ assert(html.lastIndexOf('.coin-z{')>html.lastIndexOf('.coin-z{background:radial-gradient'),'finalna moneta wygrywa ze starą płaską żółtą ikoną');
+ assert(coinSvg.includes('id="gold"')&&coinSvg.includes('id="zgreen"')&&coinSvg.includes('M61 21'),'moneta ma złoto, zielone Z i błyskawicę z logo');
+ assert(html.includes('.challenge .chal-ic{border-radius:14px}'),'ikony misji squircle jak w Muse');
+ assert(html.includes('grid-template-columns:repeat(3,minmax(0,1fr)) 56px'),'nav grid jak nagranie');
+ assert(html.includes('.week-bars .bar{min-height:4px!important}'),'słupki planu proporcjonalne');
+ assert(html.includes('input,select,textarea{font-size:16px!important}'),'inputy 16px bez zoomu iOS');
+ assert(html.includes('.map-wrap.train-mode #defaultViewBtn,.map-wrap.train-mode #myCityBtn,.map-wrap.zones-mode #centerBtn'),'mapy mają zestawy przycisków jak nagranie');
+ assert(html.includes('.map-wrap.consent-hidden .map-tools{display:none!important}'),'bez zgody brak przycisków mapy jak w Muse');
  // Kraków preview
  byId.get('zoneCitySearch').value='Kraków';byId.get('zoneCountrySearch').value='Polska';
  await byId.get('zoneCityBtn').click();await flush();
