@@ -429,6 +429,32 @@ function check(name, cond) {
     && appJs.includes('zone:trainingZone?{...trainingZone}:null')
     && !appJs.includes('zone={zoneKey:`${co}|${c}|')
     && !appJs.includes('zone={zoneKey:`${viewCountry||country}|'));
+  check('podgląd innego miasta: granice za podglądem, nie za GPS', appJs.includes('function boundaryCenter(){if(explicitPreview&&viewCenter)return viewCenter;')
+    && appJs.includes('const center=boundaryCenter();'));
+  check('podgląd innego miasta: stare strefy/etykiety czyszczone od razu', appJs.includes('function clearStaleBoundaries(cityName)')
+    && appJs.includes("if(normName(newCity)!==normName(viewCity||city||me?.city||''))clearStaleBoundaries(newCity);")
+    && appJs.includes('if(regionKey!==lastZonesRegionKey){lastZonesRegionKey=regionKey;clearStaleBoundaries(c);}'));
+  check('podgląd innego miasta: spóźnione granice starego miasta nie rysują się', appJs.includes("stale:true"));
+  check('cache granic osobno dla każdego miasta', appJs.includes('Cache osobno dla kazdego miasta') && appJs.includes('v8|'));
+  // pauza/skok GPS: segment break nie liczy sie do dystansu ani strefy
+  const breakT0 = Date.now() - 180000;
+  r = await a('/api/activities', post({ discipline: 'bieg', durationSec: 180, points: [
+    { lat: 50.29, lng: 21.42, t: breakT0 }, { lat: 50.291, lng: 21.42, t: breakT0 + 60000 },
+    { lat: 50.34, lng: 21.42, t: breakT0 + 120000, break: true }, { lat: 50.341, lng: 21.42, t: breakT0 + 180000 }] }));
+  check('segment pauzy GPS nie dolicza kilometrów', r.status === 201 && r.data.activity.creditedKm < 0.3 && r.data.activity.distanceKm < 0.3);
+  check('prywatna trasa wysyła punkty do naliczenia, serwer ich nie zapisuje', appJs.includes('points:f.points,')
+    && fs.readFileSync(require('path').join(__dirname, '..', 'server.js'), 'utf8').includes('points:u.settings.routePrivate?[]:'));
+  // prywatnosc: nieopublikowana aktywnosc i wpis reczny niewidoczne dla znajomego
+  r = await a('/api/activities', post({ discipline: 'bieg', durationSec: 120, published: false, points: [
+    { lat: 50.29, lng: 21.42, t: breakT0 }, { lat: 50.291, lng: 21.42, t: breakT0 + 60000 }] }));
+  const privId = r.data.activity.id;
+  const privDetail = await b('/api/activities/' + privId);
+  const privKudos = await b('/api/activities/kudos', post({ activityId: privId }));
+  check('nieopublikowana aktywność ukryta przed znajomym', privDetail.status === 404 && privKudos.status === 404);
+  r = await a('/api/activities/manual', post({ discipline: 'marsz', distanceKm: 2, durationSec: 1200, published: true }));
+  check('wpis ręczny nigdy nie publikuje się znajomym', r.data.activity.published === false);
+  const feedB = await b('/api/feed');
+  check('feed znajomych bez wpisów ręcznych i nieopublikowanych', !feedB.data.feed.some(x => x.manual || x.id === privId));
   const buttonIds = [...html.matchAll(/<button[^>]*id="([^"]+)"/g)].map(m => m[1]);
   check('każdy przycisk z id ma obsługę w JS', buttonIds.length >= 80 && buttonIds.every(id => appJs.includes(id)));
   const allIds = [...html.matchAll(/ id="([^"]+)"/g)].map(m => m[1]);
