@@ -17,13 +17,21 @@ const SKINS=[
 const PACKS=[{trazki:450,price:'4,99 zł'},{trazki:650,price:'6,99 zł'},{trazki:1400,price:'13,99 zł'},{trazki:2600,price:'22,99 zł'},{trazki:5800,price:'44,99 zł'}];
 const BAD_WORDS=['kurw','chuj','pizd','jeb','hitler','stalin','fuck','shit','bitch','nigger'];
 let pool=null,mem=null;
-function emptyState(){return{users:[],sessions:{},presence:{},activities:[],zoneTotals:{},friendRequests:[],friendships:[],kudos:[],comments:[],bonusCodes:[],zoneHistory:[],notifications:[]};}
+function emptyState(){return{users:[],sessions:{},presence:{},activities:[],zoneTotals:{},friendRequests:[],friendships:[],kudos:[],comments:[],bonusCodes:[],zoneHistory:[],notifications:[],premiumAwards:[],follows:[]};}
+function emptyTeamTotals(){return Object.fromEntries(TEAMS.map(t=>[t,0]));}
 function normalize(){
  mem={...emptyState(),...(mem||{})};
- for(const k of['users','activities','friendRequests','friendships','kudos','comments','bonusCodes','zoneHistory','notifications'])if(!Array.isArray(mem[k]))mem[k]=[];
+ for(const k of['users','activities','friendRequests','friendships','kudos','comments','bonusCodes','zoneHistory','notifications','premiumAwards','follows'])if(!Array.isArray(mem[k]))mem[k]=[];
  for(const k of['sessions','presence','zoneTotals'])if(!mem[k]||typeof mem[k]!=='object')mem[k]={};
- mem.users.forEach((u,i)=>{u.gender=u.gender||'nie_podaje';u.character=u.character||(u.gender==='kobieta'?'dziewczyna':'chlopak');u.avatar=u.avatar||'';u.age=u.age??null;u.heightCm=u.heightCm??null;u.weightKg=u.weightKg??null;u.nationality=u.nationality||'Polska';u.language=u.language||'pl';u.country=u.country||'Polska';u.city=u.city||'';u.playerId=u.playerId||(u.username==='Sztunia13'?'TRZ-SZTUNIA13':'TRZ-'+String(u.id||i).slice(0,8).toUpperCase());u.moderator=u.username==='Sztunia13';u.xp=u.xp||0;u.trazki=u.moderator?Math.max(u.trazki||0,80000):(u.trazki||0);u.ownedSkins=Array.isArray(u.ownedSkins)?u.ownedSkins:['podstawowy','zolty','niebieski','czerwony'];u.skin=u.skin||'podstawowy';u.premiumUntil=u.premiumUntil||0;u.referralCode=u.referralCode||('TRZ-'+String(u.id||uid()).slice(0,6).toUpperCase());u.referredBy=u.referredBy||null;u.redeemedCodes=Array.isArray(u.redeemedCodes)?u.redeemedCodes:[];u.adViews=u.adViews||{};u.challengeClaims=Array.isArray(u.challengeClaims)?u.challengeClaims:[];u.settings={voice:true,vibration:true,routePrivate:false,marketing:false,...(u.settings||{})};u.createdAt=u.createdAt||now();});
- mem.activities.forEach(a=>{a.kudosCount=mem.kudos.filter(k=>k.activityId===a.id).length;});
+ mem.users.forEach((u,i)=>{u.gender=u.gender||'nie_podaje';u.character=u.character||(u.gender==='kobieta'?'dziewczyna':'chlopak');u.avatar=u.avatar||'';u.age=u.age??null;u.heightCm=u.heightCm??null;u.weightKg=u.weightKg??null;u.nationality=u.nationality||'Polska';u.language=u.language||'pl';u.country=u.country||'Polska';u.city=u.city||'';u.district=u.district||'';u.firstName=u.firstName||'';u.lastName=u.lastName||'';u.dateOfBirth=u.dateOfBirth||null;u.weeklyGoalKm=(u.weeklyGoalKm===undefined?20:u.weeklyGoalKm);u.trainingPlan=u.trainingPlan||null;u.routePlans=Array.isArray(u.routePlans)?u.routePlans:[];u.coachHistory=Array.isArray(u.coachHistory)?u.coachHistory:[];u.streakNotified=u.streakNotified||{};u.playerId=u.playerId||(u.username==='Sztunia13'?'TRZ-SZTUNIA13':'TRZ-'+String(u.id||i).slice(0,8).toUpperCase());u.moderator=u.username==='Sztunia13';u.xp=u.xp||0;u.trazki=u.moderator?Math.max(u.trazki||0,80000):(u.trazki||0);u.ownedSkins=Array.isArray(u.ownedSkins)?u.ownedSkins:['podstawowy','zolty','niebieski','czerwony'];u.skin=u.skin||'podstawowy';u.premiumUntil=u.premiumUntil||0;u.referralCode=u.referralCode||('TRZ-'+String(u.id||uid()).slice(0,6).toUpperCase());u.referredBy=u.referredBy||null;u.redeemedCodes=Array.isArray(u.redeemedCodes)?u.redeemedCodes:[];u.adViews=u.adViews||{};u.challengeClaims=Array.isArray(u.challengeClaims)?u.challengeClaims:[];u.settings={voice:true,vibration:true,routePrivate:false,marketing:false,...(u.settings||{})};u.createdAt=u.createdAt||now();});
+ // Migracja stref: stare wspólne totals zostają (nic nie kasujemy) i trafiają
+ // dodatkowo do dyscypliny "bieg"; od teraz każda dyscyplina ma osobne sumy,
+ // a totals jest sumą wszystkich dyscyplin (kompatybilność wsteczna).
+ for(const k of Object.keys(mem.zoneTotals)){const z=mem.zoneTotals[k]||{};z.totals={...emptyTeamTotals(),...(z.totals||{})};
+  if(!z.byDiscipline||typeof z.byDiscipline!=='object')z.byDiscipline={marsz:emptyTeamTotals(),bieg:{...z.totals},rower:emptyTeamTotals()};
+  for(const d of DISCIPLINES)z.byDiscipline[d]={...emptyTeamTotals(),...(z.byDiscipline[d]||{})};
+  z.name=z.name||k;z.city=z.city||'';z.country=z.country||'';mem.zoneTotals[k]=z;}
+ mem.activities.forEach(a=>{a.manual=a.manual===true||a.source==='manual';a.source=a.source||(a.manual?'manual':'gps');if(a.manual)a.creditedKm=0;a.kudosCount=mem.kudos.filter(k=>k.activityId===a.id).length;});
 }
 async function initStorage(){
  if(process.env.DATABASE_URL){const{Pool}=require('pg');pool=new Pool({connectionString:process.env.DATABASE_URL,ssl:{rejectUnauthorized:false}});await pool.query('CREATE TABLE IF NOT EXISTS trazen_state (id int PRIMARY KEY, data jsonb NOT NULL)');const r=await pool.query('SELECT data FROM trazen_state WHERE id=1');mem=r.rows[0]?r.rows[0].data:emptyState();normalize();await save();}
@@ -38,47 +46,249 @@ function checkPassword(pw,u){try{return crypto.timingSafeEqual(Buffer.from(hashP
 function haversineKm(a,b){const R=6371,dLat=(b.lat-a.lat)*Math.PI/180,dLng=(b.lng-a.lng)*Math.PI/180,s=Math.sin(dLat/2)**2+Math.cos(a.lat*Math.PI/180)*Math.cos(b.lat*Math.PI/180)*Math.sin(dLng/2)**2;return 2*R*Math.asin(Math.sqrt(s));}
 function levelOf(xp){let level=1,need=100,rest=xp||0;while(rest>=need){rest-=need;level++;need=Math.round(100*Math.pow(level,1.35));}return{level,xpInLevel:rest,xpForNext:need};}
 function isPremium(u){return u.moderator||(u.premiumUntil||0)>now();}
-function statsFor(userId){const acts=mem.activities.filter(a=>a.userId===userId);const km=acts.reduce((s,a)=>s+(a.creditedKm||0),0);const days=new Set(acts.map(a=>new Date(a.createdAt).toDateString()));let streak=0;const d=new Date();if(!days.has(d.toDateString()))d.setDate(d.getDate()-1);while(days.has(d.toDateString())){streak++;d.setDate(d.getDate()-1);}return{activities:acts.length,totalKm:+km.toFixed(2),streak,badges:badgesFor(acts,km,streak)};}
+function creditedActs(userId){return mem.activities.filter(a=>a.userId===userId&&!a.manual);}
+function statsFor(userId){const acts=creditedActs(userId);const km=acts.reduce((s,a)=>s+(a.creditedKm||0),0);const days=new Set(acts.map(a=>new Date(a.createdAt).toDateString()));let streak=0;const d=new Date();if(!days.has(d.toDateString()))d.setDate(d.getDate()-1);while(days.has(d.toDateString())){streak++;d.setDate(d.getDate()-1);}const u=mem.users.find(x=>x.id===userId);return{activities:acts.length,totalKm:+km.toFixed(2),streak,badges:badgesFor(acts,km,streak),premiumBadges:u?premiumBadgesFor(u,acts,km,streak):[]};}
 function badgesFor(acts,km,streak){const b=[];if(acts.length)b.push('Pierwszy trening');if(km>=10)b.push('10 km');if(km>=50)b.push('50 km');if(km>=100)b.push('100 km');if(streak>=3)b.push('Seria 3 dni');if(streak>=7)b.push('Seria 7 dni');if(acts.some(a=>a.tookOver))b.push('Zdobywca strefy');return b;}
-function publicUser(u,me){const lv=levelOf(u.xp);const out={id:u.id,username:u.username,team:u.team,teamLabel:TEAM_LABEL[u.team],gender:u.gender,character:u.character,avatar:u.avatar||'',nationality:u.nationality,language:u.language,country:u.country,city:u.city,skin:u.skin,level:lv.level,premium:isPremium(u),moderator:!!u.moderator,...statsFor(u.id)};if(me&&me.id===u.id)Object.assign(out,{email:u.email,playerId:u.playerId,age:u.age,heightCm:u.heightCm,weightKg:u.weightKg,xp:u.xp,...lv,trazki:u.trazki,ownedSkins:u.ownedSkins,referralCode:u.referralCode,settings:u.settings,premiumUntil:u.premiumUntil,adViewsToday:u.adViews[new Date().toISOString().slice(0,10)]||0});return out;}
-function zoneOwner(k){const t=mem.zoneTotals[k];if(!t)return null;let best=null;for(const team of TEAMS){const km=t.totals[team]||0;if(km>0&&(!best||km>best.km))best={team,km};}return best;}
-function zoneView(k){const t=mem.zoneTotals[k],o=zoneOwner(k);return{zoneKey:k,name:t.name,city:t.city,country:t.country||'',lat:t.lat??null,lng:t.lng??null,totals:Object.fromEntries(TEAMS.map(x=>[x,+(t.totals[x]||0).toFixed(3)])),owner:o?o.team:null,ownerLabel:o?TEAM_LABEL[o.team]:null};}
+const PREMIUM_BADGES=[
+ {id:'p-100km',name:'Premium: 100 km',test:(acts,km)=>km>=100},
+ {id:'p-500km',name:'Premium: 500 km',test:(acts,km)=>km>=500},
+ {id:'p-seria14',name:'Premium: seria 14 dni',test:(acts,km,streak)=>streak>=14},
+ {id:'p-3dyscypliny',name:'Premium: marsz, bieg i rower',test:acts=>DISCIPLINES.every(d=>acts.some(a=>a.discipline===d))},
+ {id:'p-strefy5',name:'Premium: 5 przejęć stref',test:acts=>acts.filter(a=>a.tookOver).length>=5},
+];
+function premiumBadgesFor(u,acts,km,streak){if(!isPremium(u))return[];return PREMIUM_BADGES.filter(b=>b.test(acts,km,streak)).map(b=>b.name);}
+function weeklyProgress(u){const from=periodStart('week');const km=creditedActs(u.id).filter(a=>a.createdAt>=from).reduce((s,a)=>s+(a.creditedKm||0),0);const goal=u.weeklyGoalKm||0;return{goalKm:goal,doneKm:+km.toFixed(2),remainingKm:+Math.max(0,goal-km).toFixed(2),percent:goal?Math.min(100,Math.round(km/goal*100)):0,weekStart:from};}
+function publicUser(u,me){const lv=levelOf(u.xp);const out={id:u.id,username:u.username,team:u.team,teamLabel:TEAM_LABEL[u.team],gender:u.gender,character:u.character,avatar:u.avatar||'',nationality:u.nationality,language:u.language,country:u.country,city:u.city,district:u.district||'',skin:u.skin,level:lv.level,premium:isPremium(u),moderator:!!u.moderator,adsEnabled:!isPremium(u),...statsFor(u.id)};if(me&&me.id===u.id)Object.assign(out,{email:u.email,playerId:u.playerId,firstName:u.firstName||'',lastName:u.lastName||'',dateOfBirth:u.dateOfBirth||null,age:u.age,heightCm:u.heightCm,weightKg:u.weightKg,xp:u.xp,...lv,trazki:u.trazki,ownedSkins:u.ownedSkins,referralCode:u.referralCode,settings:u.settings,premiumUntil:u.premiumUntil,weeklyGoalKm:u.weeklyGoalKm,weeklyGoal:weeklyProgress(u),adViewsToday:u.adViews[new Date().toISOString().slice(0,10)]||0});return out;}
+// Publiczny profil gracza: bez e-maila, ID gracza, wewnętrznego id i danych prywatnych.
+function publicProfile(u,me){const lv=levelOf(u.xp);const recent=creditedActs(u.id).slice(0,10).map(a=>({id:a.id,username:a.username,team:a.team,discipline:a.discipline,distanceKm:a.distanceKm,creditedKm:a.creditedKm,durationSec:a.durationSec,zoneName:a.zoneName,city:a.city,tookOver:!!a.tookOver,createdAt:a.createdAt}));const out={username:u.username,team:u.team,teamLabel:TEAM_LABEL[u.team],character:u.character,avatar:u.avatar||'',nationality:u.nationality,language:u.language,country:u.country,city:u.city,district:u.district||'',skin:u.skin,level:lv.level,premium:isPremium(u),moderator:!!u.moderator,relation:me?(me.id===u.id?'self':areFriends(me.id,u.id)?'friends':'none'):'none',recentActivities:recent,followersCount:mem.follows.filter(f=>f.followingId===u.id).length,followingCount:mem.follows.filter(f=>f.followerId===u.id).length,isFollowing:me?mem.follows.some(f=>f.followerId===me.id&&f.followingId===u.id):false,...statsFor(u.id)};if(me&&(me.moderator||me.id===u.id))out.playerId=u.playerId;return out;}
+function zoneOwner(k,discipline){const t=mem.zoneTotals[k];if(!t)return null;const totals=discipline&&DISCIPLINES.includes(discipline)?(t.byDiscipline?.[discipline]||{}):t.totals;let best=null;for(const team of TEAMS){const km=totals[team]||0;if(km>0&&(!best||km>best.km))best={team,km:+km.toFixed(3)};}return best;}
+function roundTotals(t){return Object.fromEntries(TEAMS.map(x=>[x,+((t||{})[x]||0).toFixed(3)]));}
+function zoneView(k,discipline){const t=mem.zoneTotals[k];const disc=DISCIPLINES.includes(discipline)?discipline:null;const o=zoneOwner(k,disc);const ownersByDiscipline={},totalsByDiscipline={};for(const d of DISCIPLINES){const od=zoneOwner(k,d);ownersByDiscipline[d]=od?{team:od.team,teamLabel:TEAM_LABEL[od.team],km:od.km}:null;totalsByDiscipline[d]=roundTotals(t.byDiscipline?.[d]);}
+ return{zoneKey:k,name:t.name,city:t.city,country:t.country||'',lat:t.lat??null,lng:t.lng??null,discipline:disc,totals:roundTotals(disc?t.byDiscipline[disc]:t.totals),totalsAll:roundTotals(t.totals),totalsByDiscipline,ownersByDiscipline,owner:o?o.team:null,ownerLabel:o?TEAM_LABEL[o.team]:null};}
 function areFriends(a,b){return mem.friendships.some(f=>(f.a===a&&f.b===b)||(f.a===b&&f.b===a));}
-function notify(userId,text){mem.notifications.unshift({id:uid(),userId,text,read:false,createdAt:now()});mem.notifications=mem.notifications.slice(0,1000);}
+function notify(userId,text,type='info',meta={}){mem.notifications.unshift({id:uid(),userId,text,type,...meta,read:false,createdAt:now()});mem.notifications=mem.notifications.slice(0,1000);}
 function send(res,code,obj,headers={}){res.writeHead(code,{'Content-Type':'application/json; charset=utf-8',...headers});res.end(JSON.stringify(obj));}
 function readBody(req){return new Promise((resolve,reject)=>{let d='';req.on('data',c=>{d+=c;if(d.length>4e6)req.destroy();});req.on('end',()=>{try{resolve(d?JSON.parse(d):{});}catch{reject(new Error('bad json'));}});req.on('error',reject);});}
+function readRaw(req){return new Promise((resolve,reject)=>{let d='';req.on('data',c=>{d+=c;if(d.length>4e6)req.destroy();});req.on('end',()=>resolve(d));req.on('error',reject);});}
 function sessionUser(req){const m=(req.headers.cookie||'').match(/trazen_session=([a-f0-9]+)/);if(!m)return null;const s=mem.sessions[m[1]];if(!s||s.expires<now())return null;return mem.users.find(u=>u.id===s.userId)||null;}
 function setSession(userId){const token=uid()+uid();mem.sessions[token]={userId,expires:now()+30*24*3600e3};saveSoon();return{'Set-Cookie':`trazen_session=${token}; HttpOnly; Path=/; SameSite=Lax; Max-Age=${30*24*3600}`};}
 function needUser(req,res){const u=sessionUser(req);if(!u)send(res,401,{error:'Zaloguj się.'});return u;}
 function activityView(a,me){const owner=mem.users.find(u=>u.id===a.userId);const {points,...rest}=a;return{...rest,avatar:owner?owner.avatar:'',skin:owner?owner.skin:'podstawowy',character:owner?owner.character:'chlopak',kudosCount:mem.kudos.filter(k=>k.activityId===a.id).length,kudoed:mem.kudos.some(k=>k.activityId===a.id&&k.userId===me.id),comments:mem.comments.filter(c=>c.activityId===a.id).slice(-20)};}
 function periodStart(period){const d=new Date();if(period==='week'){d.setDate(d.getDate()-((d.getDay()+6)%7));d.setHours(0,0,0,0);return d.getTime();}if(period==='month')return new Date(d.getFullYear(),d.getMonth(),1).getTime();return 0;}
-function challengesFor(u){const startW=periodStart('week'),startM=periodStart('month');const sum=(from,disc)=>mem.activities.filter(a=>a.userId===u.id&&a.createdAt>=from&&(!disc||a.discipline===disc)).reduce((s,a)=>s+(a.creditedKm||0),0);const count=from=>mem.activities.filter(a=>a.userId===u.id&&a.createdAt>=from).length;const defs=[
+function challengesFor(u){const startW=periodStart('week'),startM=periodStart('month');const sum=(from,disc)=>creditedActs(u.id).filter(a=>a.createdAt>=from&&(!disc||a.discipline===disc)).reduce((s,a)=>s+(a.creditedKm||0),0);const count=from=>creditedActs(u.id).filter(a=>a.createdAt>=from).length;const defs=[
  {id:'w-km5',period:'week',name:'Zrób 5 km w tym tygodniu',target:5,value:sum(startW),reward:5,xp:30},
  {id:'w-3',period:'week',name:'3 treningi w tym tygodniu',target:3,value:count(startW),reward:5,xp:30},
  {id:'w-bieg3',period:'week',name:'3 km biegu w tym tygodniu',target:3,value:sum(startW,'bieg'),reward:5,xp:30},
  {id:'m-km25',period:'month',name:'Zrób 25 km w tym miesiącu',target:25,value:sum(startM),reward:15,xp:100},
  {id:'m-10',period:'month',name:'10 treningów w tym miesiącu',target:10,value:count(startM),reward:15,xp:100},
- {id:'m-km50',period:'month',name:'Zrób 50 km w tym miesiącu',target:50,value:sum(startM),reward:25,xp:180}];
+ {id:'m-km50',period:'month',name:'Zrób 50 km w tym miesiącu',target:50,value:sum(startM),reward:25,xp:180},
+ {id:'p-w-km15',period:'week',premium:true,name:'Premium: 15 km w tym tygodniu',target:15,value:sum(startW),reward:10,xp:60},
+ {id:'p-w-5',period:'week',premium:true,name:'Premium: 5 treningów w tym tygodniu',target:5,value:count(startW),reward:10,xp:60},
+ {id:'p-w-rower30',period:'week',premium:true,name:'Premium: 30 km roweru w tym tygodniu',target:30,value:sum(startW,'rower'),reward:10,xp:60},
+ {id:'p-m-km100',period:'month',premium:true,name:'Premium: 100 km w tym miesiącu',target:100,value:sum(startM),reward:30,xp:220}];
  const keyBase=new Date().toISOString().slice(0,7)+'-W'+Math.ceil(new Date().getDate()/7);
- return defs.map(c=>({...c,value:+c.value.toFixed(2),done:c.value>=c.target,claimed:u.challengeClaims.includes(c.id+'|'+(c.period==='week'?keyBase:keyBase.slice(0,7))),claimKey:c.id+'|'+(c.period==='week'?keyBase:keyBase.slice(0,7))}));}
+ return defs.map(c=>({...c,premium:!!c.premium,locked:!!c.premium&&!isPremium(u),value:+c.value.toFixed(2),done:c.value>=c.target,claimed:u.challengeClaims.includes(c.id+'|'+(c.period==='week'?keyBase:keyBase.slice(0,7))),claimKey:c.id+'|'+(c.period==='week'?keyBase:keyBase.slice(0,7))}));}
+
+// ---------- pomocnicze: statystyki, rekordy, Premium, anti-cheat ----------
+function dayStart(ts=now()){const d=new Date(ts);d.setHours(0,0,0,0);return d.getTime();}
+function summarizeActs(acts){const byDiscipline={};for(const d of DISCIPLINES){const x=acts.filter(a=>a.discipline===d);byDiscipline[d]={activities:x.length,km:+x.reduce((s,a)=>s+(a.creditedKm||0),0).toFixed(2),durationSec:x.reduce((s,a)=>s+(a.durationSec||0),0)};}
+ return{activities:acts.length,km:+acts.reduce((s,a)=>s+(a.creditedKm||0),0).toFixed(2),durationSec:acts.reduce((s,a)=>s+(a.durationSec||0),0),byDiscipline};}
+function recordsFor(u){const acts=creditedActs(u.id);const byDay={};acts.forEach(a=>{const k=new Date(a.createdAt).toDateString();byDay[k]=(byDay[k]||0)+(a.creditedKm||0);});
+ const pick=(fn)=>acts.length?acts.reduce((best,a)=>fn(a)>fn(best)?a:best):null;
+ const longest=pick(a=>a.creditedKm||0),longestTime=pick(a=>a.durationSec||0);
+ const pace=a=>(a.creditedKm>0.2&&a.durationSec>0)?a.durationSec/60/a.creditedKm:Infinity;
+ const fastest=acts.filter(a=>pace(a)<Infinity).sort((x,y)=>pace(x)-pace(y))[0]||null;
+ const perDiscipline={};for(const d of DISCIPLINES){const x=acts.filter(a=>a.discipline===d);const l=x.length?x.reduce((b,a)=>(a.creditedKm||0)>(b.creditedKm||0)?a:b):null;const f=x.filter(a=>pace(a)<Infinity).sort((p,q)=>pace(p)-pace(q))[0]||null;perDiscipline[d]={longestKm:l?+(l.creditedKm||0).toFixed(2):0,bestPaceMinPerKm:f?+pace(f).toFixed(2):null,totalKm:+x.reduce((s,a)=>s+(a.creditedKm||0),0).toFixed(2)};}
+ return{longestKm:longest?+(longest.creditedKm||0).toFixed(2):0,longestDurationSec:longestTime?longestTime.durationSec||0:0,bestPaceMinPerKm:fastest?+pace(fastest).toFixed(2):null,bestDayKm:+Math.max(0,...Object.values(byDay)).toFixed(2),zoneTakeovers:acts.filter(a=>a.tookOver).length,perDiscipline};}
+function statsSummary(u){const acts=creditedActs(u.id);return{today:summarizeActs(acts.filter(a=>a.createdAt>=dayStart())),week:summarizeActs(acts.filter(a=>a.createdAt>=periodStart('week'))),month:summarizeActs(acts.filter(a=>a.createdAt>=periodStart('month'))),total:summarizeActs(acts),streak:statsFor(u.id).streak,weeklyGoal:weeklyProgress(u),records:recordsFor(u),badges:statsFor(u.id).badges,premiumBadges:statsFor(u.id).premiumBadges};}
+function requirePremium(req,res){const u=needUser(req,res);if(!u)return null;if(!isPremium(u)){send(res,403,{error:'Ta funkcja jest tylko dla Premium.',premiumRequired:true,adsEnabled:true});return null;}return u;}
+// Anti-cheat: distanceKm to surowy dystans z punktów (zachowany zawsze),
+// creditedKm pomija segmenty ponad limit prędkości, teleporty (>10 km
+// między punktami), cofnięty/zerowy czas i punkty o słabej dokładności GPS.
+function analyzePoints(points,discipline,durationSec){
+ const pts=(Array.isArray(points)?points:[]).filter(p=>p&&isFinite(+p.lat)&&isFinite(+p.lng)&&Math.abs(+p.lat)<=90&&Math.abs(+p.lng)<=180).slice(0,10000).map(p=>({lat:+p.lat,lng:+p.lng,t:p.t?+p.t:(p.time?Date.parse(p.time):null),accuracy:p.accuracy!==undefined?+p.accuracy:null}));
+ let distanceKm=0,creditedKm=0,rejectedKm=0,rejectedSegments=0;
+ const spanSec=pts.length>1&&pts[0].t&&pts[pts.length-1].t?Math.max(0,(pts[pts.length-1].t-pts[0].t)/1000):0;
+ const effDuration=Math.max(0,Math.min(+durationSec||0,12*3600))||Math.min(spanSec,12*3600);
+ for(let i=1;i<pts.length;i++){const d=haversineKm(pts[i-1],pts[i]);distanceKm+=d;
+  let dtSec=null;
+  if(pts[i].t&&pts[i-1].t)dtSec=(pts[i].t-pts[i-1].t)/1000;
+  else if(effDuration>0&&pts.length>1)dtSec=effDuration/(pts.length-1);
+  const speed=dtSec&&dtSec>0?d/(dtSec/3600):Infinity;
+  const badAccuracy=(pts[i].accuracy!==null&&pts[i].accuracy>60)||(pts[i-1].accuracy!==null&&pts[i-1].accuracy>60);
+  if(d>10||!dtSec||dtSec<=0||speed>SPEED_LIMIT[discipline]||badAccuracy){rejectedKm+=d;if(d>0.001)rejectedSegments++;}
+  else creditedKm+=d;}
+ if(effDuration>0)creditedKm=Math.min(creditedKm,SPEED_LIMIT[discipline]*effDuration/3600);
+ return{points:pts,distanceKm,creditedKm,rejectedKm,rejectedSegments,durationSec:Math.round(effDuration)};}
+function createActivity(u,body,source='gps'){
+ const discipline=body.discipline;
+ const zoneKey=String(body.zoneKey||'').slice(0,160),zoneName=String(body.zoneName||body.district||'').slice(0,120),city=String(body.city||'').slice(0,80),country=String(body.country||u.country||'').slice(0,80);
+ if(source==='manual'){
+  const distanceKm=Math.max(0,Math.min(+body.distanceKm||0,1000));
+  const activity={id:uid(),userId:u.id,username:u.username,team:u.team,discipline,source:'manual',manual:true,title:String(body.title||'').slice(0,120),distanceKm:+distanceKm.toFixed(3),creditedKm:0,durationSec:Math.max(0,Math.min(+body.durationSec||0,12*3600)),zoneKey:null,zoneName:zoneName||null,city:city||null,country,tookOver:false,routePrivate:true,points:[],createdAt:body.date&&isFinite(Date.parse(body.date))?Math.min(Date.parse(body.date),now()):now()};
+  mem.activities.unshift(activity);mem.activities=mem.activities.slice(0,3000);saveSoon();
+  return{activity,zone:null,tookOver:false,xpGain:0};}
+ const an=analyzePoints(body.points,discipline,body.durationSec);
+ let zone=null,tookOver=false;
+ if(zoneKey&&an.creditedKm>0){
+  if(!mem.zoneTotals[zoneKey])mem.zoneTotals[zoneKey]={name:zoneName||zoneKey,city,country,lat:an.points[0]?.lat??null,lng:an.points[0]?.lng??null,totals:emptyTeamTotals(),byDiscipline:{marsz:emptyTeamTotals(),bieg:emptyTeamTotals(),rower:emptyTeamTotals()}};
+  const z=mem.zoneTotals[zoneKey];if(zoneName)z.name=zoneName;if(city)z.city=city;if(country)z.country=country;
+  const before=zoneOwner(zoneKey,discipline);
+  const beforeMine=z.byDiscipline[discipline][u.team]||0;
+  const beforeGap=before&&before.team!==u.team?before.km-beforeMine:null;
+  z.byDiscipline[discipline][u.team]=beforeMine+an.creditedKm;
+  z.totals[u.team]=(z.totals[u.team]||0)+an.creditedKm;
+  const after=zoneOwner(zoneKey,discipline);
+  tookOver=!!after&&after.team===u.team&&(!before||before.team!==u.team);
+  zone=zoneView(zoneKey,discipline);
+  if(tookOver){mem.zoneHistory.unshift({id:uid(),zoneKey,zoneName:zone.name,city,country,team:u.team,discipline,username:u.username,createdAt:now()});
+   notify(u.id,`Przejąłeś strefę ${zone.name} (${discipline}) dla drużyny ${TEAM_LABEL[u.team]}.`,'zone_takeover',{zoneKey,discipline});
+   if(before)mem.users.filter(x=>x.team===before.team&&x.id!==u.id).forEach(x=>notify(x.id,`Drużyna ${TEAM_LABEL[u.team]} przejęła strefę ${zone.name} (${discipline}).`,'zone_lost',{zoneKey,discipline}));}
+  else if(before&&before.team!==u.team&&after&&after.team===before.team){
+   const afterGap=after.km-(z.byDiscipline[discipline][u.team]||0);
+   for(const threshold of[5,1])if(beforeGap>threshold&&afterGap<=threshold&&afterGap>0)
+    mem.users.filter(x=>x.team===before.team&&x.id!==u.id).forEach(x=>notify(x.id,`Atak na strefę ${zone.name} (${discipline}): drużynie ${TEAM_LABEL[u.team]} brakuje ok. ${afterGap.toFixed(1)} km do przejęcia.`,'zone_attack',{zoneKey,discipline,gapKm:+afterGap.toFixed(2)}));}
+ }
+ const xpGain=Math.round(an.creditedKm*10)+(tookOver?25:0);u.xp+=xpGain;
+ const activity={id:uid(),userId:u.id,username:u.username,team:u.team,discipline,source,manual:false,title:String(body.title||'').slice(0,120),distanceKm:+an.distanceKm.toFixed(3),creditedKm:+an.creditedKm.toFixed(3),rejectedKm:+an.rejectedKm.toFixed(3),rejectedSegments:an.rejectedSegments,durationSec:an.durationSec,zoneKey:zoneKey||null,zoneName:zoneName||null,city:city||null,country,tookOver,routePrivate:u.settings.routePrivate,points:u.settings.routePrivate?[]:an.points.map(p=>({lat:p.lat,lng:p.lng})),createdAt:now()};
+ mem.activities.unshift(activity);mem.activities=mem.activities.slice(0,3000);
+ // Powiadomienie o serii: raz dziennie, gdy seria rośnie.
+ const streak=statsFor(u.id).streak,todayKey=new Date().toISOString().slice(0,10);
+ if(an.creditedKm>0&&streak>=2&&u.streakNotified[todayKey]!==streak){u.streakNotified={[todayKey]:streak};notify(u.id,`Seria ${streak} dni z rzędu. Tak trzymaj!`,'streak',{streak});}
+ saveSoon();
+ return{activity,zone,tookOver,xpGain};}
+// Parsowanie GPX/TCX po stronie serwera (treść pliku z klienta).
+function parseGpx(content){const pts=[];const re=/<trkpt\b[^>]*\blat="([-\d.]+)"[^>]*\blon="([-\d.]+)"[^>]*>([\s\S]*?)<\/trkpt>|<trkpt\b[^>]*\blon="([-\d.]+)"[^>]*\blat="([-\d.]+)"[^>]*>([\s\S]*?)<\/trkpt>|<trkpt\b[^>]*\blat="([-\d.]+)"[^>]*\blon="([-\d.]+)"[^>]*\/>/g;let m;
+ while((m=re.exec(content))){const lat=+(m[1]||m[5]||m[7]),lng=+(m[2]||m[4]||m[8]);const inner=m[3]||m[6]||'';const tm=inner.match(/<time>([^<]+)<\/time>/);if(isFinite(lat)&&isFinite(lng))pts.push({lat,lng,t:tm?Date.parse(tm[1]):null});}
+ const type=(content.match(/<type>([^<]+)<\/type>/)||[])[1]||'';return{points:pts,sport:type};}
+function parseTcx(content){const pts=[];const re=/<Trackpoint>([\s\S]*?)<\/Trackpoint>/g;let m;
+ while((m=re.exec(content))){const b=m[1];const lat=(b.match(/<LatitudeDegrees>([-\d.]+)<\/LatitudeDegrees>/)||[])[1];const lng=(b.match(/<LongitudeDegrees>([-\d.]+)<\/LongitudeDegrees>/)||[])[1];const tm=(b.match(/<Time>([^<]+)<\/Time>/)||[])[1];if(lat!==undefined&&lng!==undefined)pts.push({lat:+lat,lng:+lng,t:tm?Date.parse(tm):null});}
+ const sport=(content.match(/<Activity Sport="([^"]+)"/)||[])[1]||'';return{points:pts,sport};}
+function disciplineFromSport(s){s=String(s||'').toLowerCase();if(/bik|cycl|rower/.test(s))return'rower';if(/walk|hik|marsz/.test(s))return'marsz';if(/run|bieg/.test(s))return'bieg';return null;}
+function validDateOfBirth(v){if(!/^\d{4}-\d{2}-\d{2}$/.test(String(v||'')))return false;const d=new Date(v+'T00:00:00Z');return !isNaN(d)&&d.getTime()<now()&&d.getUTCFullYear()>1900;}
+// Plan treningowy Premium 5K-42K (regułowy, deterministyczny).
+function trainingPlan(body,u){const raw=String(body.goal||body.distanceKm||'10k').toLowerCase().replace(',','.');const num=parseFloat(raw);
+ const goalKm=[5,10,21.1,42.2].reduce((b,x)=>Math.abs(x-num)<Math.abs(b-num)?x:b,10);
+ const weeks=Math.max(4,Math.min(24,+body.weeks||(goalKm<=5?6:goalKm<=10?8:goalKm<=21.1?12:16)));
+ const daysPerWeek=Math.max(2,Math.min(6,+body.daysPerWeek||(goalKm>=42?5:4)));
+ const level=['poczatkujacy','sredni','zaawansowany'].includes(body.level)?body.level:'sredni';
+ const base=level==='poczatkujacy'?0.7:level==='zaawansowany'?1.3:1;
+ const planWeeks=[];
+ for(let w=1;w<=weeks;w++){const taper=w>weeks-2;const progress=w/weeks;
+  const longKm=+(Math.min(goalKm*(goalKm>=42?0.75:0.9),goalKm*0.35+goalKm*0.6*progress)*base*(taper?0.6:1)).toFixed(1);
+  const easyKm=+(Math.max(2,goalKm*0.25*base*(taper?0.7:1))).toFixed(1);
+  const qualityKm=+(Math.max(2,goalKm*0.3*base*(taper?0.6:1))).toFixed(1);
+  const sessions=[{type:'łatwy bieg/marsz',km:easyKm,note:'Spokojne tempo, możesz rozmawiać.'},{type:w%2?'interwały':'tempo',km:qualityKm,note:w%2?'6-10 x 400 m szybko, przerwa 200 m truchtu.':'Środek w tempie startowym.'}];
+  if(daysPerWeek>=4)sessions.push({type:'łatwy bieg',km:easyKm,note:'Regeneracja, bez ścigania.'});
+  if(daysPerWeek>=5)sessions.push({type:'siła / mobilność',km:0,note:'20-30 min: przysiady, wykroki, core.'});
+  if(daysPerWeek>=6)sessions.push({type:'łatwy bieg',km:+(easyKm*0.8).toFixed(1),note:'Krótko i lekko.'});
+  sessions.push({type:'długi bieg',km:longKm,note:taper?'Skracamy przed startem.':'Najdłuższy trening tygodnia, spokojnie.'});
+  planWeeks.push({week:w,totalKm:+sessions.reduce((s,x)=>s+x.km,0).toFixed(1),sessions});}
+ return{goalKm,goalLabel:goalKm>=42?'42K (maraton)':goalKm>=21?'21K (półmaraton)':goalKm+'K',weeks,daysPerWeek,level,planWeeks,createdAt:now(),note:'Plan regułowy TRAZEN Premium. Przy bólu odpuść i skonsultuj się z lekarzem lub fizjoterapeutą.'};}
+// Czat AI Premium: regułowy trener/dieta (bez zewnętrznego modelu).
+function coachReply(u,message){const m=String(message||'').toLowerCase();const st=statsSummary(u);
+ const has=(...ws)=>ws.some(w=>m.includes(w));
+ if(has('diet','jedz','kalori','bialk','białk','posiłek','posilek'))return`Dieta pod trening: celuj w ok. ${u.weightKg?Math.round(u.weightKg*1.6)+' g białka dziennie':'1,6 g białka na kg masy ciała dziennie'}, węglowodany głównie wokół treningu, warzywa do każdego posiłku i woda przez cały dzień. Po długim treningu zjedz białko + węglowodany w ciągu godziny. To ogólne wskazówki, nie porada medyczna.`;
+ if(has('bol','ból','kolan','kontuzj','uraz'))return'Przy bólu nie trenuj przez ból. Zrób 2-3 dni przerwy, lód i lekką mobilność; jeśli ból wraca albo jest ostry, idź do lekarza lub fizjoterapeuty. Wróć od marszu i krótkich, łatwych treningów.';
+ if(has('tempo','szybciej','prędkość','predkosc','rekord'))return`Żeby biegać szybciej: 80% kilometrów spokojnie, raz w tygodniu interwały (np. 8 x 400 m), raz długi bieg. Twój najlepszy pace to ${st.records.bestPaceMinPerKm?st.records.bestPaceMinPerKm+' min/km':'jeszcze nieznany, zrób trening z GPS'}. Nie dokładaj wszystkiego naraz, max +10% kilometrów tygodniowo.`;
+ if(has('plan','maraton','polmaraton','półmaraton','5k','10k','21k','42k','przygotow'))return'Masz w Premium plan treningowy 5K, 10K, 21K i 42K: otwórz plan, wybierz dystans i liczbę dni w tygodniu. Klucz: regularność, jeden długi trening tygodniowo i taper przed startem.';
+ if(has('rower'))return'Na rowerze buduj bazę długimi, spokojnymi jazdami i dokładaj podjazdy raz w tygodniu. Pamiętaj o kasku, światłach i piciu co 15-20 minut.';
+ if(has('marsz','chodzeni','krok'))return'Marsz też liczy się w TRAZEN i przejmuje strefy w swojej dyscyplinie. Celuj w 30-45 minut żwawego marszu, dokładaj 5 minut tygodniowo.';
+ if(has('cel','tydzien','tydzień'))return`Twój cel tygodniowy: ${st.weeklyGoal.goalKm} km, zrobione ${st.weeklyGoal.doneKm} km (${st.weeklyGoal.percent}%). Zostało ${st.weeklyGoal.remainingKm} km. Rozłóż to na 2-3 spokojne treningi.`;
+ if(has('seria','motywac','nie chce','lenistw'))return`Masz serię ${st.streak} dni. Dziś wystarczy krótki, łatwy trening, żeby ją utrzymać. Najtrudniejsze jest wyjście z domu, reszta idzie sama.`;
+ return`Cześć ${u.username}! W tym tygodniu masz ${st.week.km} km, seria ${st.streak} dni, cel ${st.weeklyGoal.doneKm}/${st.weeklyGoal.goalKm} km. Zapytaj mnie o plan, tempo, dietę, rower, marsz albo ból, a podpowiem konkretnie.`;}
+function routePlanCalc(u,body){const pts=(Array.isArray(body.points)?body.points:[]).filter(p=>p&&isFinite(+p.lat)&&isFinite(+p.lng)&&Math.abs(+p.lat)<=90&&Math.abs(+p.lng)<=180).slice(0,500).map(p=>({lat:+p.lat,lng:+p.lng,name:String(p.name||'').slice(0,80)}));
+ if(pts.length<2)return null;const segments=[];let total=0;
+ for(let i=1;i<pts.length;i++){const d=haversineKm(pts[i-1],pts[i]);total+=d;segments.push({from:i-1,to:i,km:+d.toFixed(3)});}
+ const discipline=DISCIPLINES.includes(body.discipline)?body.discipline:'bieg';
+ const speedKmh=Math.max(1,Math.min(SPEED_LIMIT[discipline],+body.speedKmh||(discipline==='rower'?22:discipline==='marsz'?5.5:10)));
+ return{id:uid(),name:String(body.name||'Moja trasa').slice(0,80),discipline,points:pts,segments,distanceKm:+total.toFixed(3),speedKmh,estimatedDurationSec:Math.round(total/speedKmh*3600),createdAt:now()};}
+// Top 3 kraju miesięcznie: Premium 30 dni, idempotentnie per miesiąc+kraj+gracz.
+function runTop3Awards(month){const [y,mo]=month.split('-').map(Number);const from=new Date(y,mo-1,1).getTime(),to=new Date(y,mo,1).getTime();
+ const byCountry={};
+ for(const u of mem.users){if(u.moderator)continue;const km=creditedActs(u.id).filter(a=>a.createdAt>=from&&a.createdAt<to).reduce((s,a)=>s+(a.creditedKm||0),0);if(km<=0)continue;const key=(u.country||'Polska').trim().toLowerCase();(byCountry[key]=byCountry[key]||{country:u.country||'Polska',rows:[]}).rows.push({u,km:+km.toFixed(2)});}
+ const granted=[],skipped=[];
+ for(const{country,rows}of Object.values(byCountry)){rows.sort((a,b)=>b.km-a.km);
+  rows.slice(0,3).forEach((row,i)=>{const rank=i+1;
+   if(mem.premiumAwards.some(a=>a.month===month&&a.country.toLowerCase()===country.toLowerCase()&&a.userId===row.u.id)){skipped.push({username:row.u.username,country,rank,km:row.km,reason:'już przyznane'});return;}
+   row.u.premiumUntil=Math.max(now(),row.u.premiumUntil||0)+30*24*3600e3;
+   const award={id:uid(),month,country,userId:row.u.id,username:row.u.username,rank,km:row.km,days:30,grantedAt:now(),premiumUntil:row.u.premiumUntil};
+   mem.premiumAwards.push(award);granted.push(award);
+   notify(row.u.id,`Top ${rank} rankingu miesięcznego (${country}): Premium na 30 dni za darmo.`,'premium_award',{month,rank,country});});}
+ saveSoon();return{month,granted,skipped};}
+const availabilityHits=new Map();
+function availabilityLimited(req){const ip=req.socket?.remoteAddress||'unknown';const limit=Math.max(5,+process.env.AVAILABILITY_LIMIT||30);const t=now();const hits=(availabilityHits.get(ip)||[]).filter(x=>t-x<60e3);hits.push(t);availabilityHits.set(ip,hits);return hits.length>limit;}
 
 
+function teamPodium(url){const period=url.searchParams.get('period')||'all',disc=url.searchParams.get('discipline')||'all',from=periodStart(period);
+ const perDiscipline={};
+ for(const d of DISCIPLINES){perDiscipline[d]=TEAMS.map(team=>{const km=mem.activities.filter(a=>!a.manual&&a.team===team&&a.discipline===d&&a.createdAt>=from).reduce((sum,a)=>sum+(a.creditedKm||0),0);
+  const players=new Set(mem.activities.filter(a=>!a.manual&&a.team===team&&a.discipline===d&&a.createdAt>=from).map(a=>a.userId)).size;
+  const zonesHeld=Object.keys(mem.zoneTotals).filter(k=>zoneOwner(k,d)?.team===team).length;
+  return{team,teamLabel:TEAM_LABEL[team],discipline:d,km:+km.toFixed(2),players,zonesHeld};}).sort((a,b)=>b.km-a.km).map((x,i)=>({...x,rank:i+1}));}
+ const teams=disc!=='all'&&DISCIPLINES.includes(disc)?perDiscipline[disc]:TEAMS.map(team=>{const km=mem.activities.filter(a=>!a.manual&&a.team===team&&a.createdAt>=from).reduce((sum,a)=>sum+(a.creditedKm||0),0);return{team,teamLabel:TEAM_LABEL[team],km:+km.toFixed(2)};}).sort((a,b)=>b.km-a.km).map((x,i)=>({...x,rank:i+1}));
+ return{teams,podium:teams.slice(0,3),perDiscipline,period,discipline:disc};}
+function deleteActivity(u,activityId){const a=mem.activities.find(x=>x.id===activityId);if(!a)return{ok:false,status:404,error:'Nie ma takiej aktywności.'};
+ if(a.userId!==u.id)return{ok:false,status:403,error:'Możesz usunąć tylko własną aktywność.'};
+ if(!a.manual&&a.zoneKey&&mem.zoneTotals[a.zoneKey]&&(a.creditedKm||0)>0){const z=mem.zoneTotals[a.zoneKey];
+  z.byDiscipline[a.discipline][u.team]=Math.max(0,(z.byDiscipline[a.discipline][u.team]||0)-a.creditedKm);
+  z.totals[u.team]=Math.max(0,(z.totals[u.team]||0)-a.creditedKm);}
+ if(!a.manual)u.xp=Math.max(0,u.xp-(Math.round((a.creditedKm||0)*10)+(a.tookOver?25:0)));
+ mem.activities=mem.activities.filter(x=>x.id!==a.id);
+ mem.kudos=mem.kudos.filter(k=>k.activityId!==a.id);mem.comments=mem.comments.filter(c=>c.activityId!==a.id);
+ saveSoon();return{ok:true};}
+function canViewActivity(u,a){return a.userId===u.id||(!a.manual&&(areFriends(u.id,a.userId)||mem.follows.some(f=>f.followerId===u.id&&f.followingId===a.userId)||true));}
+function activityDetail(a,u){const view=activityView(a,u);const owner=mem.users.find(x=>x.id===a.userId);
+ const showPoints=a.userId===u.id||!a.routePrivate;
+ return{...view,points:showPoints?(a.points||[]):[],routePrivate:!!a.routePrivate,paceMinPerKm:a.creditedKm>0&&a.durationSec?+(a.durationSec/60/a.creditedKm).toFixed(2):null,speedKmh:a.durationSec?+(((a.creditedKm||a.distanceKm||0)/(a.durationSec/3600))).toFixed(2):null,owner:owner?publicProfile(owner,u):null};}
+function activityGpx(a){const esc=x=>String(x).replace(/[<>&"]/g,'');const pts=(a.points||[]).map(p=>`    <trkpt lat="${p.lat}" lon="${p.lng}"></trkpt>`).join('\n');
+ return`<?xml version="1.0" encoding="UTF-8"?>\n<gpx version="1.1" creator="TRAZEN" xmlns="http://www.topografix.com/GPX/1/1">\n  <trk><name>${esc(a.title||a.zoneName||'TRAZEN '+a.discipline)}</name><type>${a.discipline}</type><trkseg>\n${pts}\n  </trkseg></trk>\n</gpx>\n`;}
+function availability(req,res,email,username){
+ if(availabilityLimited(req))return send(res,429,{error:'Za dużo sprawdzeń. Poczekaj minutę.'});
+ const out={};
+ if(email!==undefined&&email!==null&&String(email).trim()!==''){const e=String(email).trim();const valid=/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(e);out.email={value:e,valid,available:valid&&!mem.users.some(u=>u.email.toLowerCase()===e.toLowerCase())};}
+ if(username!==undefined&&username!==null&&String(username).trim()!==''){const n=String(username).trim();const valid=/^[\p{L}\p{N}_.-]{3,24}$/u.test(n)&&!BAD_WORDS.some(w=>n.toLowerCase().includes(w));out.username={value:n,valid,available:valid&&!mem.users.some(u=>u.username.toLowerCase()===n.toLowerCase())};}
+ if(!out.email&&!out.username)return send(res,400,{error:'Podaj e-mail albo nazwę użytkownika.'});
+ send(res,200,out);}
+const weatherCache=new Map();
+async function fetchWeather(lat,lng){
+ const key=lat.toFixed(2)+','+lng.toFixed(2);const hit=weatherCache.get(key);
+ if(hit&&Date.now()-hit.at<30*60e3)return{...hit.data,cached:true};
+ const url=`https://api.open-meteo.com/v1/forecast?latitude=${lat}&longitude=${lng}&current=temperature_2m,relative_humidity_2m,apparent_temperature,precipitation,weather_code,wind_speed_10m&hourly=temperature_2m,precipitation_probability,weather_code&daily=temperature_2m_max,temperature_2m_min,precipitation_probability_max,weather_code&forecast_days=3&timezone=auto`;
+ const ctrl=new AbortController();const timer=setTimeout(()=>ctrl.abort(),Math.max(1000,+process.env.WEATHER_TIMEOUT_MS||8000));
+ try{const r=await fetch(url,{headers:{'User-Agent':'TRAZEN-web/1.0'},signal:ctrl.signal});
+  if(!r.ok)throw new Error('open-meteo '+r.status);
+  const d=await r.json();const c=d.current||{};
+  const out={source:'Open-Meteo (bez klucza)',cached:false,lat,lng,current:{tempC:c.temperature_2m??null,apparentTempC:c.apparent_temperature??null,humidityPercent:c.relative_humidity_2m??null,precipitationMm:c.precipitation??null,weatherCode:c.weather_code??null,windKmh:c.wind_speed_10m??null,time:c.time||null},daily:(d.daily?.time||[]).map((date,i)=>({date,tempMaxC:d.daily.temperature_2m_max?.[i]??null,tempMinC:d.daily.temperature_2m_min?.[i]??null,precipitationProbabilityPercent:d.daily.precipitation_probability_max?.[i]??null,weatherCode:d.daily.weather_code?.[i]??null})),advice:weatherAdvice(c)};
+  weatherCache.set(key,{at:Date.now(),data:out});return out;
+ }finally{clearTimeout(timer);}}
+function weatherAdvice(c){const t=c.temperature_2m,wind=c.wind_speed_10m,prec=c.precipitation;
+ if(prec>1)return'Pada: wodoodporna kurtka, uważaj na śliskie nawierzchnie.';
+ if(t!==undefined&&t<0)return'Mróz: warstwy, czapka i rękawiczki, rozgrzewka w domu.';
+ if(t!==undefined&&t>28)return'Upał: woda, czapka, trening rano albo wieczorem.';
+ if(wind>35)return'Silny wiatr: wybierz osłoniętą trasę, na rowerze uważaj na podmuchy.';
+ return'Dobre warunki na trening. Pamiętaj o wodzie.';}
 const boundaryCache=new Map();
+const OVERPASS_ENDPOINTS=['https://overpass-api.de/api/interpreter','https://overpass.kumi.systems/api/interpreter','https://overpass.nchc.org.tw/api/interpreter'];
+function closePt(a,b){return Math.abs(a[0]-b[0])<2e-6&&Math.abs(a[1]-b[1])<2e-6;}
 function stitchRings(ways){
  const segs=ways.filter(w=>w.length>1).map(w=>w.slice()),rings=[];
  while(segs.length){
   let ring=segs.shift();let guard=0;
-  while(guard++<500){
+  while(guard++<1000){
    const a=ring[0],b=ring[ring.length-1];
-   if(ring.length>3&&Math.abs(a[0]-b[0])<1e-7&&Math.abs(a[1]-b[1])<1e-7)break;
-   let idx=-1,rev=false;
+   if(ring.length>3&&closePt(a,b))break;
+   let idx=-1,rev=false,prepend=false;
    for(let i=0;i<segs.length;i++){const w=segs[i],f=w[0],l=w[w.length-1];
-    if(Math.abs(f[0]-b[0])<1e-7&&Math.abs(f[1]-b[1])<1e-7){idx=i;break;}
-    if(Math.abs(l[0]-b[0])<1e-7&&Math.abs(l[1]-b[1])<1e-7){idx=i;rev=true;break;}}
+    if(closePt(f,b)){idx=i;break;}
+    if(closePt(l,b)){idx=i;rev=true;break;}
+    if(closePt(l,a)){idx=i;prepend=true;break;}
+    if(closePt(f,a)){idx=i;rev=true;prepend=true;break;}}
    if(idx<0)break;
-   const w=segs.splice(idx,1)[0];ring=ring.concat((rev?w.slice().reverse():w).slice(1));
+   const w0=segs.splice(idx,1)[0],w=rev?w0.slice().reverse():w0;
+   ring=prepend?w.slice(0,-1).concat(ring):ring.concat(w.slice(1));
   }
-  if(ring.length>3)rings.push(ring);
+  if(ring.length>3){if(!closePt(ring[0],ring[ring.length-1]))ring.push(ring[0]);rings.push(ring);}
  }
  return rings;
 }
@@ -88,25 +298,51 @@ function simplifyRing(ring,max=400){
  if(out[out.length-1]!==ring[ring.length-1])out.push(ring[ring.length-1]);
  return out;
 }
+async function overpassQuery(q,timeoutMs){
+ let lastErr=null;
+ for(const endpoint of OVERPASS_ENDPOINTS){
+  const ctrl=new AbortController();const timer=setTimeout(()=>ctrl.abort(),timeoutMs);
+  try{
+   const r=await fetch(endpoint,{method:'POST',headers:{'Content-Type':'application/x-www-form-urlencoded','User-Agent':'TRAZEN-web/1.0'},body:'data='+encodeURIComponent(q),signal:ctrl.signal});
+   if(!r.ok)throw new Error('overpass '+r.status+' '+endpoint);
+   return{data:await r.json(),endpoint};
+  }catch(e){lastErr=e;}finally{clearTimeout(timer);}
+ }
+ throw lastErr||new Error('overpass niedostępny');
+}
 async function fetchBoundaries(lat,lng){
- const key=`${lat.toFixed(2)},${lng.toFixed(2)}`;
+ // Cache per zaokrąglony środek (Kraków 50.06,19.94 != Warszawa 52.23,21.01),
+ // tylko udane odpowiedzi; błąd Overpass nie jest cache'owany.
+ const key=`v2:${lat.toFixed(2)},${lng.toFixed(2)}`;
  const hit=boundaryCache.get(key);
- if(hit&&Date.now()-hit.at<24*3600e3)return hit.data;
- const q=`[out:json][timeout:25];(relation["boundary"="administrative"]["admin_level"~"^(8|9|10)$"](around:25000,${lat},${lng}););out geom;`;
- const r=await fetch('https://overpass-api.de/api/interpreter',{method:'POST',headers:{'Content-Type':'application/x-www-form-urlencoded','User-Agent':'TRAZEN-web/1.0'},body:'data='+encodeURIComponent(q)});
- if(!r.ok)throw new Error('overpass '+r.status);
- const data=await r.json(),features=[],seen=new Set();
- for(const el of data.elements||[]){
-  const name=el.tags?.name;if(!name||seen.has(name.toLowerCase()))continue;
+ if(hit&&Date.now()-hit.at<24*3600e3)return{...hit.data,cached:true};
+ const timeoutMs=Math.max(1000,+process.env.OVERPASS_TIMEOUT_MS||18000);
+ // Dzielnice (9) i wsie/miasta (8) są strefami TRAZEN; osiedla (10) tylko
+ // jako uzupełnienie. Wcześniej sortowanie malejąco po admin_level przy
+ // limicie 180 wypychało 18 dzielnic Krakowa za setki osiedli (level 10).
+ const attempts=[
+  `[out:json][timeout:25];(relation["boundary"="administrative"]["admin_level"~"^(8|9|10)$"](around:25000,${lat},${lng}););out geom;`,
+  `[out:json][timeout:25];(relation["boundary"="administrative"]["admin_level"~"^(8|9)$"](around:25000,${lat},${lng}););out geom;`];
+ let result=null,lastErr=null;
+ for(const q of attempts){try{result=await overpassQuery(q,timeoutMs);break;}catch(e){lastErr=e;}}
+ if(!result)throw lastErr||new Error('overpass niedostępny');
+ const features=[],seen=new Set();
+ for(const el of result.data.elements||[]){
+  const name=el.tags?.name,level=String(el.tags?.admin_level||'');
+  const dedup=name?level+'|'+name.toLowerCase():null;
+  if(!name||seen.has(dedup))continue;
   const outer=[],inner=[];
-  for(const m of el.members||[]){if(m.type!=='way'||!m.geometry)continue;const coords=m.geometry.map(g=>[+g.lon.toFixed(6),+g.lat.toFixed(6)]);(m.role==='inner'?inner:outer).push(coords);}
+  for(const m of el.members||[]){if(m.type!=='way'||!m.geometry)continue;const coords=m.geometry.filter(g=>isFinite(+g.lat)&&isFinite(+(g.lon??g.lng))).map(g=>[+(+(g.lon??g.lng)).toFixed(6),+(+g.lat).toFixed(6)]);(m.role==='inner'?inner:outer).push(coords);}
   const rings=stitchRings(outer).map(r=>simplifyRing(r));
   if(!rings.length)continue;
-  seen.add(name.toLowerCase());
-  features.push({type:'Feature',properties:{name,adminLevel:el.tags.admin_level||'',osmId:el.id},geometry:{type:rings.length>1?'MultiPolygon':'Polygon',coordinates:rings.length>1?rings.map(r=>[r]):rings}});
-  if(features.length>=400)break;
+  seen.add(dedup);
+  features.push({type:'Feature',properties:{name,adminLevel:level,osmId:el.id},geometry:{type:rings.length>1?'MultiPolygon':'Polygon',coordinates:rings.length>1?rings.map(r=>[r]):rings}});
  }
- features.sort((a,b)=>(+b.properties.adminLevel||0)-(+a.properties.adminLevel||0));const out={type:'FeatureCollection',features:features.slice(0,180),source:'OpenStreetMap Overpass, admin_level 8/9/10, 25 km'};
+ const priority={'9':0,'8':1,'10':2};
+ features.sort((a,b)=>((priority[a.properties.adminLevel]??3)-(priority[b.properties.adminLevel]??3))||a.properties.name.localeCompare(b.properties.name,'pl'));
+ const sliced=features.slice(0,250);
+ const countsByAdminLevel={};sliced.forEach(f=>{countsByAdminLevel[f.properties.adminLevel]=(countsByAdminLevel[f.properties.adminLevel]||0)+1;});
+ const out={type:'FeatureCollection',features:sliced,center:{lat,lng},count:sliced.length,totalFound:features.length,countsByAdminLevel,cached:false,endpoint:result.endpoint,source:'OpenStreetMap Overpass, admin_level 9 (dzielnice) > 8 (wsie/miasta) > 10 (osiedla), 25 km'};
  boundaryCache.set(key,{at:Date.now(),data:out});
  return out;
 }
@@ -121,13 +357,15 @@ const routes={
   if(mem.users.some(u=>u.email.toLowerCase()===email.toLowerCase()))return send(res,409,{error:'Ten e-mail jest już zajęty.'});
   if(mem.users.some(u=>u.username.toLowerCase()===username.toLowerCase()))return send(res,409,{error:'Ta nazwa użytkownika jest już zajęta.'});
   const{salt,hash}=hashPassword(String(body.password));
-  const user={id:uid(),email,username,gender:['mezczyzna','kobieta','nie_podaje'].includes(body.gender)?body.gender:'nie_podaje',character:body.character==='dziewczyna'?'dziewczyna':'chlopak',team:body.team,salt,hash,createdAt:now(),avatar:'',age:body.age?+body.age:null,heightCm:body.heightCm?+body.heightCm:null,weightKg:body.weightKg?+body.weightKg:null,nationality:String(body.nationality||'Polska').slice(0,40),language:body.language==='en'?'en':'pl',country:String(body.country||'Polska').slice(0,60),city:String(body.city||'').slice(0,60),xp:0,trazki:username==='Sztunia13'?80000:0,ownedSkins:['podstawowy','zolty','niebieski','czerwony'],skin:'podstawowy',premiumUntil:0,redeemedCodes:[],adViews:{},challengeClaims:[],settings:{voice:true,vibration:true,routePrivate:false,marketing:body.marketing===true}};
+  const user={id:uid(),email,username,gender:['mezczyzna','kobieta','nie_podaje'].includes(body.gender)?body.gender:'nie_podaje',character:body.character==='dziewczyna'?'dziewczyna':'chlopak',team:body.team,salt,hash,createdAt:now(),avatar:'',age:body.age?+body.age:null,heightCm:body.heightCm?+body.heightCm:null,weightKg:body.weightKg?+body.weightKg:null,nationality:String(body.nationality||'Polska').slice(0,40),language:body.language==='en'?'en':'pl',country:String(body.country||'Polska').slice(0,60),city:String(body.city||'').slice(0,60),district:String(body.district||'').slice(0,80),firstName:String(body.firstName||'').slice(0,60),lastName:String(body.lastName||'').slice(0,60),dateOfBirth:validDateOfBirth(body.dateOfBirth)?body.dateOfBirth:null,weeklyGoalKm:body.weeklyGoalKm!==undefined?Math.max(0,Math.min(500,+body.weeklyGoalKm||0)):20,trainingPlan:null,routePlans:[],coachHistory:[],streakNotified:{},xp:0,trazki:username==='Sztunia13'?80000:0,ownedSkins:['podstawowy','zolty','niebieski','czerwony'],skin:'podstawowy',premiumUntil:0,redeemedCodes:[],adViews:{},challengeClaims:[],settings:{voice:true,vibration:true,routePrivate:false,marketing:body.marketing===true}};
   user.playerId=username==='Sztunia13'?'TRZ-SZTUNIA13':'TRZ-'+user.id.slice(0,8).toUpperCase();user.moderator=username==='Sztunia13';user.referralCode='TRZ-'+user.id.slice(0,6).toUpperCase();
   mem.users.push(user);
   const code=String(body.code||'').trim().toUpperCase();
   if(code)redeemCode(user,code);
   send(res,201,{user:publicUser(user,user)},setSession(user.id));
  },
+ 'GET /api/auth/availability':async(req,res,body,url)=>availability(req,res,url.searchParams.get('email'),url.searchParams.get('username')),
+ 'POST /api/auth/check-availability':async(req,res,body)=>availability(req,res,body.email,body.username),
  'POST /api/login':async(req,res,body)=>{const u=mem.users.find(x=>x.email.toLowerCase()===String(body.email||'').toLowerCase());if(!u||!checkPassword(String(body.password||''),u))return send(res,401,{error:'Zły e-mail albo hasło.'});send(res,200,{user:publicUser(u,u)},setSession(u.id));},
  'POST /api/logout':async(req,res)=>{const u=sessionUser(req);const m=(req.headers.cookie||'').match(/trazen_session=([a-f0-9]+)/);if(m)delete mem.sessions[m[1]];if(u)delete mem.presence[u.id];saveSoon();send(res,200,{ok:true},{'Set-Cookie':'trazen_session=; HttpOnly; Path=/; Max-Age=0'});},
  'GET /api/me':async(req,res)=>{const u=sessionUser(req);send(res,200,{user:u?publicUser(u,u):null});},
@@ -139,49 +377,141 @@ const routes={
   if(body.nationality!==undefined)u.nationality=String(body.nationality).slice(0,40);
   if(body.country!==undefined)u.country=String(body.country).slice(0,60);
   if(body.city!==undefined)u.city=String(body.city).slice(0,60);
+  if(body.district!==undefined)u.district=String(body.district).slice(0,80);
+  if(body.firstName!==undefined)u.firstName=String(body.firstName).slice(0,60);
+  if(body.lastName!==undefined)u.lastName=String(body.lastName).slice(0,60);
+  if(body.dateOfBirth!==undefined){if(body.dateOfBirth&&!validDateOfBirth(body.dateOfBirth))return send(res,400,{error:'Data urodzenia: format RRRR-MM-DD, data z przeszłości.'});u.dateOfBirth=body.dateOfBirth||null;}
+  if(body.weeklyGoalKm!==undefined)u.weeklyGoalKm=Math.max(0,Math.min(500,+body.weeklyGoalKm||0));
   if(['pl','en'].includes(body.language))u.language=body.language;
   if(body.settings&&typeof body.settings==='object')for(const k of['voice','vibration','routePrivate','marketing'])if(body.settings[k]!==undefined)u.settings[k]=body.settings[k]===true;
   saveSoon();send(res,200,{user:publicUser(u,u)});},
  'POST /api/profile/paid-change':async(req,res,body)=>{const u=needUser(req,res);if(!u)return;send(res,402,{error:body.kind==='team'?'Zmiana drużyny kosztuje 29,99 zł. Płatności nie są jeszcze podłączone, nic nie pobrano.':'Zmiana nazwy użytkownika kosztuje 12,99 zł. Płatności nie są jeszcze podłączone, nic nie pobrano.'});},
  'POST /api/account/delete':async(req,res,body)=>{const u=needUser(req,res);if(!u)return;if(!checkPassword(String(body.password||''),u))return send(res,401,{error:'Złe hasło.'});
-  mem.users=mem.users.filter(x=>x.id!==u.id);mem.activities=mem.activities.filter(a=>a.userId!==u.id);mem.friendships=mem.friendships.filter(f=>f.a!==u.id&&f.b!==u.id);mem.friendRequests=mem.friendRequests.filter(r=>r.from!==u.id&&r.to!==u.id);delete mem.presence[u.id];for(const t of Object.keys(mem.sessions))if(mem.sessions[t].userId===u.id)delete mem.sessions[t];saveSoon();send(res,200,{ok:true},{'Set-Cookie':'trazen_session=; HttpOnly; Path=/; Max-Age=0'});},
+  mem.users=mem.users.filter(x=>x.id!==u.id);mem.activities=mem.activities.filter(a=>a.userId!==u.id);mem.friendships=mem.friendships.filter(f=>f.a!==u.id&&f.b!==u.id);mem.friendRequests=mem.friendRequests.filter(r=>r.from!==u.id&&r.to!==u.id);mem.follows=mem.follows.filter(f=>f.followerId!==u.id&&f.followingId!==u.id);delete mem.presence[u.id];for(const t of Object.keys(mem.sessions))if(mem.sessions[t].userId===u.id)delete mem.sessions[t];saveSoon();send(res,200,{ok:true},{'Set-Cookie':'trazen_session=; HttpOnly; Path=/; Max-Age=0'});},
  'POST /api/presence':async(req,res,body)=>{const u=needUser(req,res);if(!u)return;if(body.share!==true){delete mem.presence[u.id];saveSoon();return send(res,200,{ok:true,sharing:false});}
   const lat=+body.lat,lng=+body.lng;if(!isFinite(lat)||!isFinite(lng)||Math.abs(lat)>90||Math.abs(lng)>180)return send(res,400,{error:'Brak pozycji GPS.'});
   mem.presence[u.id]={lat,lng,city:String(body.city||'').slice(0,80),country:String(body.country||'').slice(0,80),training:!!body.training,discipline:DISCIPLINES.includes(body.discipline)?body.discipline:null,updatedAt:now()};
-  if(body.city)u.city=String(body.city).slice(0,60);if(body.country)u.country=String(body.country).slice(0,60);saveSoon();send(res,200,{ok:true,sharing:true});},
+  if(body.city)u.city=String(body.city).slice(0,60);if(body.country)u.country=String(body.country).slice(0,60);if(body.district)u.district=String(body.district).slice(0,80);saveSoon();send(res,200,{ok:true,sharing:true});},
  'GET /api/presence':async(req,res,body,url)=>{const u=needUser(req,res);if(!u)return;const fresh=Object.entries(mem.presence).filter(([,p])=>p.updatedAt>now()-60e3);const cLat=parseFloat(url.searchParams.get('lat')),cLng=parseFloat(url.searchParams.get('lng')),has=isFinite(cLat)&&isFinite(cLng);const players=[];
   for(const[userId,p]of fresh){if(has&&haversineKm({lat:cLat,lng:cLng},p)>25)continue;if(!has&&userId!==u.id)continue;const pu=mem.users.find(x=>x.id===userId);if(!pu)continue;players.push({userId,username:pu.username,team:pu.team,avatar:pu.avatar,skin:pu.skin,character:pu.character,lat:p.lat,lng:p.lng,city:p.city,country:p.country,training:p.training,discipline:p.discipline,self:userId===u.id});}
   send(res,200,{totalLive:fresh.length,radiusKm:25,players});},
  'POST /api/activities':async(req,res,body)=>{const u=needUser(req,res);if(!u)return;if(!DISCIPLINES.includes(body.discipline))return send(res,400,{error:'Wybierz dyscyplinę.'});
-  const points=Array.isArray(body.points)?body.points.filter(p=>isFinite(+p.lat)&&isFinite(+p.lng)).slice(0,5000):[];
-  const durationSec=Math.max(0,Math.min(+body.durationSec||0,12*3600));let distanceKm=0,creditedKm=0;
-  for(let i=1;i<points.length;i++){const d=haversineKm(points[i-1],points[i]);const dtH=Math.max(((points[i].t||0)-(points[i-1].t||0))/3600e3,0.0001);distanceKm+=d;if(d/dtH<=SPEED_LIMIT[body.discipline])creditedKm+=d;}
-  if(points.length<2){distanceKm=0;creditedKm=0;}
-  const zoneKey=String(body.zoneKey||'').slice(0,160),zoneName=String(body.zoneName||'').slice(0,120),city=String(body.city||'').slice(0,80),country=String(body.country||u.country||'').slice(0,80);
-  let zone=null,tookOver=false;
-  if(zoneKey&&creditedKm>0){if(!mem.zoneTotals[zoneKey])mem.zoneTotals[zoneKey]={name:zoneName||zoneKey,city,country,lat:points[0]?+points[0].lat:null,lng:points[0]?+points[0].lng:null,totals:{}};const before=zoneOwner(zoneKey);mem.zoneTotals[zoneKey].totals[u.team]=(mem.zoneTotals[zoneKey].totals[u.team]||0)+creditedKm;const after=zoneOwner(zoneKey);tookOver=!!after&&after.team===u.team&&(!before||before.team!==u.team);zone=zoneView(zoneKey);if(tookOver){mem.zoneHistory.unshift({id:uid(),zoneKey,zoneName:zone.name,city,country,team:u.team,username:u.username,createdAt:now()});notify(u.id,`Przejąłeś strefę ${zone.name} dla drużyny ${TEAM_LABEL[u.team]}.`);}}
-  const xpGain=Math.round(creditedKm*10)+(tookOver?25:0);u.xp+=xpGain;
-  const activity={id:uid(),userId:u.id,username:u.username,team:u.team,discipline:body.discipline,distanceKm:+distanceKm.toFixed(3),creditedKm:+creditedKm.toFixed(3),durationSec,zoneKey:zoneKey||null,zoneName:zoneName||null,city:city||null,country,tookOver,routePrivate:u.settings.routePrivate,points:u.settings.routePrivate?[]:points.map(p=>({lat:+p.lat,lng:+p.lng})),createdAt:now()};
-  mem.activities.unshift(activity);mem.activities=mem.activities.slice(0,3000);saveSoon();
-  send(res,201,{activity:activityView(activity,u),zone,tookOver,xpGain,user:publicUser(u,u)});},
- 'GET /api/feed':async(req,res)=>{const u=needUser(req,res);if(!u)return;const ids=new Set(mem.friendships.flatMap(f=>f.a===u.id?[f.b]:f.b===u.id?[f.a]:[]));send(res,200,{feed:mem.activities.filter(a=>ids.has(a.userId)).slice(0,50).map(a=>activityView(a,u)),mine:mem.activities.filter(a=>a.userId===u.id).slice(0,30).map(a=>activityView(a,u))});},
+  const manual=body.manual===true||body.source==='manual';
+  const r=createActivity(u,body,manual?'manual':'gps');
+  send(res,201,{activity:activityView(r.activity,u),zone:r.zone,tookOver:r.tookOver,xpGain:r.xpGain,user:publicUser(u,u)});},
+ 'POST /api/activities/manual':async(req,res,body)=>{const u=needUser(req,res);if(!u)return;if(!DISCIPLINES.includes(body.discipline))return send(res,400,{error:'Wybierz dyscyplinę.'});
+  if(!(+body.distanceKm>0))return send(res,400,{error:'Podaj dystans ręcznej aktywności.'});
+  const r=createActivity(u,body,'manual');
+  send(res,201,{activity:activityView(r.activity,u),zone:null,tookOver:false,xpGain:0,user:publicUser(u,u),note:'Ręczna aktywność tylko w Aktywnościach: bez XP, TRAZKÓW, stref, rankingu i statystyk.'});},
+ 'POST /api/activities/import':async(req,res,body)=>{const u=needUser(req,res);if(!u)return;
+  let points=Array.isArray(body.points)?body.points:null,sport='';
+  const content=typeof body.content==='string'?body.content:(typeof body.fileContent==='string'?body.fileContent:'');
+  if(!points&&content){const fmt=String(body.format||body.filename||'').toLowerCase();
+   const parsed=fmt.includes('tcx')||content.includes('<TrainingCenterDatabase')?parseTcx(content):parseGpx(content);
+   points=parsed.points;sport=parsed.sport;}
+  if(!points||points.length<2)return send(res,400,{error:'Nie znaleziono punktów GPS w pliku GPX/TCX.'});
+  const discipline=DISCIPLINES.includes(body.discipline)?body.discipline:(disciplineFromSport(sport)||'bieg');
+  const r=createActivity(u,{...body,discipline,points},'import');
+  send(res,201,{activity:activityView(r.activity,u),zone:r.zone,tookOver:r.tookOver,xpGain:r.xpGain,importedPoints:points.length,discipline,user:publicUser(u,u)});},
+ 'GET /api/activities':async(req,res,body,url)=>{const u=needUser(req,res);if(!u)return;
+  const scope=url.searchParams.get('scope')||'mine',q=(url.searchParams.get('q')||'').toLowerCase(),disc=url.searchParams.get('discipline'),source=url.searchParams.get('source'),zone=(url.searchParams.get('zone')||'').toLowerCase();
+  const from=url.searchParams.get('from')?Date.parse(url.searchParams.get('from')):null,to=url.searchParams.get('to')?Date.parse(url.searchParams.get('to')):null;
+  const friendIds=new Set([...mem.friendships.flatMap(f=>f.a===u.id?[f.b]:f.b===u.id?[f.a]:[]),...mem.follows.filter(f=>f.followerId===u.id).map(f=>f.followingId)]);
+  let list=mem.activities.filter(a=>scope==='friends'?(friendIds.has(a.userId)&&!a.manual):scope==='all'?((a.userId===u.id)||(friendIds.has(a.userId)&&!a.manual)):a.userId===u.id);
+  list=list.filter(a=>(!disc||a.discipline===disc)&&(!source||a.source===source)&&(!zone||(a.zoneName||'').toLowerCase().includes(zone))&&(!from||a.createdAt>=from)&&(!to||a.createdAt<=to)&&(!q||(a.title||'').toLowerCase().includes(q)||(a.zoneName||'').toLowerCase().includes(q)||(a.city||'').toLowerCase().includes(q)||a.username.toLowerCase().includes(q)||a.discipline.includes(q)));
+  send(res,200,{activities:list.slice(0,200).map(a=>activityView(a,u)),total:list.length});},
+ 'POST /api/activities/delete':async(req,res,body)=>{const u=needUser(req,res);if(!u)return;const r=deleteActivity(u,body.activityId);if(!r.ok)return send(res,r.status,{error:r.error});send(res,200,{ok:true,user:publicUser(u,u)});},
+ 'GET /api/feed':async(req,res)=>{const u=needUser(req,res);if(!u)return;const ids=new Set([...mem.friendships.flatMap(f=>f.a===u.id?[f.b]:f.b===u.id?[f.a]:[]),...mem.follows.filter(f=>f.followerId===u.id).map(f=>f.followingId)]);send(res,200,{feed:mem.activities.filter(a=>ids.has(a.userId)&&!a.manual).slice(0,50).map(a=>activityView(a,u)),mine:mem.activities.filter(a=>a.userId===u.id).slice(0,30).map(a=>activityView(a,u))});},
  'POST /api/activities/kudos':async(req,res,body)=>{const u=needUser(req,res);if(!u)return;const a=mem.activities.find(x=>x.id===body.activityId);if(!a||(a.userId!==u.id&&!areFriends(u.id,a.userId)))return send(res,404,{error:'Nie ma takiej aktywności.'});const i=mem.kudos.findIndex(k=>k.activityId===a.id&&k.userId===u.id);if(i>=0)mem.kudos.splice(i,1);else{mem.kudos.push({activityId:a.id,userId:u.id,createdAt:now()});if(a.userId!==u.id)notify(a.userId,`${u.username} dał Ci kudos.`);}saveSoon();send(res,200,{activity:activityView(a,u)});},
  'POST /api/activities/comment':async(req,res,body)=>{const u=needUser(req,res);if(!u)return;const a=mem.activities.find(x=>x.id===body.activityId);const text=String(body.text||'').trim().slice(0,300);if(!a||(a.userId!==u.id&&!areFriends(u.id,a.userId)))return send(res,404,{error:'Nie ma takiej aktywności.'});if(!text)return send(res,400,{error:'Wpisz komentarz.'});mem.comments.push({id:uid(),activityId:a.id,userId:u.id,username:u.username,text,createdAt:now()});if(a.userId!==u.id)notify(a.userId,`${u.username} skomentował Twój trening.`);saveSoon();send(res,201,{activity:activityView(a,u)});},
- 'GET /api/zone-boundaries':async(req,res,body,url)=>{const u=needUser(req,res);if(!u)return;const lat=parseFloat(url.searchParams.get('lat')),lng=parseFloat(url.searchParams.get('lng'));if(!isFinite(lat)||!isFinite(lng))return send(res,400,{error:'Brak środka mapy.'});try{send(res,200,await fetchBoundaries(lat,lng));}catch(e){send(res,502,{error:'Nie udało się pobrać granic z OpenStreetMap.',features:[]});}},
- 'GET /api/zones':async(req,res,body,url)=>{const u=needUser(req,res);if(!u)return;const city=(url.searchParams.get('city')||'').toLowerCase(),country=(url.searchParams.get('country')||'').toLowerCase();const zones=Object.keys(mem.zoneTotals).filter(k=>(!city||(mem.zoneTotals[k].city||'').toLowerCase()===city)&&(!country||(mem.zoneTotals[k].country||'').toLowerCase()===country)).map(zoneView).sort((a,b)=>(b.totals.plomien+b.totals.fala+b.totals.blysk)-(a.totals.plomien+a.totals.fala+a.totals.blysk));send(res,200,{zones,history:mem.zoneHistory.slice(0,30)});},
- 'GET /api/rankings':async(req,res,body,url)=>{const u=needUser(req,res);if(!u)return;const scope=url.searchParams.get('scope')||'global',period=url.searchParams.get('period')||'all',disc=url.searchParams.get('discipline')||'all',city=(url.searchParams.get('city')||u.city||'').toLowerCase(),country=(url.searchParams.get('country')||u.country||'').toLowerCase(),from=periodStart(period);
-  const rows=mem.users.map(x=>{const km=mem.activities.filter(a=>a.userId===x.id&&a.createdAt>=from&&(disc==='all'||a.discipline===disc)).reduce((s,a)=>s+(a.creditedKm||0),0);return{...publicUser(x,u),km:+km.toFixed(2)};})
-   .filter(x=>scope==='global'||(scope==='local'&&((x.city||'').toLowerCase()===city||(x.country||'').toLowerCase()===country)))
-   .sort((a,b)=>b.km-a.km).slice(0,100);send(res,200,{rankings:rows,podium:rows.slice(0,3),scope,period,discipline:disc});},
+ 'GET /api/zone-boundaries':async(req,res,body,url)=>{const u=needUser(req,res);if(!u)return;const lat=parseFloat(url.searchParams.get('lat')),lng=parseFloat(url.searchParams.get('lng'));if(!isFinite(lat)||!isFinite(lng)||Math.abs(lat)>90||Math.abs(lng)>180)return send(res,400,{error:'Brak środka mapy.',features:[]});try{send(res,200,await fetchBoundaries(lat,lng));}catch(e){console.error('zone-boundaries',lat,lng,e.message);send(res,502,{error:'Nie udało się pobrać granic z OpenStreetMap.',features:[],center:{lat,lng},count:0});}},
+ 'GET /api/zones':async(req,res,body,url)=>{const u=needUser(req,res);if(!u)return;const city=(url.searchParams.get('city')||'').toLowerCase(),country=(url.searchParams.get('country')||'').toLowerCase(),disc=url.searchParams.get('discipline');const zones=Object.keys(mem.zoneTotals).filter(k=>(!city||(mem.zoneTotals[k].city||'').toLowerCase()===city)&&(!country||(mem.zoneTotals[k].country||'').toLowerCase()===country)).map(k=>zoneView(k,disc)).sort((a,b)=>(b.totals.plomien+b.totals.fala+b.totals.blysk)-(a.totals.plomien+a.totals.fala+a.totals.blysk));send(res,200,{zones,history:mem.zoneHistory.slice(0,30),discipline:DISCIPLINES.includes(disc)?disc:null});},
+ 'GET /api/rankings':async(req,res,body,url)=>{const u=needUser(req,res);if(!u)return;
+  const scope=['global','local','country','city','district'].includes(url.searchParams.get('scope'))?url.searchParams.get('scope'):'global';
+  const period=url.searchParams.get('period')||'all',disc=url.searchParams.get('discipline')||'all';
+  const q=(url.searchParams.get('q')||url.searchParams.get('search')||'').trim().toLowerCase();
+  const city=(url.searchParams.get('city')||u.city||'').toLowerCase(),country=(url.searchParams.get('country')||u.country||'').toLowerCase(),district=(url.searchParams.get('district')||u.district||'').toLowerCase(),from=periodStart(period);
+  const inScope=x=>{
+   if(scope==='global')return true;
+   if(scope==='country')return (x.country||'').toLowerCase()===country;
+   if(scope==='city')return (x.city||'').toLowerCase()===city;
+   if(scope==='district')return district&&(((x.district||'').toLowerCase()===district)||creditedActs(x.id).some(a=>a.createdAt>=from&&(a.zoneName||'').toLowerCase()===district));
+   return city?(x.city||'').toLowerCase()===city:(x.country||'').toLowerCase()===country;};
+  let rows=mem.users.filter(inScope).map(x=>{const km=creditedActs(x.id).filter(a=>a.createdAt>=from&&(disc==='all'||a.discipline===disc)).reduce((sum,a)=>sum+(a.creditedKm||0),0);return{...publicUser(x,u),km:+km.toFixed(2)};})
+   .filter(x=>!q||x.username.toLowerCase().includes(q)||(x.city||'').toLowerCase().includes(q)||(x.district||'').toLowerCase().includes(q)||(x.country||'').toLowerCase().includes(q))
+   .sort((a,b)=>b.km-a.km||b.level-a.level);
+  const total=rows.length;rows=rows.slice(0,100).map((x,i)=>{const row={...x,rank:i+1};if(u.moderator||x.id===u.id){const owner=mem.users.find(y=>y.id===x.id);if(owner)row.playerId=owner.playerId;}return row;});
+  send(res,200,{rankings:rows,podium:rows.slice(0,3),scope,period,discipline:disc,q,city:city||null,country:country||null,district:district||null,total});},
+ 'GET /api/stats':async(req,res)=>{const u=needUser(req,res);if(!u)return;send(res,200,{stats:statsSummary(u),user:publicUser(u,u)});},
+ 'GET /api/goal/weekly':async(req,res)=>{const u=needUser(req,res);if(!u)return;send(res,200,{weeklyGoal:weeklyProgress(u)});},
+ 'POST /api/goal/weekly':async(req,res,body)=>{const u=needUser(req,res);if(!u)return;const goal=body.goalKm!==undefined?body.goalKm:body.weeklyGoalKm;if(goal===undefined||!isFinite(+goal)||+goal<0||+goal>500)return send(res,400,{error:'Cel tygodniowy: 0-500 km.'});u.weeklyGoalKm=+goal;saveSoon();send(res,200,{weeklyGoal:weeklyProgress(u),user:publicUser(u,u)});},
+ 'GET /api/users/profile':async(req,res,body,url)=>{const u=needUser(req,res);if(!u)return;const name=(url.searchParams.get('username')||'').toLowerCase();const t=mem.users.find(x=>x.username.toLowerCase()===name);if(!t)return send(res,404,{error:'Nie ma takiego gracza.'});send(res,200,{profile:publicProfile(t,u)});},
  'GET /api/challenges':async(req,res)=>{const u=needUser(req,res);if(!u)return;send(res,200,{challenges:challengesFor(u)});},
- 'POST /api/challenges/claim':async(req,res,body)=>{const u=needUser(req,res);if(!u)return;const c=challengesFor(u).find(x=>x.claimKey===body.claimKey);if(!c||!c.done)return send(res,400,{error:'Misja nie jest ukończona.'});if(c.claimed)return send(res,409,{error:'Nagroda już odebrana.'});u.challengeClaims.push(c.claimKey);u.trazki+=c.reward;u.xp+=c.xp;saveSoon();send(res,200,{ok:true,reward:c.reward,xp:c.xp,user:publicUser(u,u),challenges:challengesFor(u)});},
- 'GET /api/shop':async(req,res)=>{const u=needUser(req,res);if(!u)return;const today=new Date().toISOString().slice(0,10);send(res,200,{skins:SKINS.map(s=>({...s,owned:u.moderator||u.ownedSkins.includes(s.id),equipped:u.skin===s.id,pricePremium:Math.round(s.price*0.8)})),packs:PACKS,ad:{reward:5,limit:5,used:u.adViews[today]||0},premium:{monthly:'19,99 zł',yearly:'149,99 zł',trialDays:3,active:isPremium(u),until:u.premiumUntil},user:publicUser(u,u)});},
+ 'POST /api/challenges/claim':async(req,res,body)=>{const u=needUser(req,res);if(!u)return;const c=challengesFor(u).find(x=>x.claimKey===body.claimKey);if(c&&c.premium&&!isPremium(u))return send(res,403,{error:'Wyzwanie Premium: odbiór nagrody tylko dla Premium.',premiumRequired:true});if(!c||!c.done)return send(res,400,{error:'Misja nie jest ukończona.'});if(c.claimed)return send(res,409,{error:'Nagroda już odebrana.'});u.challengeClaims.push(c.claimKey);u.trazki+=c.reward;u.xp+=c.xp;saveSoon();send(res,200,{ok:true,reward:c.reward,xp:c.xp,user:publicUser(u,u),challenges:challengesFor(u)});},
+ 'GET /api/shop':async(req,res)=>{const u=needUser(req,res);if(!u)return;const today=new Date().toISOString().slice(0,10);send(res,200,{skins:SKINS.map(s=>({...s,owned:u.moderator||u.ownedSkins.includes(s.id),equipped:u.skin===s.id,pricePremium:Math.round(s.price*0.8)})),packs:PACKS,ad:{reward:5,limit:5,used:u.adViews[today]||0,enabled:!isPremium(u)},premium:{monthly:'19,99 zł',yearly:'149,99 zł',trialDays:3,active:isPremium(u),until:u.premiumUntil},user:publicUser(u,u)});},
  'POST /api/shop/skin':async(req,res,body)=>{const u=needUser(req,res);if(!u)return;const s=SKINS.find(x=>x.id===body.skinId);if(!s)return send(res,404,{error:'Nie ma takiego stroju.'});const price=isPremium(u)&&!u.moderator?Math.round(s.price*0.8):s.price;
   if(!u.moderator&&!u.ownedSkins.includes(s.id)){if(u.trazki<price)return send(res,402,{error:`Brakuje Ci TRAZKÓW. Strój kosztuje ${price}.`});u.trazki-=price;u.ownedSkins.push(s.id);}
   u.skin=s.id;saveSoon();send(res,200,{ok:true,user:publicUser(u,u)});},
- 'POST /api/shop/ad':async(req,res)=>{const u=needUser(req,res);if(!u)return;const today=new Date().toISOString().slice(0,10);u.adViews[today]=u.adViews[today]||0;if(u.adViews[today]>=5)return send(res,429,{error:'Limit reklam na dziś wyczerpany: 5.'});u.adViews[today]++;u.trazki+=5;saveSoon();send(res,200,{ok:true,reward:5,used:u.adViews[today],limit:5,user:publicUser(u,u)});},
+ 'POST /api/shop/ad':async(req,res)=>{const u=needUser(req,res);if(!u)return;if(isPremium(u))return send(res,403,{error:'Premium: brak reklam, nie musisz oglądać reklam.',adsEnabled:false,premium:true});const today=new Date().toISOString().slice(0,10);u.adViews[today]=u.adViews[today]||0;if(u.adViews[today]>=5)return send(res,429,{error:'Limit reklam na dziś wyczerpany: 5.'});u.adViews[today]++;u.trazki+=5;saveSoon();send(res,200,{ok:true,reward:5,used:u.adViews[today],limit:5,user:publicUser(u,u)});},
  'POST /api/shop/pack':async(req,res)=>{const u=needUser(req,res);if(!u)return;send(res,402,{error:'Płatności nie są jeszcze podłączone. Nic nie pobrano i nie zebrano karty.'});},
  'POST /api/premium':async(req,res)=>{const u=needUser(req,res);if(!u)return;send(res,402,{error:'Premium: 19,99 zł miesięcznie albo 149,99 zł rocznie, 3 dni za darmo po podpięciu płatności. Płatności nie są jeszcze podłączone, nic nie pobrano.'});},
+ 'GET /api/premium':async(req,res)=>{const u=needUser(req,res);if(!u)return;send(res,200,{premium:{active:isPremium(u),until:u.premiumUntil,monthly:'19,99 zł',yearly:'149,99 zł',trialDays:3,adsEnabled:!isPremium(u),skinDiscountPercent:20,features:['plan treningowy 5K-42K','czat AI trenera i diety','zaawansowane statystyki','planowanie tras','wyzwania i odznaki premium','brak reklam','20% zniżki na skiny']},user:publicUser(u,u)});},
+ 'GET /api/premium/training-plan':async(req,res,body,url)=>{const u=requirePremium(req,res);if(!u)return;const goal=url.searchParams.get('goal');send(res,200,{plan:goal?trainingPlan({goal},u):(u.trainingPlan||trainingPlan({},u))});},
+ 'POST /api/premium/training-plan':async(req,res,body)=>{const u=requirePremium(req,res);if(!u)return;u.trainingPlan=trainingPlan(body,u);saveSoon();send(res,200,{plan:u.trainingPlan});},
+ 'GET /api/premium/coach':async(req,res)=>{const u=requirePremium(req,res);if(!u)return;send(res,200,{history:u.coachHistory.slice(-20)});},
+ 'POST /api/premium/coach':async(req,res,body)=>{const u=requirePremium(req,res);if(!u)return;const message=String(body.message||'').trim().slice(0,1000);if(!message)return send(res,400,{error:'Wpisz wiadomość do trenera.'});const reply=coachReply(u,message);u.coachHistory.push({message,reply,createdAt:now()});u.coachHistory=u.coachHistory.slice(-50);saveSoon();send(res,200,{reply,history:u.coachHistory.slice(-20)});},
+ 'GET /api/premium/stats':async(req,res)=>{const u=requirePremium(req,res);if(!u)return;const acts=creditedActs(u.id);const weeks=[];for(let i=7;i>=0;i--){const from=periodStart('week')-i*7*24*3600e3;weeks.push({weekStart:from,...summarizeActs(acts.filter(a=>a.createdAt>=from&&a.createdAt<from+7*24*3600e3))});}
+  const zones={};acts.forEach(a=>{if(a.zoneKey)zones[a.zoneKey]=(zones[a.zoneKey]||0)+(a.creditedKm||0);});
+  send(res,200,{stats:{...statsSummary(u),last8Weeks:weeks,topZones:Object.entries(zones).map(([zoneKey,km])=>({zoneKey,km:+km.toFixed(2)})).sort((a,b)=>b.km-a.km).slice(0,10),projectedMonthKm:+(statsSummary(u).week.km*4.33).toFixed(1)}});},
+ 'GET /api/premium/route-plans':async(req,res)=>{const u=requirePremium(req,res);if(!u)return;send(res,200,{routePlans:u.routePlans});},
+ 'POST /api/premium/route-plan':async(req,res,body)=>{const u=requirePremium(req,res);if(!u)return;const plan=routePlanCalc(u,body);if(!plan)return send(res,400,{error:'Podaj co najmniej 2 punkty trasy.'});if(body.save!==false){u.routePlans.unshift(plan);u.routePlans=u.routePlans.slice(0,20);saveSoon();}send(res,201,{routePlan:plan});},
+ 'POST /api/premium/routes':async(req,res,body)=>{const u=requirePremium(req,res);if(!u)return;const plan=routePlanCalc(u,body);if(!plan)return send(res,400,{error:'Podaj co najmniej 2 punkty trasy.'});u.routePlans.unshift(plan);u.routePlans=u.routePlans.slice(0,20);saveSoon();send(res,201,{routePlan:plan});},
+ 'GET /api/premium/challenges':async(req,res)=>{const u=requirePremium(req,res);if(!u)return;send(res,200,{challenges:challengesFor(u).filter(c=>c.premium)});},
+ 'GET /api/premium/badges':async(req,res)=>{const u=requirePremium(req,res);if(!u)return;const st=statsFor(u.id);send(res,200,{badges:PREMIUM_BADGES.map(b=>({id:b.id,name:b.name,earned:st.premiumBadges.includes(b.name)})),earned:st.premiumBadges});},
+ 'GET /api/premium/top3-awards':async(req,res)=>{const u=needUser(req,res);if(!u)return;const list=u.moderator?mem.premiumAwards:mem.premiumAwards.filter(a=>a.userId===u.id);send(res,200,{awards:list.slice(-100)});},
+ 'POST /api/premium/top3-awards/run':async(req,res,body)=>{const u=needUser(req,res);if(!u)return;if(!u.moderator)return send(res,403,{error:'Naliczanie top 3 kraju uruchamia tylko moderator.'});
+  let month=String(body.month||'').trim();
+  if(!month){const d=new Date();d.setDate(1);d.setMonth(d.getMonth()-1);month=d.toISOString().slice(0,7);}
+  if(!/^\d{4}-(0[1-9]|1[0-2])$/.test(month)||month>new Date().toISOString().slice(0,7))return send(res,400,{error:'Miesiąc: format RRRR-MM, nie z przyszłości.'});
+  send(res,200,runTop3Awards(month));},
+ 'GET /api/records':async(req,res)=>{const u=needUser(req,res);if(!u)return;send(res,200,{records:recordsFor(u),stats:statsSummary(u)});},
+ 'GET /api/plan/today':async(req,res)=>{const u=needUser(req,res);if(!u)return;const st=statsSummary(u);const nowD=new Date();const daysLeft=7-((nowD.getDay()+6)%7);
+  const remaining=st.weeklyGoal.remainingKm;const suggestedKm=remaining>0?+(remaining/daysLeft).toFixed(1):0;
+  let session=null;
+  if(isPremium(u)&&u.trainingPlan){const week=u.trainingPlan.planWeeks?.[0];session=week?.sessions?.[(nowD.getDay()+6)%Math.min(7,week.sessions.length)]||null;}
+  send(res,200,{planToday:{date:nowD.toISOString().slice(0,10),doneTodayKm:st.today.km,streak:st.streak,weeklyGoal:st.weeklyGoal,daysLeftInWeek:daysLeft,suggestedKm,suggestedDiscipline:'bieg',session,message:st.today.km>0?'Dziś już masz trening. Możesz zrobić lekki marsz albo odpocząć.':remaining>0?`Dziś zrób ok. ${suggestedKm} km, żeby domknąć cel tygodniowy.`:'Cel tygodniowy zrobiony. Dziś lekko albo dzień wolny.'}});},
+ 'GET /api/calendar':async(req,res,body,url)=>{const u=needUser(req,res);if(!u)return;const month=/^\d{4}-\d{2}$/.test(url.searchParams.get('month')||'')?url.searchParams.get('month'):new Date().toISOString().slice(0,7);
+  const [y,mo]=month.split('-').map(Number);const daysInMonth=new Date(y,mo,0).getDate();const days=[];
+  for(let d=1;d<=daysInMonth;d++){const from=new Date(y,mo-1,d).getTime(),to=from+24*3600e3;
+   const acts=mem.activities.filter(a=>a.userId===u.id&&a.createdAt>=from&&a.createdAt<to);
+   days.push({date:`${month}-${String(d).padStart(2,'0')}`,km:+acts.filter(a=>!a.manual).reduce((s,a)=>s+(a.creditedKm||0),0).toFixed(2),activities:acts.filter(a=>!a.manual).length,manualActivities:acts.filter(a=>a.manual).length,byDiscipline:Object.fromEntries(DISCIPLINES.map(x=>[x,+acts.filter(a=>!a.manual&&a.discipline===x).reduce((s,a)=>s+(a.creditedKm||0),0).toFixed(2)]))});}
+  send(res,200,{month,days,totalKm:+days.reduce((s,d)=>s+d.km,0).toFixed(2)});},
+ 'GET /api/weather':async(req,res,body,url)=>{const u=needUser(req,res);if(!u)return;const lat=parseFloat(url.searchParams.get('lat')),lng=parseFloat(url.searchParams.get('lng'));
+  if(!isFinite(lat)||!isFinite(lng)||Math.abs(lat)>90||Math.abs(lng)>180)return send(res,400,{error:'Podaj lat i lng.'});
+  try{send(res,200,{weather:await fetchWeather(lat,lng)});}catch(e){send(res,502,{error:'Nie udało się pobrać pogody z Open-Meteo. Klient może wysłać dane przez POST /api/weather.',weather:null});}},
+ 'POST /api/weather':async(req,res,body)=>{const u=needUser(req,res);if(!u)return;
+  if(body.client&&typeof body.client==='object'){const c=body.client;return send(res,200,{weather:{source:'klient',current:{tempC:isFinite(+c.tempC)?+c.tempC:null,apparentTempC:isFinite(+c.apparentTempC)?+c.apparentTempC:null,humidityPercent:isFinite(+c.humidityPercent)?+c.humidityPercent:null,precipitationMm:isFinite(+c.precipitationMm)?+c.precipitationMm:null,weatherCode:c.weatherCode??null,windKmh:isFinite(+c.windKmh)?+c.windKmh:null,condition:String(c.condition||'').slice(0,80)},advice:weatherAdvice({temperature_2m:+c.tempC,wind_speed_10m:+c.windKmh,precipitation:+c.precipitationMm})}});}
+  const lat=+body.lat,lng=+body.lng;if(!isFinite(lat)||!isFinite(lng))return send(res,400,{error:'Podaj lat/lng albo dane pogodowe klienta.'});
+  try{send(res,200,{weather:await fetchWeather(lat,lng)});}catch(e){send(res,502,{error:'Nie udało się pobrać pogody z Open-Meteo.',weather:null});}},
+ 'GET /api/zones/mine':async(req,res,body,url)=>{const u=needUser(req,res);if(!u)return;const disc=url.searchParams.get('discipline');
+  const mine={};creditedActs(u.id).forEach(a=>{if(!a.zoneKey)return;mine[a.zoneKey]=mine[a.zoneKey]||{km:0,byDiscipline:{marsz:0,bieg:0,rower:0},activities:0,lastAt:0};mine[a.zoneKey].km+=a.creditedKm||0;mine[a.zoneKey].byDiscipline[a.discipline]+=a.creditedKm||0;mine[a.zoneKey].activities++;mine[a.zoneKey].lastAt=Math.max(mine[a.zoneKey].lastAt,a.createdAt);});
+  const zones=Object.entries(mine).filter(([k])=>mem.zoneTotals[k]).map(([k,m])=>({...zoneView(k,disc),myKm:+m.km.toFixed(2),myKmByDiscipline:Object.fromEntries(DISCIPLINES.map(d=>[d,+m.byDiscipline[d].toFixed(2)])),myActivities:m.activities,lastAt:m.lastAt,heldByMyTeam:zoneOwner(k,disc)?.team===u.team})).sort((a,b)=>b.myKm-a.myKm);
+  const heldByTeam=Object.keys(mem.zoneTotals).filter(k=>zoneOwner(k,disc)?.team===u.team).map(k=>zoneView(k,disc));
+  send(res,200,{zones,heldByMyTeam:heldByTeam,team:u.team,discipline:DISCIPLINES.includes(disc)?disc:null});},
+ 'GET /api/teams/podium':async(req,res,body,url)=>{const u=needUser(req,res);if(!u)return;send(res,200,teamPodium(url));},
+ 'GET /api/rankings/teams':async(req,res,body,url)=>{const u=needUser(req,res);if(!u)return;send(res,200,teamPodium(url));},
+ 'GET /api/rankings/countries':async(req,res,body,url)=>{const u=needUser(req,res);if(!u)return;const period=url.searchParams.get('period')||'month',disc=url.searchParams.get('discipline')||'all',from=periodStart(period);const map={};
+  for(const x of mem.users){const km=creditedActs(x.id).filter(a=>a.createdAt>=from&&(disc==='all'||a.discipline===disc)).reduce((s,a)=>s+(a.creditedKm||0),0);const key=(x.country||'Polska').toLowerCase();map[key]=map[key]||{country:x.country||'Polska',km:0,players:0};map[key].km+=km;map[key].players++;}
+  const countries=Object.values(map).map(c=>({...c,km:+c.km.toFixed(2)})).sort((a,b)=>b.km-a.km).map((c,i)=>({...c,rank:i+1}));
+  send(res,200,{countries,podium:countries.slice(0,3),period,discipline:disc});},
+ 'POST /api/follow':async(req,res,body)=>{const u=needUser(req,res);if(!u)return;const t=mem.users.find(x=>x.id===body.userId||x.username.toLowerCase()===String(body.username||'').toLowerCase());if(!t||t.id===u.id)return send(res,404,{error:'Nie ma takiego gracza.'});
+  if(!mem.follows.some(f=>f.followerId===u.id&&f.followingId===t.id)){mem.follows.push({followerId:u.id,followingId:t.id,createdAt:now()});notify(t.id,`${u.username} obserwuje Cię.`,'follow');saveSoon();}
+  send(res,200,{ok:true,following:true,profile:publicProfile(t,u)});},
+ 'POST /api/unfollow':async(req,res,body)=>{const u=needUser(req,res);if(!u)return;const t=mem.users.find(x=>x.id===body.userId||x.username.toLowerCase()===String(body.username||'').toLowerCase());if(!t)return send(res,404,{error:'Nie ma takiego gracza.'});
+  mem.follows=mem.follows.filter(f=>!(f.followerId===u.id&&f.followingId===t.id));saveSoon();send(res,200,{ok:true,following:false,profile:publicProfile(t,u)});},
+ 'GET /api/followers':async(req,res,body,url)=>{const u=needUser(req,res);if(!u)return;const name=(url.searchParams.get('username')||u.username).toLowerCase();const t=mem.users.find(x=>x.username.toLowerCase()===name);if(!t)return send(res,404,{error:'Nie ma takiego gracza.'});
+  send(res,200,{followers:mem.follows.filter(f=>f.followingId===t.id).map(f=>publicProfile(mem.users.find(x=>x.id===f.followerId),u)).filter(Boolean),following:mem.follows.filter(f=>f.followerId===t.id).map(f=>publicProfile(mem.users.find(x=>x.id===f.followingId),u)).filter(Boolean)});},
+ 'GET /api/following':async(req,res)=>{const u=needUser(req,res);if(!u)return;send(res,200,{following:mem.follows.filter(f=>f.followerId===u.id).map(f=>publicProfile(mem.users.find(x=>x.id===f.followingId),u)).filter(Boolean)});},
  'POST /api/codes/redeem':async(req,res,body)=>{const u=needUser(req,res);if(!u)return;const r=redeemCode(u,String(body.code||'').trim().toUpperCase());if(!r.ok)return send(res,400,{error:r.error});saveSoon();send(res,200,{ok:true,message:r.message,user:publicUser(u,u)});},
  'POST /api/codes/create':async(req,res,body)=>{const u=needUser(req,res);if(!u)return;if(!u.moderator)return send(res,403,{error:'Tylko moderator Sztunia13 może tworzyć kody bonusowe.'});const code=String(body.code||'').trim().toUpperCase();if(!/^[A-Z0-9-]{4,24}$/.test(code))return send(res,400,{error:'Kod: 4-24 znaki, wielkie litery, cyfry i -.'});if(mem.bonusCodes.some(c=>c.code===code))return send(res,409,{error:'Taki kod już istnieje.'});const c={code,trazki:Math.max(0,Math.min(100000,+body.trazki||0)),premiumDays:Math.max(0,Math.min(365,+body.premiumDays||0)),limit:Math.max(1,Math.min(10000,+body.limit||1)),uses:0,createdAt:now()};mem.bonusCodes.push(c);saveSoon();send(res,201,{code:c});},
  'GET /api/notifications':async(req,res)=>{const u=needUser(req,res);if(!u)return;send(res,200,{notifications:mem.notifications.filter(n=>n.userId===u.id).slice(0,50)});},
@@ -204,11 +534,27 @@ const MIME={'.html':'text/html; charset=utf-8','.js':'text/javascript; charset=u
 const server=http.createServer(async(req,res)=>{try{const url=new URL(req.url,'http://localhost');
  if(url.pathname==='/health')return send(res,200,{ok:true,storage:pool?'postgres':'file',version:'full-web-3d-zones'});
  const key=`${req.method} ${url.pathname}`;
- if(routes[key]){const body=req.method==='POST'?await readBody(req):{};return await routes[key](req,res,body,url);}
+ if(routes[key]){let body={};
+  if(req.method==='POST'){const ct=req.headers['content-type']||'';
+   if(url.pathname==='/api/activities/import'&&!ct.includes('application/json')){const raw=await readRaw(req);body={content:raw,format:url.searchParams.get('format')||'',discipline:url.searchParams.get('discipline')||undefined,zoneKey:url.searchParams.get('zoneKey')||'',zoneName:url.searchParams.get('zoneName')||'',city:url.searchParams.get('city')||'',country:url.searchParams.get('country')||''};}
+   else body=await readBody(req);}
+  return await routes[key](req,res,body,url);}
+ // Trasy dynamiczne: szczegóły/GPX/usuwanie aktywności, publiczny profil.
+ const actMatch=url.pathname.match(/^\/api\/activities\/([a-f0-9]+)(\/gpx)?$/);
+ if(actMatch&&(req.method==='GET'||req.method==='DELETE')){
+  const u=needUser(req,res);if(!u)return;const a=mem.activities.find(x=>x.id===actMatch[1]);
+  if(!a||(a.manual&&a.userId!==u.id))return send(res,404,{error:'Nie ma takiej aktywności.'});
+  if(req.method==='DELETE'){const r=deleteActivity(u,a.id);if(!r.ok)return send(res,r.status,{error:r.error});return send(res,200,{ok:true,user:publicUser(u,u)});}
+  if(actMatch[2]){if(a.routePrivate&&a.userId!==u.id)return send(res,403,{error:'Trasa jest prywatna.'});
+   if(!a.points||!a.points.length)return send(res,404,{error:'Ta aktywność nie ma zapisanych punktów GPS.'});
+   res.writeHead(200,{'Content-Type':'application/gpx+xml; charset=utf-8','Content-Disposition':`attachment; filename="trazen-${a.id}.gpx"`});return res.end(activityGpx(a));}
+  return send(res,200,{activity:activityDetail(a,u)});}
+ const userMatch=url.pathname.match(/^\/api\/users\/([^/]+)$/);
+ if(userMatch&&req.method==='GET'){const u=needUser(req,res);if(!u)return;const t=mem.users.find(x=>x.username.toLowerCase()===decodeURIComponent(userMatch[1]).toLowerCase());if(!t)return send(res,404,{error:'Nie ma takiego gracza.'});return send(res,200,{profile:publicProfile(t,u)});}
  if(url.pathname.startsWith('/api/'))return send(res,404,{error:'Nie ma takiego adresu.'});
  const file=url.pathname==='/'?'index.html':url.pathname.slice(1);const full=path.join(__dirname,'public',file);
  if(!full.startsWith(path.join(__dirname,'public'))||!fs.existsSync(full)||fs.statSync(full).isDirectory()){res.writeHead(404,{'Content-Type':'text/plain; charset=utf-8'});return res.end('Nie ma takiej strony.');}
  res.writeHead(200,{'Content-Type':MIME[path.extname(full)]||'application/octet-stream','Cache-Control':'no-cache'});fs.createReadStream(full).pipe(res);
 }catch(e){console.error(e);send(res,500,{error:'Błąd serwera.'});}});
 if(require.main===module)initStorage().then(()=>server.listen(PORT,()=>console.log(`TRAZEN web działa na porcie ${PORT}, baza: ${pool?'Postgres':'plik lokalny'}`))).catch(e=>{console.error('Błąd bazy:',e);process.exit(1);});
-module.exports={server,initStorage,haversineKm,SKINS,PACKS};
+module.exports={server,initStorage,haversineKm,SKINS,PACKS,fetchBoundaries,stitchRings,fetchWeather,parseGpx,parseTcx,analyzePoints,_clearBoundaryCache:()=>boundaryCache.clear(),_clearWeatherCache:()=>weatherCache.clear(),_state:()=>mem,_normalize:normalize};
