@@ -221,6 +221,7 @@ body{background-image:radial-gradient(60% 40% at 100% 0%,rgba(145,244,35,.10),tr
 .trophy-gold{font-size:30px}
 .rec-ic{color:var(--green)}
 .profile-pills .flame-ic{fill:#191204}
+
 </style></head><body>
 <style>
 /* start */
@@ -644,6 +645,24 @@ body{background-image:none!important}
 .challenge.premium-chal{background:linear-gradient(150deg,#3a2c07,#171106 75%)}
 .chal-reward b{background:#2a2305;border:1px solid var(--gold);border-radius:99px;padding:4px 10px;display:inline-block}
 #tab-challenges .chal-section h4{font-size:19px}
+
+/* Przyciski map jak w Muse: kazdy widoczny i klikalny, zoom czytelny
+   w obu trybach, Widok domyslny i Moj region na Strefach i treningu. */
+#splash.gone{display:none!important;visibility:hidden}
+header .logoimg{pointer-events:none}
+.map-tools{z-index:650;align-items:flex-end;pointer-events:auto}
+.map-tools button{pointer-events:auto;color:#fff}
+.map-tools .wide{display:block!important;width:auto;height:38px;padding:0 14px;border-radius:99px;font-size:13px;font-weight:800;background:rgba(16,16,16,.94);color:#fff;border:1px solid #2c2c2c;white-space:nowrap;box-shadow:0 4px 16px rgba(0,0,0,.3)}
+.map-wrap.zones-mode #centerBtn{display:flex;align-items:center;justify-content:center}
+.map-wrap.zones-mode .zoom-pill{background:#fff}
+.map-wrap.zones-mode .zoom-pill button{background:#fff!important;color:#111!important}
+.map-wrap.train-mode .zoom-pill{background:rgba(16,16,16,.94);border:1px solid #2c2c2c}
+.map-wrap.train-mode .zoom-pill button{background:transparent!important;color:#fff!important}
+.map-wrap.train-mode .zoom-pill button:first-child{border-bottom:1px solid #333}
+.leaflet-control-zoom a{background:#fff!important;color:#111!important}
+.leaflet-control-zoom a:hover{background:#eee!important}
+.map-toast{position:absolute;left:50%;transform:translateX(-50%);bottom:14px;z-index:660;background:rgba(10,10,10,.94);color:#fff;border:1px solid #2c2c2c;border-radius:99px;padding:9px 16px;font-size:13px;font-weight:800;max-width:88%;text-align:center;pointer-events:none;box-shadow:0 6px 20px rgba(0,0,0,.4)}
+.map-wrap.train-mode .map-toast{bottom:76px}
 </style>
 
 <div id="splash"><img src="/logo.jpg" alt="TRAZEN"><div class="bar"><i></i></div></div>
@@ -853,9 +872,10 @@ body{background-image:none!important}
    <button id="centerBtn" class="nav-circle" aria-label="Wyśrodkuj na mnie">➤</button>
    <button id="compassBtn" class="target-circle" aria-label="Strzałka kierunku">◎</button>
    <span class="zoom-pill"><button id="zoomIn" aria-label="Przybliż">+</button><button id="zoomOut" aria-label="Oddal">−</button></span>
-   <button class="wide hidden" id="defaultViewBtn">Widok domyślny</button>
-   <button class="wide hidden" id="myCityBtn">Mój region</button>
+   <button class="wide" id="defaultViewBtn">Widok domyślny</button>
+   <button class="wide" id="myCityBtn">📍 Mój region</button>
   </div>
+  <div class="map-toast hidden" id="mapToast" role="status"></div>
  </div>
 
 

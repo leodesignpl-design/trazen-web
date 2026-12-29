@@ -77,7 +77,7 @@ $('modal').addEventListener('click',e=>{if(e.target===$('modal')&&!$('modal').cl
 const TERMS=`<h2>Regulamin TRAZEN</h2><p>TRAZEN służy do treningu marszu, biegu i roweru oraz przejmowania stref przez drużyny. Nie oszukuj GPS, nie podszywaj się pod innych i nie używaj wulgarnych nicków. Kilometry ponad limit prędkości dyscypliny nie liczą się do stref. Płatności w wersji webowej nie są podłączone, przyciski płatne niczego nie pobierają.</p><h2>Polityka prywatności</h2><p>E-mail, ID gracza, data urodzenia, wiek, wzrost i waga nie są publiczne. Lokalizacja na żywo działa tylko po Twoim włączeniu i jest widoczna dla graczy z miasta i 25 km dookoła albo miasta otwartego w Strefach. Zgody na lokalizację, powiadomienia i marketing są dobrowolne i możesz je wycofać w ustawieniach. Wyłączenie lokalizacji usuwa pozycję. Możesz usunąć konto w Profilu.</p>`;
 $('termsLink').onclick=e=>{e.preventDefault();showModal(TERMS);};
 $('termsBtn').onclick=()=>showModal(TERMS);$('privacyBtn').onclick=()=>showModal(TERMS);
-function hideSplash(){const sp=$('splash');if(sp){sp.classList.add('gone');setTimeout(()=>sp.remove(),600);}}
+function hideSplash(){const sp=$('splash');if(sp){sp.classList.add('gone');sp.style.display='none';sp.remove();}}
 function goTab(tab){document.querySelector(`#nav button[data-tab="${tab}"]`)?.click();window.scrollTo({top:0});}
 
 /* ===== powitanie, logowanie, rejestracja krok po kroku ===== */
@@ -482,19 +482,26 @@ $('myCityBtn').onclick=async()=>{if(pos&&sharing){viewCenter=null;viewCity='';vi
   else $('gpsState').textContent='Nie znamy Twojego miasta. Włącz lokalizację albo wpisz miasto.';};
 $('detectRegionBtn').onclick=()=>{if(sharing)$('myCityBtn').click();else $('gpsBtn').click();};
 $('mapHiddenGps').onclick=()=>$('gpsBtn').click();
-$('zoomIn').onclick=()=>map&&map.zoomIn();
-$('zoomOut').onclick=()=>map&&map.zoomOut();
-$('defaultViewBtn').onclick=()=>{const c=viewCenter||pos;if(!c||!map)return;
- desiredView={lat:c.lat,lng:c.lng,zoom:viewCenter?12:15};map.setView([c.lat,c.lng],desiredView.zoom);};
-$('centerBtn').onclick=()=>{if(pos&&map){followMap=true;desiredView={lat:pos.lat,lng:pos.lng,zoom:15};map.setView([pos.lat,pos.lng],15);}
- else $('gpsState').textContent='Celownik działa po włączeniu lokalizacji.';};
+let mapToastTimer=null;
+function showMapToast(msg){const el=$('mapToast');if(!el)return;el.textContent=msg;el.classList.remove('hidden');
+ clearTimeout(mapToastTimer);mapToastTimer=setTimeout(()=>el.classList.add('hidden'),3400);}
+$('zoomIn').onclick=()=>{if(map)map.zoomIn();};
+$('zoomOut').onclick=()=>{if(map)map.zoomOut();};
+$('defaultViewBtn').onclick=async()=>{if(!map)return;const c=viewCenter||pos;
+ if(c){followMap=!!pos&&!viewCenter;desiredView={lat:c.lat,lng:c.lng,zoom:viewCenter?12:15};
+  map.setView([c.lat,c.lng],desiredView.zoom);showMapToast('Widok domyślny regionu.');return;}
+ if(me?.city){showMapToast('Wracam do widoku: '+me.city+'...');await previewCity(me.city,me.country||'Polska',{ownRegion:true});return;}
+ desiredView={lat:52.1,lng:19.4,zoom:6};map.setView([52.1,19.4],6);showMapToast('Widok domyślny: cała Polska. Wpisz miasto albo włącz lokalizację.');};
+$('centerBtn').onclick=()=>{if(pos&&map){followMap=true;desiredView={lat:pos.lat,lng:pos.lng,zoom:15};map.setView([pos.lat,pos.lng],15);showMapToast('Mapa wyśrodkowana na Tobie.');}
+ else if(sharing)showMapToast('Czekam na sygnał GPS...');
+ else{showMapToast('Włączam lokalizację, żeby wyśrodkować mapę na Tobie...');$('gpsBtn').click();}};
 let heading=null;
 $('compassBtn').onclick=async()=>{
  const start=()=>{window.addEventListener('deviceorientationabsolute',onHeading,true);window.addEventListener('deviceorientation',onHeading,true);
-  $('gpsState').textContent='Strzałka kierunku włączona. Obróć telefon, strzałka pokaże kierunek.';};
+  $('gpsState').textContent='Strzałka kierunku włączona. Obróć telefon, strzałka pokaże kierunek.';showMapToast('Strzałka kierunku włączona. Obróć telefon.');};
  if(window.DeviceOrientationEvent&&typeof DeviceOrientationEvent.requestPermission==='function'){
-  try{const res=await DeviceOrientationEvent.requestPermission();if(res==='granted')start();else $('gpsState').textContent='Telefon odmówił dostępu do kompasu.';}
-  catch{$('gpsState').textContent='Kompas niedostępny w tej przeglądarce.';}
+  try{const res=await DeviceOrientationEvent.requestPermission();if(res==='granted')start();else{$('gpsState').textContent='Telefon odmówił dostępu do kompasu.';showMapToast('Telefon odmówił dostępu do kompasu.');}}
+  catch{$('gpsState').textContent='Kompas niedostępny w tej przeglądarce.';showMapToast('Kompas niedostępny w tej przeglądarce.');}
  }else start();};
 function onHeading(e){const h=e.webkitCompassHeading??(e.alpha!=null?360-e.alpha:null);if(h==null)return;heading=h;
  $('compassBtn').style.transform=`rotate(${Math.round(h-90)}deg)`;}
