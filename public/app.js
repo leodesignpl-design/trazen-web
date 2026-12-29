@@ -269,8 +269,10 @@ function mountMap(tab){const wrap=$('mapWrap');mapMode=tab;ensureMap();
   else if(pos)map.setView([pos.lat,pos.lng],tab==='train'?16:11);
   /* Granice rysujemy od nowa w stylu danego ekranu: na treningu maja byc
      wyraznie widoczne jak w Strefach, a srodek granic idzie za graczem. */
-  if(!pos&&!viewCenter&&me?.city){geocodeCity(me.city,me.country||'Polska').then(g=>{viewCenter={lat:g.lat,lng:g.lng};viewCity=g.city||me.city;viewCountry=g.country||me.country||'';if(map)map.setView([g.lat,g.lng],mapMode==='train'?15:11);refreshZones();}).catch(()=>refreshZones());}
-  else refreshZones();
+  /* Bez zgody i bez jawnego podglądu nie geokodujemy po cichu własnego
+     miasta: trening i Strefy mają ten sam ukryty stan, a lista stref nie
+     udaje, że mapa własnego regionu jest odsłonięta. */
+  refreshZones();
   if(zoneLayer&&zoneLayer.bringToFront)zoneLayer.bringToFront();
   if(routeLine&&routeLine.bringToFront)routeLine.bringToFront();},80);}
 $('plusBtn').onclick=()=>{goTab('friends');$('friendSearchCard').classList.remove('hidden');setTimeout(()=>$('friendSearch').focus(),150);};
@@ -304,7 +306,8 @@ $('zonesRunBtn').onclick=()=>goTab('train');
 $('teamCard').onclick=()=>goTab('zones');
 $('statsCardBtn').onclick=()=>$('recordsList').scrollIntoView({behavior:'smooth',block:'center'});
 $('trainGpsBtn').onclick=()=>$('gpsBtn').click();
-$('profileIdPill').onclick=async()=>{if(!me?.playerId)return;try{await navigator.clipboard.writeText(me.playerId);const el=$('profileIdPill');const old=el.textContent;el.textContent='Skopiowano ID ✓';setTimeout(()=>el.textContent=old,1600);}catch{}};
+$('followersText').onclick=()=>{const d=window._followers||{followers:[],following:[]};const row=u=>`<div class="person"><b>${esc(u.username)}</b><span class="muted"> · Drużyna ${esc(u.teamLabel||'')}</span></div>`;showModal('<h2>Obserwujący</h2>'+((d.followers||[]).map(row).join('')||'<p class="muted">Brak obserwujących.</p>')+'<h2>Obserwowani</h2>'+((d.following||[]).map(row).join('')||'<p class="muted">Nikogo nie obserwujesz.</p>'));};
+$('profileIdPill').onclick=async()=>{if(!me?.playerId)return;try{await navigator.clipboard.writeText(me.playerId);const el=$('profileIdPill');const old=el.textContent;el.textContent='Skopiowano ID ✓';setTimeout(()=>el.textContent=old,1600);}catch{const el=$('profileIdPill');el.textContent='ID: '+me.playerId+' (przepisz ręcznie)';}};
 const setCharacter=async c=>{if(!me)return;me.character=c;renderProfile();refreshShop();
  try{const d=await api('/api/profile',{method:'POST',body:JSON.stringify({character:c})});if(d.user)me=d.user;renderProfile();}catch{}};
 $('charBoy').onclick=()=>setCharacter('chlopak');$('charGirl').onclick=()=>setCharacter('dziewczyna');
@@ -477,7 +480,7 @@ function setDiscipline(d){if(training&&d!==discipline){$('trainMsg').textContent
  if(me){refreshZones();refreshMapRanking();refreshTeamPodium();}}
 document.querySelectorAll('.disc').forEach(b=>b.onclick=()=>setDiscipline(b.dataset.d));
 document.querySelectorAll('[data-zdisc]').forEach(b=>b.onclick=()=>setDiscipline(b.dataset.zdisc));
-function updateMapVisibility(){const visible=sharing||training||explicitPreview;
+function updateMapVisibility(){const visible=sharing||(training&&sharing)||(explicitPreview&&mapMode==='zones');
  $('mapHidden').classList.toggle('hidden',visible);$('mapWrap').classList.toggle('consent-hidden',!visible);
  /* Mapa odzwierciedla pore dnia jak w Muse: nocą przyciemniona,
     bez rysowanych chmur, slonca i ksiezyca. */
@@ -490,7 +493,7 @@ function updateMapVisibility(){const visible=sharing||training||explicitPreview;
 function regionLabel(){const name=viewCity||city||me?.city||'';
  $('regionName').textContent=name?`${name}${viewCenter&&viewCity&&viewCity!==city?' (podgląd)':' (Twoja okolica)'}`:'Wykryj okolicę albo wybierz miasto';
  $('regionSub').textContent=sharing?`Wykryto Twoją okolicę: ${city||name}. Twój region: ${city||name} i wsie w promieniu 25 km.`
-  :viewCity?`Podgląd regionu: ${viewCity}${viewCountry?', '+viewCountry:''} i wsie w promieniu 25 km. Gracze na żywo i strefy odświeżają się co 5 sekund.`
+  :explicitPreview&&viewCity?`Podgląd regionu: ${viewCity}${viewCountry?', '+viewCountry:''} i wsie w promieniu 25 km. Gracze na żywo i strefy odświeżają się co 5 sekund.`
   :name?`Ostatni wykryty region: ${name}. Włącz lokalizację, żeby zobaczyć mapę.`
   :'Włącz lokalizację, żeby wykryć Twoją okolicę i zobaczyć mapę.';}
 async function geocodeCity(qCity,qCountry){
@@ -514,8 +517,9 @@ async function geocodeCity(qCity,qCountry){
 /* Srodek granic: jawny podglad innego miasta wygrywa takze z GPS, inaczej
    podglad Krakowa przy GPS w Mielcu rysowal granice i etykiety Mielca
    na mapie Krakowa. Bez podgladu trening idzie za graczem. */
-function boundaryCenter(){if(explicitPreview&&viewCenter)return viewCenter;
- return (mapMode==='train'&&pos)?pos:(viewCenter||pos||(desiredView?{lat:desiredView.lat,lng:desiredView.lng}:null));}
+function boundaryCenter(){if(mapMode==='train')return pos||null;
+ if(explicitPreview&&viewCenter)return viewCenter;
+ return viewCenter||pos||(desiredView?{lat:desiredView.lat,lng:desiredView.lng}:null);}
 /* Zmiana miasta: stara warstwa, etykiety, lista, historia i plakietka
    znikaja od razu. Wczesniej zostawaly z poprzedniego miasta przez caly
    czas pobierania granic nowego (nawet kilkadziesiat sekund). */
@@ -558,24 +562,23 @@ $('zoneCountrySearch').onchange=()=>{const ctry=$('zoneCountrySearch').value.tri
  clearStaleBoundaries('');viewCenter={lat:52.1,lng:19.4};viewCity='';viewCountry='';explicitPreview=true;desiredViews.zones={lat:52.1,lng:19.4,zoom:6};desiredViews.train={lat:52.1,lng:19.4,zoom:6};desiredView=desiredViews[mapMode];
  if(map)map.setView([52.1,19.4],6);
  updateMapVisibility();regionLabel();refreshLive();refreshZones();refreshMapRanking();refreshTeamPodium();};
-$('myCityBtn').onclick=async()=>{if(pos&&sharing){if(explicitPreview)clearStaleBoundaries(city||me?.city||'');viewCenter=null;viewCity='';viewCountry='';desiredViews[mapMode]={lat:pos.lat,lng:pos.lng,zoom:mapMode==='train'?16:11};desiredView=desiredViews[mapMode];
-   if(map)map.setView([pos.lat,pos.lng],desiredView.zoom);updateMapVisibility();regionLabel();refreshLive();refreshZones();refreshMapRanking();refreshTeamPodium();return;}
-  if(me?.city)await previewCity(me.city,me.country||'Polska',{ownRegion:true});
-  else $('gpsState').textContent='Nie znamy Twojego miasta. Włącz lokalizację albo wpisz miasto.';};
+$('myCityBtn').onclick=()=>{if(pos&&sharing){if(explicitPreview)clearStaleBoundaries(city||me?.city||'');explicitPreview=false;viewCenter=null;viewCity='';viewCountry='';followMap=true;desiredViews.train={lat:pos.lat,lng:pos.lng,zoom:16};desiredViews.zones={lat:pos.lat,lng:pos.lng,zoom:11};desiredView=desiredViews[mapMode];
+   if(map)map.setView([pos.lat,pos.lng],desiredView.zoom);updateMapVisibility();regionLabel();refreshLive();refreshZones();refreshMapRanking();refreshTeamPodium();showMapToast('Twój region: '+(city||me?.city||'okolica GPS')+'.');return;}
+  showMapToast('Mapa ukryta bez zgody na lokalizację. Włącz lokalizację albo wybierz inne miasto do podglądu.');};
 $('detectRegionBtn').onclick=()=>{if(sharing)$('myCityBtn').click();else $('gpsBtn').click();};
 $('mapHiddenGps').onclick=()=>$('gpsBtn').click();
 let mapToastTimer=null;
 function showMapToast(msg){const el=$('mapToast');if(!el)return;el.textContent=msg;el.classList.remove('hidden');
  clearTimeout(mapToastTimer);mapToastTimer=setTimeout(()=>el.classList.add('hidden'),3400);}
 const mapIsHidden=()=>$('mapWrap').classList.contains('consent-hidden');
-$('zoomIn').onclick=()=>{if(map)map.zoomIn();if(mapIsHidden())showMapToast('Mapa ukryta bez zgody na lokalizację. Włącz lokalizację albo wybierz miasto do podglądu.');};
-$('zoomOut').onclick=()=>{if(map)map.zoomOut();if(mapIsHidden())showMapToast('Mapa ukryta bez zgody na lokalizację. Włącz lokalizację albo wybierz miasto do podglądu.');};
-$('defaultViewBtn').onclick=async()=>{if(!map)return;const c=viewCenter||pos;
- if(c){followMap=!!pos&&!viewCenter;desiredViews[mapMode]={lat:c.lat,lng:c.lng,zoom:mapMode==='train'?16:11};desiredView=desiredViews[mapMode];
-  map.setView([c.lat,c.lng],desiredView.zoom);showMapToast('Widok domyślny regionu.');return;}
- if(me?.city){showMapToast('Wracam do widoku: '+me.city+'...');await previewCity(me.city,me.country||'Polska',{ownRegion:true});return;}
- desiredView={lat:52.1,lng:19.4,zoom:6};map.setView([52.1,19.4],6);showMapToast('Widok domyślny: cała Polska. Wpisz miasto albo włącz lokalizację.');};
-$('centerBtn').onclick=()=>{if(pos&&map){followMap=true;desiredViews[mapMode]={lat:pos.lat,lng:pos.lng,zoom:mapMode==='train'?16:12};desiredView=desiredViews[mapMode];map.setView([pos.lat,pos.lng],desiredView.zoom);showMapToast('Mapa wyśrodkowana na Tobie.');}
+$('zoomIn').onclick=()=>{if(mapIsHidden()){showMapToast('Mapa ukryta bez zgody na lokalizację. Włącz lokalizację albo wybierz miasto do podglądu.');return;}if(map)map.zoomIn();};
+$('zoomOut').onclick=()=>{if(mapIsHidden()){showMapToast('Mapa ukryta bez zgody na lokalizację. Włącz lokalizację albo wybierz miasto do podglądu.');return;}if(map)map.zoomOut();};
+$('defaultViewBtn').onclick=()=>{if(!map)return;
+ if(mapIsHidden()){showMapToast('Mapa ukryta bez zgody na lokalizację. Włącz lokalizację albo wybierz miasto do podglądu.');return;}
+ const c=explicitPreview?viewCenter:(pos||viewCenter);
+ if(c){followMap=!!pos&&!explicitPreview;desiredViews[mapMode]={lat:c.lat,lng:c.lng,zoom:mapMode==='train'?(explicitPreview?15:16):11};desiredView=desiredViews[mapMode];
+  map.setView([c.lat,c.lng],desiredView.zoom);showMapToast(explicitPreview?('Widok domyślny: '+(viewCity||viewCountry||'podgląd')+'.'):'Widok domyślny regionu.');}};
+$('centerBtn').onclick=()=>{if(pos&&map&&(sharing||training)){followMap=true;desiredViews[mapMode]={lat:pos.lat,lng:pos.lng,zoom:mapMode==='train'?16:12};desiredView=desiredViews[mapMode];map.setView([pos.lat,pos.lng],desiredView.zoom);showMapToast('Mapa wyśrodkowana na Tobie.');}
  else if(sharing)showMapToast('Czekam na sygnał GPS...');
  else{showMapToast('Włączam lokalizację, żeby wyśrodkować mapę na Tobie...');$('gpsBtn').click();}};
 let heading=null,compassOn=false;
@@ -616,7 +619,7 @@ function stopGps(msg){sharing=false;if(!training)pos=null;if(watchId!==null)navi
  updateMapVisibility();regionLabel();refreshLive();}
 $('gpsBtn').onclick=()=>{
  if(sharing){stopGps();return;}
- if(!navigator.geolocation){$('gpsState').textContent='Ta przeglądarka nie ma GPS.';return;}
+ if(!navigator.geolocation){$('gpsState').textContent='Ta przeglądarka nie ma GPS.';showMapToast('Ta przeglądarka nie ma GPS.');return;}
  $('gpsState').textContent='Pytam telefon o lokalizację...';
  navigator.geolocation.getCurrentPosition(async p=>{
   sharing=true;pos={lat:p.coords.latitude,lng:p.coords.longitude,accuracy:p.coords.accuracy,heading:p.coords.heading,ts:p.timestamp||Date.now()};
@@ -947,7 +950,7 @@ let countingDown=false;
 $('startBtn').onclick=()=>{
  if(training||countingDown)return;
  if(!pos||!sharing||Date.now()-(pos.ts||0)>15000){$('trainMsg').textContent='Najpierw włącz lokalizację i zezwól telefonowi. Bez GPS trening się nie zapisze do stref.';
-  $('gpsBtn').click();return;}
+  if(!sharing)$('gpsBtn').click();else showMapToast('Czekam na świeży sygnał GPS...');return;}
  countingDown=true;$('startBtn').disabled=true;
  let n=3;const cd=$('countdown');cd.textContent=n;cd.classList.remove('hidden');speak('Trzy');
  const ct=setInterval(()=>{n--;if(n>0){cd.textContent=n;speak(n===2?'Dwa':'Jeden');return;}
@@ -1053,7 +1056,7 @@ function activityCard(a,own){const km=a.manual?(a.distanceKm??0):(a.creditedKm??
  const when=d.toLocaleDateString('pl-PL',{weekday:'short',day:'numeric',month:'short'})+' · '+d.toLocaleTimeString('pl-PL',{hour:'2-digit',minute:'2-digit'});
  const chips=a.manual?['Wpis ręczny · nie liczy się do gry',a.team?'Drużyna '+TEAM_LABEL[a.team]:''].filter(Boolean)
   :[a.elevationGainM?`${Math.round(a.elevationGainM)} m przewyższenia`:'',`${a.calories??a.kcal??calories(km,a.discipline)} kcal`,
-   a.imported?'Import '+(a.source||'GPX'):'Trasa GPS',
+   a.source==='import'?'Import GPX/TCX':'Trasa GPS',a.zoneName?'Strefa: '+a.zoneName:'',
    a.team?'Drużyna '+TEAM_LABEL[a.team]:''].filter(Boolean);
  return `<div class="act-card" data-detail-card="${a.id}">
   <div class="act-head">
@@ -1065,12 +1068,12 @@ function activityCard(a,own){const km=a.manual?(a.distanceKm??0):(a.creditedKm??
   <div class="act-title">${esc(activityTitle(a))}${a.record?' <span class="record-pill">♛ REKORD</span>':''}</div>
   <div class="act-stats">
    <div><b>${fmtKm(km)}</b><span>KM</span></div>
-   <div><b>${fmtPace(a.durationSec,km)}</b><span>TEMPO /KM</span></div>
+   <div><b>${a.discipline==='rower'&&a.durationSec?fmtKm1(km/(a.durationSec/3600)):fmtPace(a.durationSec,km)}</b><span>${a.discipline==='rower'?'KM/H':'TEMPO /KM'}</span></div>
    <div><b>${fmtTime(a.durationSec||0)}</b><span>CZAS</span></div>
   </div>
   <div class="act-chips">${chips.map(c=>`<span>${esc(c)}</span>`).join('')}
-   ${a.manual?'':`${(a.kudoed||a.kudosCount>0)?`<button data-kudos="${a.id}" class="${a.kudoed?'kudoed':''}">♥ ${a.kudosCount||0}</button>`:''}
-   ${(a.comments||[]).length?`<button data-comments-toggle="${a.id}">Komentarze: ${(a.comments||[]).length}</button>`:''}`}
+   ${a.manual?'':`<button data-kudos="${a.id}" class="${a.kudoed?'kudoed':''}" ${own?'disabled title="Własna aktywność"':''}>♥ ${a.kudosCount||0}</button>
+   <button data-comments-toggle="${a.id}">Komentarze: ${a.commentsCount??(a.comments||[]).length}</button>`}
   </div>
  </div>`;}
 
@@ -1086,7 +1089,7 @@ function bindActivityButtons(root){const scope=root||document;
   try{await api('/api/activities/comment',{method:'POST',body:JSON.stringify({activityId:b.dataset.comment,text})});
    const inModal=b.closest('#modalBody');await refreshFriends();renderActivities();
    if(inModal)openActivityDetail(b.dataset.comment);}
-  catch(e){alert(e.message);}});
+  catch(e){alert(e.message);}finally{b.disabled=false;}});
  scope.querySelectorAll('[data-detail]').forEach(b=>b.onclick=()=>openActivityDetail(b.dataset.detail));
  scope.querySelectorAll('[data-detail-card]').forEach(card=>card.onclick=e=>{
   if(e.target.closest('button,input,a,canvas'))return;openActivityDetail(card.dataset.detailCard);});
@@ -1341,7 +1344,7 @@ function renderProfile(){if(!me)return;
  $('profileIdPill').textContent='ID: '+(me.playerId||'')+' ⧉';
  $('dressSub').textContent=me.moderator?'Moderator: skiny za darmo · sklep TRAZKÓW':'Skiny jako całe stroje · sklep TRAZKÓW';
  $('followersText').textContent='Liczba obserwujących: 0 · Liczba obserwowanych: 0';
- api('/api/followers').then(d=>{$('followersText').textContent=`Liczba obserwujących: ${(d.followers||[]).length} · Liczba obserwowanych: ${(d.following||[]).length}`;}).catch(()=>{});
+ api('/api/followers').then(d=>{window._followers=d;$('followersText').textContent=`Liczba obserwujących: ${(d.followers||[]).length} · Liczba obserwowanych: ${(d.following||[]).length}`;}).catch(()=>{});
  $('myTrazek').innerHTML=trazekHtml(me.character,me.skin,{live:true,anim:training&&!paused?discipline:'idle'});
  if($('headTrazek'))$('headTrazek').innerHTML=trazekHtml(me.character,me.skin,{tiny:true});
  if($('zonesTeamPill')){$('zonesTeamPill').textContent=me.teamLabel||TEAM_LABEL[me.team];$('zonesTeamPill').style.background=TEAM_COLOR[me.team];$('zonesTeamPill').style.color=me.team==='blysk'?'#000':'#fff';}
@@ -1368,7 +1371,7 @@ function renderProfile(){if(!me)return;
  $('setVoice').checked=!!set.voice;$('setVibration').checked=!!set.vibration;$('setRoutePrivate').checked=!!set.routePrivate;
  $('setLocation').checked=!!set.location;$('setNotifications').checked=!!set.notifications;$('setMarketing').checked=!!set.marketing;
  $('setWakeLock').checked=!!set.wakeLock;$('setUnits').value=set.units||'km';
- $('premiumState').textContent=me.premium?'Premium aktywne. Narzędzia poniżej działają przez serwer.':'Premium nieaktywne. Płatności nie są jeszcze podłączone, narzędzia pokażą uczciwy błąd serwera.';
+ $('premiumState').textContent=me.premium?('Premium aktywne'+(me.premiumUntil?' do '+new Date(me.premiumUntil).toLocaleDateString('pl-PL'):'')+'. Narzędzia poniżej działają przez serwer.'):'Premium nieaktywne. Płatności nie są jeszcze podłączone, nic nie pobierzemy.';document.querySelectorAll('[data-premium]').forEach(b=>{b.disabled=!!me.premium;b.style.opacity=me.premium?0.45:1;});
  renderHome();renderProgress();}
 function sumActs(list){return{km:list.reduce((s,a)=>s+(+a.creditedKm||0),0),count:list.length,
  sec:list.reduce((s,a)=>s+(+a.durationSec||0),0),
@@ -1448,6 +1451,7 @@ function renderProgress(){if(!me||!$('progressLevel'))return;
   recRow('<span class="rec-ic">'+ICON_MEDAL+'</span>','Najdłuższa aktywność',longest,longest?fmtKm(longest.creditedKm)+' km':'–')
   +recRow('<span class="rec-ic">'+ICON_MOUNTAIN+'</span>','Największe przewyższenie',maxElev,Math.round(maxElev?.elevationGainM||0)+' m')
   +recRow('<span class="rec-ic">'+ICON_CLOCK+'</span>','Najdłuższy czas ruchu',maxTime,fmtTime(maxTime?.durationSec||0))
+  +recRow('<span class="rec-ic">'+DISC_ICON.bieg+'</span>','Najlepsze tempo',fastest,fastest?fmtPace(fastest.durationSec,fastest.creditedKm)+' /km':'–')
   :'Brak rekordów. Zrób pierwszy trening.';
  const earned=new Set(me.badges||[]);
  const has=(...names)=>names.some(n=>earned.has(n));
@@ -1527,10 +1531,18 @@ async function refreshShop(){if(!me)return;
   const eq=d.skins.find(x=>x.equipped);
   if(eq)$('wardrobeStageCaption').textContent=`${eq.name} · założony`;
   $('adLimitText').textContent=`Limit ${d.ad.limit} dziennie · zostało dziś: ${Math.max(0,d.ad.limit-d.ad.used)}/${d.ad.limit}`;
-  $('wardrobe').innerHTML=d.skins.map(s=>`<div class="card skin-card">${trazekHtml(me.character,s.id,{small:true,live:s.equipped})}<b>${esc(s.name)}</b>
-   <p class="muted">${s.owned?'Posiadasz':me.moderator||!s.price?'Darmowy':coinZ(((me.premium?(s.pricePremium??Math.round(s.price*0.8)):s.price))+' TRAZKÓW')+(me.premium?' (Premium -20%)':'')}</p>
-   <button class="${s.equipped?'btn2':'btn'}" data-skin="${s.id}" ${s.equipped?'disabled':''}>${s.equipped?'Założony':s.owned||me.moderator||!s.price?'Załóż':'Kup i załóż'}</button></div>`).join('');
+  $('wardrobe').innerHTML=d.skins.map(s=>{const price=me.premium?(s.pricePremium??Math.round(s.price*0.8)):s.price;const missing=Math.max(0,price-(me.trazki||0));
+   return `<div class="card skin-card" data-preview-skin="${s.id}" role="button" tabindex="0" aria-label="Przymierz: ${esc(s.name)}">${trazekHtml(me.character,s.id,{small:true,live:s.equipped})}<b>${esc(s.name)}</b>
+   <p class="muted">${s.owned?'Posiadasz':me.moderator||!s.price?'Darmowy':coinZ(price+' TRAZKÓW')+(me.premium?' (Premium -20%)':'')+(missing?` · brakuje Ci ${missing}`:'')}</p>
+   <button class="${s.equipped?'btn2':'btn'}" data-skin="${s.id}" data-price="${price}" data-name="${esc(s.name)}" ${s.equipped?'disabled':''}>${s.equipped?'Założony':s.owned||me.moderator||!s.price?'Załóż':'Kup i załóż'}</button></div>`;}).join('');
+  document.querySelectorAll('[data-preview-skin]').forEach(card=>{const preview=()=>{const s=d.skins.find(x=>x.id===card.dataset.previewSkin);if(!s)return;
+    $('wardrobeStage').innerHTML=trazekHtml(me.character,s.id,{whole:true,live:true});
+    $('wardrobeStageCaption').textContent=s.equipped?`${s.name} · założony`:`Przymierzasz: ${s.name}`;};
+   card.onclick=e=>{if(!e.target.closest('[data-skin]'))preview();};
+   card.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();preview();}};});
   document.querySelectorAll('[data-skin]').forEach(b=>b.onclick=async()=>{
+   const s=d.skins.find(x=>x.id===b.dataset.skin);
+   if(s&&!s.owned&&!me.moderator&&s.price&&!confirm(`Kupić ${s.name} za ${b.dataset.price} TRAZKÓW? Saldo po zakupie: ${(me.trazki||0)-(+b.dataset.price)} TRAZKÓW.`))return;
    try{const r=await api('/api/shop/skin',{method:'POST',body:JSON.stringify({skinId:b.dataset.skin})});
     me=r.user;renderProfile();refreshShop();refreshRanking();}
    catch(e){alert(e.message);}});
