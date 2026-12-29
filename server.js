@@ -338,7 +338,7 @@ async function overpassQuery(q,timeoutMs){
 async function fetchBoundaries(lat,lng){
  // Cache per zaokrąglony środek (Kraków 50.06,19.94 != Warszawa 52.23,21.01),
  // tylko udane odpowiedzi; błąd Overpass nie jest cache'owany.
- const key=`v2:${lat.toFixed(2)},${lng.toFixed(2)}`;
+ const key=`v3:${lat.toFixed(2)},${lng.toFixed(2)}`;
  const hit=boundaryCache.get(key);
  if(hit&&Date.now()-hit.at<24*3600e3)return{...hit.data,cached:true};
  const timeoutMs=Math.max(5000,+process.env.OVERPASS_TIMEOUT_MS||25000);
@@ -352,9 +352,12 @@ async function fetchBoundaries(lat,lng){
  for(const q of attempts){try{result=await overpassQuery(q,timeoutMs);break;}catch(e){lastErr=e;}}
  if(!result)throw lastErr||new Error('overpass niedostępny');
  const features=[],seen=new Set();
- for(const el of result.data.elements||[]){
+ const prio={'9':0,'8':1,'10':2};
+ const elements=[...(result.data.elements||[])].sort((a,b)=>(prio[a.tags?.admin_level]??3)-(prio[b.tags?.admin_level]??3));
+ for(const el of elements){
   const name=el.tags?.name,level=String(el.tags?.admin_level||'');
-  const dedup=name?level+'|'+name.toLowerCase():null;
+  // Ta sama nazwa na kilku poziomach to jedna strefa: bez duplikatow.
+  const dedup=name?name.trim().toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,''):null;
   if(!name||seen.has(dedup))continue;
   const outer=[],inner=[];
   for(const m of el.members||[]){if(m.type!=='way'||!m.geometry)continue;const coords=m.geometry.filter(g=>isFinite(+g.lat)&&isFinite(+(g.lon??g.lng))).map(g=>[+(+(g.lon??g.lng)).toFixed(6),+(+g.lat).toFixed(6)]);(m.role==='inner'?inner:outer).push(coords);}
