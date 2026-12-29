@@ -71,27 +71,40 @@ async function refreshLive(){if(!me||!map)return;const center=viewCenter||pos;co
  for(const id of Object.keys(markers))if(!seen.has(id)){map.removeLayer(markers[id]);delete markers[id];}}catch{}}
 $('cityBtn').onclick=async()=>{const q=$('citySearch').value.trim(),c=$('countrySearch').value.trim();if(!q&&!c)return;try{const query=[q,c].filter(Boolean).join(', ');const r=await fetch(`https://nominatim.openstreetmap.org/search?format=jsonv2&limit=1&accept-language=pl,en&q=${encodeURIComponent(query)}`);const d=await r.json();if(!d[0]){$('gpsState').textContent='Nie znalazłem takiego regionu.';return;}viewCenter={lat:+d[0].lat,lng:+d[0].lon};viewCity=q;viewCountry=c;map.setView([viewCenter.lat,viewCenter.lng],q?12:6);$('gpsState').textContent=`Podgląd: ${query}${q?' i 25 km dookoła':''}. Gracze na żywo odświeżają się co 5 sekund.`;refreshLive();refreshZones();}catch{$('gpsState').textContent='Błąd wyszukiwania regionu.';}};
 $('myCityBtn').onclick=()=>{viewCenter=null;viewCity='';viewCountry='';if(pos)map.setView([pos.lat,pos.lng],15);refreshLive();refreshZones();};
-async function refreshZones(){if(!me)return;try{const c=viewCity||city,co=viewCountry||country;const data=await api(`/api/zones?city=${encodeURIComponent(c||'')}&country=${encodeURIComponent(c?'':co||'')}`);
- $('zones').innerHTML=data.zones.length?data.zones.map(z=>`<div class="zone-row"><span class="dot ${z.owner||''}" style="${z.owner?'':'background:#555'}"></span><b>${esc(z.name)}</b> (${esc(z.city)}${z.country?', '+esc(z.country):''})<br><span class="muted">Płomień ${z.totals.plomien} km · Fala ${z.totals.fala} km · Błysk ${z.totals.blysk} km${z.ownerLabel?' · trzyma: '+esc(z.ownerLabel):''}</span></div>`).join(''):'Brak przejętych stref. Zrób pierwszy trening.';
- drawBoundaries(data.zones);
+async function refreshZones(){if(!me)return;try{const c=viewCity||city,co=viewCountry||country;if(!$('zones').innerHTML||$('zones').innerHTML.startsWith('Brak'))$('zones').innerHTML='Ładuję strefy regionu...';const data=await api(`/api/zones?city=${encodeURIComponent(c||'')}&country=${encodeURIComponent(c?'':co||'')}`);
+ const features=await drawBoundaries(data.zones);
+ const taken={};for(const z of data.zones)taken[normName(z.name)]=z;
+ const districts=(features||[]).filter(f=>String(f.properties.adminLevel)==='9');
+ const listed=(districts.length?districts:(features||[]).slice(0,60)).map(f=>taken[normName(f.properties.name)]||{name:f.properties.name,city:c||'',country:co||'',totals:{plomien:0,fala:0,blysk:0},owner:null,ownerLabel:null});
+ for(const z of data.zones)if(!listed.some(x=>normName(x.name)===normName(z.name)))listed.unshift(z);
+ $('zones').innerHTML=listed.length?listed.map(z=>`<div class="zone-row"><span class="dot ${z.owner||''}" style="${z.owner?'':'background:#555'}"></span><b>${esc(z.name)}</b>${z.city?` (${esc(z.city)}${z.country?', '+esc(z.country):''})`:''}<br><span class="muted">Płomień ${z.totals.plomien} km · Fala ${z.totals.fala} km · Błysk ${z.totals.blysk} km${z.ownerLabel?' · trzyma: '+esc(z.ownerLabel):' · nieprzyjęta'}</span></div>`).join(''):'Brak stref dla tego regionu. Wybierz miasto albo włącz lokalizację.';
  $('zoneHistory').innerHTML=data.history.length?data.history.map(h=>`<div class="zone-row"><span class="dot ${h.team}"></span><b>${esc(h.zoneName)}</b> · ${esc(h.city)} · ${esc(h.username)}<br><span class="muted">${new Date(h.createdAt).toLocaleString('pl-PL')}</span></div>`).join(''):'Brak historii.';}catch{}}
 
 const normName=s=>String(s||'').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/^(osiedle|dzielnica)\s+/,'').trim();
 async function drawBoundaries(zones){
- const center=viewCenter||pos;if(!center||!map)return;
+ const center=viewCenter||pos;if(!center||!map)return [];
  const key=`${center.lat.toFixed(2)},${center.lng.toFixed(2)}`;
  try{
   if(!boundaryCache[key])boundaryCache[key]=await api(`/api/zone-boundaries?lat=${center.lat}&lng=${center.lng}`);
+  const geo=boundaryCache[key],features=geo.features||[];
   const owners={};for(const z of zones||[])owners[normName(z.name)]=z;
   if(zoneLayer)map.removeLayer(zoneLayer);
-  zoneLayer=L.geoJSON(boundaryCache[key],{
-   style:f=>{const z=owners[normName(f.properties.name)];const c=z&&z.owner?TEAM_COLOR[z.owner]:'#888';return{color:c,weight:2,opacity:.95,fillColor:c,fillOpacity:z&&z.owner?.38:.10};},
+  const districts=features.filter(f=>String(f.properties.adminLevel)==='9');
+  const main=districts.length?districts:features;
+  const around=districts.length?features.filter(f=>String(f.properties.adminLevel)!=='9'):[];
+  const layers=[];
+  if(around.length)layers.push(L.geoJSON({type:'FeatureCollection',features:around},{interactive:false,style:{color:'#ffffff',weight:1.5,opacity:.45,fillColor:'#888888',fillOpacity:.04}}));
+  // ciemna obwódka pod linią strefy, żeby granica była czytelna na jasnej mapie
+  layers.push(L.geoJSON({type:'FeatureCollection',features:main},{interactive:false,style:{color:'#000000',weight:7,opacity:.85,fill:false,lineJoin:'round'}}));
+  layers.push(L.geoJSON({type:'FeatureCollection',features:main},{
+   style:f=>{const z=owners[normName(f.properties.name)];const c=z&&z.owner?TEAM_COLOR[z.owner]:'#ffffff';return{color:c,weight:3.5,opacity:1,fillColor:z&&z.owner?c:'#888888',fillOpacity:z&&z.owner?.45:.16,lineJoin:'round'};},
    onEachFeature:(f,layer)=>{const z=owners[normName(f.properties.name)];layer.bindTooltip(esc(f.properties.name),{permanent:true,direction:'center',className:'zone-label'});
     layer.bindPopup(`<b>${esc(f.properties.name)}</b><br>${z&&z.ownerLabel?'Trzyma: '+esc(z.ownerLabel):'Nieprzyjęta'}${z?`<br><span class="muted">Płomień ${z.totals.plomien} km · Fala ${z.totals.fala} km · Błysk ${z.totals.blysk} km</span>`:''}`);
     layer.on('click',()=>{zone={zoneKey:`${viewCountry||country}|${viewCity||city}|${f.properties.name}`.toLowerCase(),zoneName:f.properties.name,city:viewCity||city,country:viewCountry||country};$('zoneNow').textContent=`Strefa: ${f.properties.name}`;});}
-  }).addTo(map);
-  zoneLayer.bringToBack();
- }catch(e){/* granice są dodatkiem, lista stref działa bez nich */}
+  }));
+  zoneLayer=L.layerGroup(layers).addTo(map);
+  return features;
+ }catch(e){return [];}
 }
 
 // training
