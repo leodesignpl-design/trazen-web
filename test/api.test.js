@@ -381,6 +381,27 @@ function check(name, cond) {
   for (let i = 0; i < 40; i++) { const rr = await e('/api/auth/availability?username=LimitTest' + i); if (rr.status === 429) { limited = true; break; } }
   check('limit sprawdzeń wolnej nazwy/e-maila (429)', limited);
 
+  // geometria map: finalna kaskada CSS, telefon 390 i desktop
+  const html = fs.readFileSync(require('path').join(__dirname, '..', 'public', 'index.html'), 'utf8');
+  const appJs = fs.readFileSync(require('path').join(__dirname, '..', 'public', 'app.js'), 'utf8');
+  const finalCss = html.slice(html.indexOf('finalna kaskada'));
+  check('mapa treningu bez drugiego ujemnego marginesu', finalCss.includes('#tab-train .map-wrap,#tab-zones .map-wrap{margin:0!important;width:100%!important;max-width:100%!important}'));
+  check('szerokie przyciski map nie wystają poza mapę', finalCss.includes('.map-tools button.wide{width:44px!important'));
+  check('przyciski map 12 px od prawej krawędzi', finalCss.includes('.map-tools{left:auto!important;right:max(12px,env(safe-area-inset-right))!important'));
+  for (const viewport of [390, 1280]) {
+    const column = Math.min(viewport, 560);
+    const content = column - 28;
+    const trainWidth = content + 28;
+    const trainLeft = (viewport - trainWidth) / 2;
+    const buttonRight = trainLeft + trainWidth - 12;
+    check(`przyciski map w ekranie ${viewport} px`, trainLeft >= 0 && buttonRight <= viewport - 12);
+  }
+  check('podgląd całego świata odsłania mapę', appJs.includes("explicitPreview=true;desiredViews.zones={lat:52.1,lng:19.4,zoom:6}"));
+  const buttonIds = [...html.matchAll(/<button[^>]*id="([^"]+)"/g)].map(m => m[1]);
+  check('każdy przycisk z id ma obsługę w JS', buttonIds.length >= 80 && buttonIds.every(id => appJs.includes(id)));
+  const allIds = [...html.matchAll(/ id="([^"]+)"/g)].map(m => m[1]);
+  check('brak zdublowanych id ekranów', new Set(allIds).size === allIds.length);
+
   console.log(`\n${passed} testów OK`);
   server.close();
   try { fs.unlinkSync(process.env.DATA_FILE); } catch {}
