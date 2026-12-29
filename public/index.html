@@ -511,6 +511,28 @@ body{background-image:none!important}
 #tab-train #map{height:calc(100dvh - 340px);min-height:300px}
 .train-discs .disc{padding:10px 4px;font-size:14px}
 #startBtn{padding:16px;font-size:18px;border-radius:99px;margin-top:12px}
+
+/* Odbudowa 1:1: pogoda prawy gorny rog treningu, szczegoly aktywnosci
+   jako pelny ekran, odznaki jako siatka kafli, Strefy pod mapa. */
+.weather-pill{position:absolute;top:10px;right:10px;z-index:501;background:rgba(12,12,12,.88);border:1px solid var(--line);border-radius:99px;padding:7px 12px;font-size:11.5px;font-weight:800;color:#fff;max-width:46%;text-align:right;pointer-events:none}
+.map-wrap.zones-mode .weather-pill{display:none}
+.map-wrap.train-mode .map-tools{top:54px}
+.modal.full{align-items:stretch;background:#050505}
+.modal.full .box{max-width:680px;width:100%;height:100dvh;max-height:100dvh;border-radius:0;border:0;padding:18px 18px calc(24px + env(safe-area-inset-bottom))}
+.modal.full #modalClose{display:none}
+.detail-head{display:flex;align-items:center;gap:10px}
+.back-btn{width:42px;height:42px;flex:0 0 auto;border-radius:50%;border:1px solid var(--line);background:#161616;color:#fff;font-size:20px;font-weight:900}
+.detail-delete{width:100%;margin-top:16px;padding:15px;border-radius:16px;font-size:16px}
+.comment-card{display:flex;align-items:center;gap:10px}
+.comment-card .grow,.comment-card div{flex:1}
+.badge-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+.badge-tile{background:#1b1b1b;border:1px solid var(--line);border-radius:18px;padding:14px 8px;text-align:center;display:flex;flex-direction:column;align-items:center;gap:5px}
+.badge-tile .badge-icon{width:46px;height:46px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:21px;font-weight:900;background:#2a2305;color:var(--yellow);border:1px solid var(--gold)}
+.badge-tile b{font-size:13px;line-height:1.2}
+.badge-tile span:last-child{font-size:11px;color:var(--muted)}
+.badge-tile.locked{opacity:.45}
+.badge-tile.locked .badge-icon{background:#222;color:#888;border-color:#333}
+.zones-more summary{font-weight:900;cursor:pointer;padding:4px 0}
 </style>
 
 <div id="splash"><img src="/logo.jpg" alt="TRAZEN"><div class="bar"><i></i></div></div>
@@ -698,8 +720,8 @@ body{background-image:none!important}
    <span class="gps-ok" id="gpsAccuracy">GPS: brak sygnału</span>
    <span id="liveOverlay">Gracze na żywo: wyłączone</span>
    <span id="zoneOverlay">⚑ Strefa: nieznana</span>
-   <span id="weatherOverlay">Brak danych o pogodzie</span>
   </div>
+  <span id="weatherOverlay" class="weather-pill">Brak danych o pogodzie</span>
   <div class="map-top">
    <div class="live-pills">
     <div class="live-pill"><span data-i18n="liveTotal">Gracze na żywo łącznie</span><b id="liveTotal">0</b></div>
@@ -734,7 +756,7 @@ body{background-image:none!important}
  <div class="team-podium" id="zoneTeamPodium"></div>
  <div id="zonePlaqueZones" class="zone-plaque hidden" style="margin:0 0 12px"></div>
  <button class="btn missions-btn" id="zonesRunBtn" style="margin:4px 0 14px">▶ Biegnij po dzielnice</button>
- <div class="card">
+ <details class="card zones-more"><summary>Lista stref, historia przejęć i ranking</summary>
   <h3><span data-i18n="zones">Strefy</span> · <span id="zonesDiscLabel">Bieg</span></h3>
   <p class="muted" id="zonesNote" style="margin-top:0"></p>
   <div id="zones" class="muted">Ładuję strefy regionu...</div>
@@ -743,7 +765,7 @@ body{background-image:none!important}
   <div id="zoneHistory" class="muted">Brak historii.</div>
   <h4><span data-i18n="ranking">Ranking</span> · <span id="mapRankDiscLabel">Bieg</span></h4>
   <div id="mapRanking" class="muted">Ładuję ranking...</div>
- </div>
+ </details>
 </div>
 
 <!-- AKTYWNOSCI -->
