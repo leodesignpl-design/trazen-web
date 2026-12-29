@@ -127,7 +127,7 @@ function challengesFor(u){const startW=periodStart('week'),startM=periodStart('m
  const count1km=from=>acts.filter(a=>a.createdAt>=from&&(a.creditedKm||0)>=1).length;
  const activeDays=from=>{const byDay={};acts.filter(a=>a.createdAt>=from).forEach(a=>{const k=new Date(a.createdAt).toDateString();byDay[k]=(byDay[k]||0)+(a.creditedKm||0);});
   return Object.values(byDay).filter(km=>km>=1).length;};
- const runDesc='Sam bieg',actDesc='Bieg, marsz albo rower, każda min. 1 km',totDesc='Bieg, marsz i rower razem',dayDesc='Dzień liczy się od 1 km aktywności';
+ const runDesc='Sam bieg',actDesc='Bieg, marsz albo rower, każda min. 1 km',totDesc='Wszystkie dyscypliny razem.',dayDesc='Dzień liczy się od 1 km aktywności';
  const defs=[
  {id:'w-bieg5',period:'week',name:'Przebiegnij 5 km',description:runDesc+', w tym tygodniu',target:5,value:runKm(startW),reward:15,xp:30},
  {id:'w-akt3',period:'week',name:'3 aktywności',description:actDesc,target:3,value:count1km(startW),reward:15,xp:30},
@@ -135,12 +135,12 @@ function challengesFor(u){const startW=periodStart('week'),startM=periodStart('m
  {id:'m-bieg40',period:'month',name:'Przebiegnij 40 km',description:runDesc+', w tym miesiącu',target:40,value:runKm(startM),reward:60,xp:120},
  {id:'m-dni12',period:'month',name:'12 aktywnych dni',description:dayDesc,target:12,value:activeDays(startM),reward:50,xp:100},
  {id:'m-km100',period:'month',name:'100 km łącznie',description:totDesc,target:100,value:totalKm(startM),reward:70,xp:150},
- {id:'p-w-bieg15',period:'week',premium:true,name:'Przebiegnij 15 km',description:runDesc+', w tym tygodniu',target:15,value:runKm(startW),reward:40,xp:80},
- {id:'p-w-akt5',period:'week',premium:true,name:'5 aktywności',description:actDesc,target:5,value:count1km(startW),reward:35,xp:70},
- {id:'p-w-km40',period:'week',premium:true,name:'40 km łącznie',description:totDesc,target:40,value:totalKm(startW),reward:45,xp:90},
- {id:'p-m-bieg80',period:'month',premium:true,name:'Przebiegnij 80 km',description:runDesc+', w tym miesiącu',target:80,value:runKm(startM),reward:130,xp:260},
- {id:'p-m-dni20',period:'month',premium:true,name:'20 aktywnych dni',description:dayDesc,target:20,value:activeDays(startM),reward:120,xp:240},
- {id:'p-m-km200',period:'month',premium:true,name:'200 km łącznie',description:totDesc,target:200,value:totalKm(startM),reward:150,xp:300}];
+ {id:'p-w-bieg15',period:'week',premium:true,name:'Przebiegnij 15 km',description:'Wyzwanie premium: sam bieg, w tym tygodniu.',target:15,value:runKm(startW),reward:40,xp:80},
+ {id:'p-w-akt5',period:'week',premium:true,name:'5 aktywności',description:'Wyzwanie premium: '+actDesc,target:5,value:count1km(startW),reward:35,xp:70},
+ {id:'p-w-km40',period:'week',premium:true,name:'40 km łącznie',description:'Wyzwanie premium: wszystkie dyscypliny razem.',target:40,value:totalKm(startW),reward:45,xp:90},
+ {id:'p-m-bieg80',period:'month',premium:true,name:'Przebiegnij 80 km',description:'Wyzwanie premium: sam bieg, w tym miesiącu.',target:80,value:runKm(startM),reward:130,xp:260},
+ {id:'p-m-dni20',period:'month',premium:true,name:'20 aktywnych dni',description:'Wyzwanie premium: '+dayDesc,target:20,value:activeDays(startM),reward:120,xp:240},
+ {id:'p-m-km200',period:'month',premium:true,name:'200 km łącznie',description:'Wyzwanie premium: wszystkie dyscypliny razem.',target:200,value:totalKm(startM),reward:150,xp:300}];
  const localDate=ts=>{const d=new Date(ts);return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');};
  const weekKey='W'+localDate(startW),monthKey=localDate(startM).slice(0,7);
  return defs.map(c=>({...c,premium:!!c.premium,locked:!!c.premium&&!isPremium(u),value:+c.value.toFixed(2),done:c.value>=c.target,claimed:u.challengeClaims.includes(c.id+'|'+(c.period==='week'?weekKey:monthKey)),claimKey:c.id+'|'+(c.period==='week'?weekKey:monthKey)}));}
