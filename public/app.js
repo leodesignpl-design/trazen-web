@@ -1,201 +1,1123 @@
 'use strict';
 const $=id=>document.getElementById(id);
 const TEAM_COLOR={plomien:'#ff4d4d',fala:'#3da9fc',blysk:'#ffd60a'};
+const TEAM_LABEL={plomien:'Płomień',fala:'Fala',blysk:'Błysk'};
+const DISC_LABEL={marsz:'Marsz',bieg:'Bieg',rower:'Rower'};
+const DISC_ICON={marsz:'🚶',bieg:'🏃',rower:'🚴'};
 const SPEED_LIMIT={marsz:9,bieg:27,rower:65};
-const SKIN_COLORS={'podstawowy':['#111','#91f423'],'zolty':['#ffd60a','#111'],'niebieski':['#3da9fc','#fff'],'czerwony':['#ff4d4d','#fff'],'bohater-trazen':['#d7263d','#14213d'],'nocny-bohater':['#050505','#555']};
-const I18N={pl:{liveTotal:'Gracze na żywo łącznie',liveHere:'Na mapie (miasto + 25 km)',training:'Trening'},en:{liveTotal:'Live players total',liveHere:'On map (city + 25 km)',training:'Training'}};
-let me=null,map=null,markers={},routeLine=null,zoneLayer=null,boundaryCache={},pos=null,watchId=null,sharing=false,city='',country='Polska',zone=null,viewCenter=null,viewCity='',viewCountry='';
-let discipline='bieg',training=false,paused=false,points=[],startAt=0,pauseAt=0,pausedMs=0,timer=null,distanceKm=0,lastKmSpoken=0,intervals=[];
-async function api(path,opts={}){const r=await fetch(path,{headers:{'Content-Type':'application/json'},...opts});const data=await r.json().catch(()=>({}));if(!r.ok)throw new Error(data.error||'Błąd połączenia.');return data;}
+const COUNTRY_CC={'polska':'pl','poland':'pl','niemcy':'de','germany':'de','czechy':'cz','słowacja':'sk','ukraina':'ua','wielka brytania':'gb','francja':'fr','hiszpania':'es','włochy':'it','holandia':'nl','stany zjednoczone':'us'};
+const I18N={
+pl:{welcomeSub:'Marsz, bieg i rower. Przejmuj dzielnice i wsie ze swoją drużyną, zbieraj TRAZKI i rozwijaj TRAZKA.',featTrain:'Trenuj z GPS',featZones:'Przejmuj strefy',featRank:'Rankingi drużyn',createAccount:'Załóż konto',haveAccount:'Mam już konto, zaloguj',noAccount:'Nie mam konta, załóż',termsPrivacy:'Regulamin i polityka prywatności',loginTitle:'Zaloguj się',login:'Zaloguj',back:'Wstecz',skip:'Pomiń',next:'Dalej',today:'Dziś',week:'Tydzień',total:'Razem',streak:'Seria dni',weeklyGoal:'Cel tygodniowy',setGoal:'Ustal cel tygodniowy',quickStart:'Szybki start',marsz:'Marsz',bieg:'Bieg',rower:'Rower',recent:'Ostatnie aktywności',activities:'Aktywności',ranking:'Ranking',liveTotal:'Gracze na żywo łącznie',liveHere:'Na mapie (miasto + 25 km)',show:'Pokaż',enableLocation:'Włącz lokalizację',defaultView:'Widok domyślny',myRegion:'📍 Mój region',mapHiddenTitle:'Mapa jest ukryta',mapHiddenText:'Bez włączonej lokalizacji nie pokazujemy mapy ani Twojej pozycji. Włącz lokalizację, żeby zobaczyć strefy wokół siebie, albo wpisz miasto poniżej, żeby tylko podejrzeć inny region.',time:'Czas',pace:'Tempo /km',calories:'Kalorie',lock:'Blokada',finish:'ZAKOŃCZ',zones:'Strefy',retryZones:'Spróbuj ponownie pobrać granice',zoneHistory:'Historia przejęć',friends:'Znajomi',search:'Szukaj',invitations:'Zaproszenia',sentInvitations:'Wysłane zaproszenia',yourFriends:'Twoi znajomi',friendsActivities:'Aktywności znajomych',yourActivities:'Twoje aktywności',challenges:'Wyzwania',challengesSub:'Misje tygodniowe na górze, miesięczne niżej, potem Premium i drużynowe. Nagrody są małe, na skina zbiera się długo.',wardrobe:'Garderoba TRAZKA',shop:'Sklep TRAZKÓW',premiumTools:'Narzędzia Premium',toolPlan:'Plan',toolChat:'Czat AI',toolStats:'Statystyki',toolRoutes:'Trasy',codes:'Kody',editProfile:'Edytuj profil',saveProfile:'Zapisz profil',settings:'Ustawienia',saveSettings:'Zapisz ustawienia',accountLaw:'Konto i prawo',terms:'Regulamin',privacy:'Polityka prywatności',logout:'Wyloguj',deleteAccount:'Usuń konto',tabHome:'Start',tabMap:'Mapa',tabProfile:'Profil',manualEntry:'Ręczny wpis treningu',addManual:'Dodaj ręczny wpis',importEntry:'Import GPX / TCX',importBtn:'Importuj aktywność',close:'Zamknij',finishTitle:'Trening zakończony',publish:'Opublikuj znajomym',savePrivate:'Zapisz bez publikacji',discard:'Odrzuć trening',done:'Gotowe',lockText:'Trening trwa. Ekran zablokowany.',lockHold:'Przytrzymaj przycisk, żeby odblokować.',unlock:'Przytrzymaj i odblokuj'},
+en:{welcomeSub:'Walk, run and cycle. Take over districts and villages with your team, collect TRAZKI and grow your TRAZEK.',featTrain:'Train with GPS',featZones:'Take over zones',featRank:'Team rankings',createAccount:'Create account',haveAccount:'I have an account, log in',noAccount:'No account yet, create one',termsPrivacy:'Terms and privacy policy',loginTitle:'Log in',login:'Log in',back:'Back',skip:'Skip',next:'Next',today:'Today',week:'Week',total:'Total',streak:'Day streak',weeklyGoal:'Weekly goal',setGoal:'Set weekly goal',quickStart:'Quick start',marsz:'Walk',bieg:'Run',rower:'Bike',recent:'Recent activities',activities:'Activities',ranking:'Ranking',liveTotal:'Live players total',liveHere:'On map (city + 25 km)',show:'Show',enableLocation:'Enable location',defaultView:'Default view',myRegion:'📍 My region',mapHiddenTitle:'Map is hidden',mapHiddenText:'Without location we do not show the map or your position. Enable location to see zones around you, or enter a city below to preview another region.',time:'Time',pace:'Pace /km',calories:'Calories',lock:'Lock',finish:'FINISH',zones:'Zones',retryZones:'Retry loading boundaries',zoneHistory:'Takeover history',friends:'Friends',search:'Search',invitations:'Invitations',sentInvitations:'Sent invitations',yourFriends:'Your friends',friendsActivities:'Friends activities',yourActivities:'Your activities',challenges:'Challenges',challengesSub:'Weekly missions first, then monthly, Premium and team ones. Rewards are small, a skin takes a long time.',wardrobe:'TRAZEK wardrobe',shop:'TRAZKI shop',premiumTools:'Premium tools',toolPlan:'Plan',toolChat:'AI chat',toolStats:'Stats',toolRoutes:'Routes',codes:'Codes',editProfile:'Edit profile',saveProfile:'Save profile',settings:'Settings',saveSettings:'Save settings',accountLaw:'Account and law',terms:'Terms',privacy:'Privacy policy',logout:'Log out',deleteAccount:'Delete account',tabHome:'Home',tabMap:'Map',tabProfile:'Profile',manualEntry:'Manual training entry',addManual:'Add manual entry',importEntry:'Import GPX / TCX',importBtn:'Import activity',close:'Close',finishTitle:'Training finished',publish:'Publish to friends',savePrivate:'Save without publishing',discard:'Discard training',done:'Done',lockText:'Training in progress. Screen locked.',lockHold:'Hold the button to unlock.',unlock:'Hold to unlock'}};
+let lang=localStorage.getItem('trazen_lang')||'pl';
+const t=k=>(I18N[lang]||I18N.pl)[k]||I18N.pl[k]||k;
+function applyLanguage(l){if(l)lang=l==='en'?'en':'pl';localStorage.setItem('trazen_lang',lang);document.documentElement.lang=lang;
+ document.querySelectorAll('[data-i18n]').forEach(el=>{const v=t(el.dataset.i18n);if(v)el.textContent=v;});
+ const ph={rankSearch:lang==='en'?'Search player in ranking':'Szukaj gracza w rankingu',citySearch:lang==='en'?'City, e.g. Kraków':'Miasto, np. Kraków',countrySearch:lang==='en'?'Country':'Kraj',friendSearch:lang==='en'?'Search by name':'Szukaj po nazwie'};
+ for(const[id,v]of Object.entries(ph))if($(id))$(id).placeholder=v;
+ const opts={rankScope:[['local',lang==='en'?'Local':'Lokalny'],['global',lang==='en'?'Global':'Globalny']],rankPeriod:[['all',lang==='en'?'All time':'Cały czas'],['week',lang==='en'?'Week':'Tydzień'],['month',lang==='en'?'Month':'Miesiąc']],rankDisc:[['all',lang==='en'?'All':'Wszystkie'],['marsz',t('marsz')],['bieg',t('bieg')],['rower',t('rower')]]};
+ for(const[id,list]of Object.entries(opts))if($(id))for(const o of $(id).options){const f=list.find(x=>x[0]===o.value);if(f)o.textContent=f[1];}
+ document.querySelectorAll('.disc').forEach(b=>{const s=b.querySelector('[data-i18n]');if(s)s.textContent=t(b.dataset.d);});
+ if(me)renderGoal();}
+
+let me=null,map=null,finishMap=null,markers={},routeLine=null,finishLine=null,zoneLayer=null,boundaryCache={},pos=null,watchId=null,sharing=false,city='',country='Polska',zone=null,viewCenter=null,viewCity='',viewCountry='',desiredView=null;
+let discipline='bieg',training=false,paused=false,points=[],startAt=0,pauseAt=0,pausedMs=0,timer=null,distanceKm=0,lastKmSpoken=0,intervals=[],wakeLock=null;
+let myActivities=[],friendActivities=[],rankRows=[],weekKm=0,goalKm=null,teamPodiumFromServer=false,zonesSeq=0,lastZones=[],lastZoneFeatures=[],selectedZone=null,finishData=null,importData=null,previewTimer=null;
+
+async function api(path,opts={}){const r=await fetch(path,{headers:{'Content-Type':'application/json'},...opts});const data=await r.json().catch(()=>({}));
+ if(!r.ok){const e=new Error(data.error||(r.status===404?'Serwer nie obsługuje jeszcze tej funkcji ('+path+'). Nic nie zapisano.':'Błąd połączenia ('+r.status+').'));e.status=r.status;e.path=path;throw e;}return data;}
+async function apiFirst(paths,opts={}){let last=null;
+ for(const path of paths){try{return await api(path,opts);}catch(e){last=e;if(e.status!==404&&e.status!==405)throw e;}}
+ throw last;}
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const fmtKm=km=>(+km||0).toFixed(2).replace('.',',');
+const fmtTime=s=>{s=Math.max(0,Math.floor(s));return Math.floor(s/60)+':'+String(s%60).padStart(2,'0');};
+const fmtPace=(sec,km)=>km>0.05?fmtTime(sec/km):'–';
 function haversineKm(a,b){const R=6371,dLat=(b.lat-a.lat)*Math.PI/180,dLng=(b.lng-a.lng)*Math.PI/180,s=Math.sin(dLat/2)**2+Math.cos(a.lat*Math.PI/180)*Math.cos(b.lat*Math.PI/180)*Math.sin(dLng/2)**2;return 2*R*Math.asin(Math.sqrt(s));}
-function speak(text){if(me?.settings?.voice&&'speechSynthesis'in window){const u=new SpeechSynthesisUtterance(text);u.lang=me.language==='en'?'en-US':'pl-PL';speechSynthesis.speak(u);}}
+const normName=s=>String(s||'').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/^(osiedle|dzielnica)\s+/,'').trim();
+function calories(km,disc){const kg=me?.weightKg||70,f=disc==='rower'?0.45:disc==='marsz'?0.75:1.05;return Math.round(km*kg*f);}
+function speak(text){if(me?.settings?.voice&&'speechSynthesis'in window){const u=new SpeechSynthesisUtterance(text);u.lang=lang==='en'?'en-US':'pl-PL';speechSynthesis.speak(u);}}
 function vibrate(p=[200,100,200]){if(me?.settings?.vibration&&navigator.vibrate)navigator.vibrate(p);}
-function trazekHtml(character,skin,opts={}){return `<canvas class="trazek3d ${opts.small?'small':''}" data-character="${character||'chlopak'}" data-skin="${skin||'podstawowy'}" data-anim="${opts.anim||'idle'}" data-live="${opts.live?1:0}" aria-label="TRAZEK 3D"></canvas>`;}
-function avatarHtml(u,cls='avatar-sm'){return u.avatar?`<img class="${cls}" src="${u.avatar}" alt="">`:`<span class="player-pin" style="display:inline-flex;background:${TEAM_COLOR[u.team]||'#91f423'}">${esc((u.username||'?').slice(0,1).toUpperCase())}</span>`;}
-function applyLanguage(){const d=I18N[me?.language]||I18N.pl;document.querySelectorAll('[data-i18n]').forEach(el=>{if(d[el.dataset.i18n])el.textContent=d[el.dataset.i18n];});document.documentElement.lang=me?.language||'pl';}
+function trazekHtml(character,skin,opts={}){return `<canvas class="trazek3d ${opts.whole?'whole':opts.tiny?'tiny':opts.small?'small':''}" data-character="${character||'chlopak'}" data-skin="${skin||'podstawowy'}" data-anim="${opts.anim||'idle'}" data-live="${opts.live?1:0}" aria-label="TRAZEK 3D"></canvas>`;}
+const EMBLEM_SVG={plomien:'<path d="M12 3c1 4-3 5.5-3 9a4.5 4.5 0 0 0 9 0c0-2-1-3.5-2-5-.3 1.2-1 2-2 2.5C14.5 7 13.5 4.5 12 3z"/><path d="M12 21a2.8 2.8 0 0 1-2.8-2.8c0-1.8 1.6-2.6 2.8-4.2 1.2 1.6 2.8 2.4 2.8 4.2A2.8 2.8 0 0 1 12 21z"/>',
+fala:'<path d="M3 9c2.5-2.5 5-2.5 7.5 0S15.5 11.5 18 9c1-1 2-1.4 3-1.2"/><path d="M3 14c2.5-2.5 5-2.5 7.5 0S15.5 16.5 18 14c1-1 2-1.4 3-1.2"/><path d="M3 19c2.5-2.5 5-2.5 7.5 0s5 2.5 7.5 0c1-1 2-1.4 3-1.2"/>',
+blysk:'<path d="M13 2L5 13h5l-1.5 9L17 10h-5.5L13 2z"/>'};
+const emblemHtml=(team,small)=>`<span class="${small?'emblem-sm':'emblem'} emblem-${team}"><svg viewBox="0 0 24 24" aria-hidden="true">${EMBLEM_SVG[team]||EMBLEM_SVG.blysk}</svg></span>`;
+function avatarHtml(u,cls='avatar-sm'){return u.avatar?`<img class="${cls}" src="${esc(u.avatar)}" alt="">`:`<span class="player-pin" style="display:inline-flex;background:${TEAM_COLOR[u.team]||'#91f423'}">${esc((u.username||'?').slice(0,1).toUpperCase())}</span>`;}
+function coinZ(n){return `<span class="coin-z">Z</span> ${n}`;}
 function showModal(html){$('modalBody').innerHTML=html;$('modal').classList.remove('hidden');}
 $('modalClose').onclick=()=>$('modal').classList.add('hidden');
-const TERMS=`<h2>Regulamin TRAZEN</h2><p>TRAZEN służy do treningu marszu, biegu i roweru oraz przejmowania stref przez drużyny. Nie oszukuj GPS, nie podszywaj się pod innych i nie używaj wulgarnych nicków. Kilometry ponad limit prędkości dyscypliny nie liczą się do stref. Płatności w wersji webowej nie są podłączone, przyciski płatne niczego nie pobierają.</p><h2>Polityka prywatności</h2><p>E-mail, ID gracza, wiek, wzrost i waga nie są publiczne. Lokalizacja na żywo działa tylko po Twoim włączeniu i jest widoczna dla graczy z miasta i 25 km dookoła albo miasta otwartego w Strefach. Wyłączenie lokalizacji usuwa pozycję. Możesz usunąć konto w Profilu.</p>`;
+$('modal').addEventListener('click',e=>{if(e.target===$('modal'))$('modal').classList.add('hidden');});
+const TERMS=`<h2>Regulamin TRAZEN</h2><p>TRAZEN służy do treningu marszu, biegu i roweru oraz przejmowania stref przez drużyny. Nie oszukuj GPS, nie podszywaj się pod innych i nie używaj wulgarnych nicków. Kilometry ponad limit prędkości dyscypliny nie liczą się do stref. Płatności w wersji webowej nie są podłączone, przyciski płatne niczego nie pobierają.</p><h2>Polityka prywatności</h2><p>E-mail, ID gracza, data urodzenia, wiek, wzrost i waga nie są publiczne. Lokalizacja na żywo działa tylko po Twoim włączeniu i jest widoczna dla graczy z miasta i 25 km dookoła albo miasta otwartego w Strefach. Zgody na lokalizację, powiadomienia i marketing są dobrowolne i możesz je wycofać w ustawieniach. Wyłączenie lokalizacji usuwa pozycję. Możesz usunąć konto w Profilu.</p>`;
 $('termsLink').onclick=e=>{e.preventDefault();showModal(TERMS);};
 $('termsBtn').onclick=()=>showModal(TERMS);$('privacyBtn').onclick=()=>showModal(TERMS);
-
-// auth
-let mode='register';
-$('authSwitch').onclick=()=>{mode=mode==='register'?'login':'register';$('regFields').classList.toggle('hidden',mode==='login');$('authTitle').textContent=mode==='register'?'Załóż konto':'Zaloguj się';$('authBtn').textContent=mode==='register'?'Załóż konto':'Zaloguj';$('authSwitch').textContent=mode==='register'?'Mam już konto, zaloguj':'Nie mam konta, załóż';};
-$('authBtn').onclick=async()=>{$('authErr').textContent='';try{const body={email:$('email').value.trim(),password:$('password').value};
- if(mode==='register'){Object.assign(body,{username:$('username').value.trim(),gender:$('gender').value,character:$('character').value,age:$('age').value||null,heightCm:$('heightCm').value||null,weightKg:$('weightKg').value||null,nationality:$('nationality').value,country:$('country').value,city:$('city').value,language:$('language').value,code:$('code').value,marketing:$('marketing').checked,team:document.querySelector('input[name=team]:checked')?.value});if(!body.team)throw new Error('Wybierz drużynę.');}
- const data=await api(mode==='register'?'/api/register':'/api/login',{method:'POST',body:JSON.stringify(body)});me=data.user;enterApp();
-}catch(e){$('authErr').textContent=e.message;}};
-$('logoutBtn').onclick=async()=>{await api('/api/logout',{method:'POST',body:'{}'}).catch(()=>{});location.reload();};
-
 function hideSplash(){const sp=$('splash');if(sp){sp.classList.add('gone');setTimeout(()=>sp.remove(),600);}}
 function goTab(tab){document.querySelector(`#nav button[data-tab="${tab}"]`)?.click();window.scrollTo({top:0});}
+
+/* ===== powitanie, logowanie, rejestracja krok po kroku ===== */
+const reg={email:'',password:'',username:'',firstName:'',lastName:'',team:'',gender:'nie_podaje',character:'chlopak',birthDate:'',age:'',heightCm:'',weightKg:'',nationality:'Polska',country:'Polska',city:'',language:lang,code:'',consentLocation:false,consentNotifications:false,marketing:false,terms:false};
+let regStep=0;
+const REG_STEPS=[
+ {q:'Jaki masz e-mail?',sub:'Na niego zalogujesz się do TRAZEN.',html:()=>`<input id="r-email" type="email" placeholder="E-mail" autocomplete="email" value="${esc(reg.email)}">`,
+  read:()=>{reg.email=$('r-email').value.trim();if(!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(reg.email))throw new Error('Podaj poprawny e-mail.');},
+  check:()=>checkAvailability({email:reg.email})},
+ {q:'Ustaw hasło',sub:'Minimum 8 znaków.',html:()=>`<input id="r-password" type="password" placeholder="Hasło (min. 8 znaków)" autocomplete="new-password" value="${esc(reg.password)}">`,
+  read:()=>{reg.password=$('r-password').value;if(reg.password.length<8)throw new Error('Hasło musi mieć co najmniej 8 znaków.');}},
+ {q:'Jak mają Cię widzieć inni?',sub:'Nazwa użytkownika: 3-24 znaki, litery, cyfry, _ . -',html:()=>`<input id="r-username" placeholder="Nazwa użytkownika" autocomplete="username" value="${esc(reg.username)}">`,
+  read:()=>{reg.username=$('r-username').value.trim();if(!/^[\p{L}\p{N}_.-]{3,24}$/u.test(reg.username))throw new Error('Nazwa użytkownika: 3-24 znaki, litery, cyfry, _ . -');},
+  check:()=>checkAvailability({username:reg.username})},
+ {q:'Jak masz na imię?',sub:'Imię i nazwisko nie są publiczne, jeśli ich nie pokażesz.',optional:true,
+  html:()=>`<input id="r-first" placeholder="Imię" autocomplete="given-name" value="${esc(reg.firstName)}"><input id="r-last" placeholder="Nazwisko" autocomplete="family-name" value="${esc(reg.lastName)}">`,
+  read:()=>{reg.firstName=$('r-first').value.trim();reg.lastName=$('r-last').value.trim();}},
+ {q:'Wybierz drużynę',sub:'Z nią przejmujesz dzielnice i wsie. Zmiana później jest płatna.',
+  html:()=>`<div class="teams">${['plomien','fala','blysk'].map(tm=>`<label><input type="radio" name="r-team" value="${tm}" ${reg.team===tm?'checked':''}>${emblemHtml(tm)}${TEAM_LABEL[tm]}<small>${tm==='plomien'?'czerwoni':tm==='fala'?'niebiescy':'żółci'}</small></label>`).join('')}</div>`,
+  read:()=>{reg.team=document.querySelector('input[name=r-team]:checked')?.value||'';if(!reg.team)throw new Error('Wybierz drużynę: Płomień, Fala albo Błysk.');}},
+ {q:'Twój TRAZEK',sub:'Postać, która biega z Tobą po mapie.',
+  html:()=>`<div class="choice-row">
+   <label><input type="radio" name="r-char" value="chlopak" ${reg.character==='chlopak'?'checked':''}><span class="qic">🧢</span>Chłopak</label>
+   <label><input type="radio" name="r-char" value="dziewczyna" ${reg.character==='dziewczyna'?'checked':''}><span class="qic">🎀</span>Dziewczyna</label></div>
+   <label class="f">Płeć (niepubliczna)</label><select id="r-gender"><option value="nie_podaje">Wolę nie odpowiadać</option><option value="mezczyzna">Mężczyzna</option><option value="kobieta">Kobieta</option></select>`,
+  mount:()=>{$('r-gender').value=reg.gender;},
+  read:()=>{reg.character=document.querySelector('input[name=r-char]:checked')?.value||'chlopak';reg.gender=$('r-gender').value;}},
+ {q:'Kiedy się urodziłeś?',sub:'Data urodzenia i wiek nie są publiczne.',optional:true,
+  html:()=>`<input id="r-birth" type="date" value="${esc(reg.birthDate)}"><p class="muted" id="r-age-out"></p>`,
+  mount:()=>{const upd=()=>{const a=ageFromBirth($('r-birth').value);$('r-age-out').textContent=a?`Wiek: ${a} lat`:'';};$('r-birth').onchange=upd;upd();},
+  read:()=>{reg.birthDate=$('r-birth').value;reg.age=ageFromBirth(reg.birthDate)||'';}},
+ {q:'Wzrost i waga',sub:'Do kalorii. Niepubliczne, możesz pominąć.',optional:true,
+  html:()=>`<div class="grid"><input id="r-height" type="number" placeholder="Wzrost cm" value="${esc(reg.heightCm)}"><input id="r-weight" type="number" placeholder="Waga kg" value="${esc(reg.weightKg)}"></div>`,
+  read:()=>{reg.heightCm=$('r-height').value;reg.weightKg=$('r-weight').value;}},
+ {q:'Skąd jesteś?',sub:'Miasto ustawi Twój region stref i ranking lokalny.',optional:true,
+  html:()=>`<input id="r-city" placeholder="Miasto" value="${esc(reg.city)}"><input id="r-country" placeholder="Kraj" value="${esc(reg.country)}">
+   <input id="r-nationality" placeholder="Narodowość" value="${esc(reg.nationality)}">
+   <label class="f">Język aplikacji</label><select id="r-language"><option value="pl">Polski</option><option value="en">English</option></select>`,
+  mount:()=>{$('r-language').value=reg.language;},
+  read:()=>{reg.city=$('r-city').value.trim();reg.country=$('r-country').value.trim()||'Polska';reg.nationality=$('r-nationality').value.trim();reg.language=$('r-language').value;}},
+ {q:'Zgody',sub:'Wszystkie trzy są dobrowolne. Bez nich konto też działa.',
+  html:()=>`<label class="switch"><span>Lokalizacja<small>Mapa stref wokół Ciebie i gracze na żywo z miasta + 25 km.</small></span><input type="checkbox" id="r-consent-loc" ${reg.consentLocation?'checked':''}></label>
+   <label class="switch"><span>Powiadomienia<small>Zaproszenia, kudosy i przejęcia stref.</small></span><input type="checkbox" id="r-consent-not" ${reg.consentNotifications?'checked':''}></label>
+   <label class="switch"><span>Marketing<small>Nowości i promocje TRAZEN. Możesz wycofać w ustawieniach.</small></span><input type="checkbox" id="r-consent-mkt" ${reg.marketing?'checked':''}></label>
+   <label class="switch"><span>Akceptuję regulamin i politykę prywatności *</span><input type="checkbox" id="r-terms" ${reg.terms?'checked':''}></label>
+   <p class="muted"><a href="#" id="r-terms-link">Przeczytaj regulamin i politykę prywatności</a></p>`,
+  mount:()=>{$('r-terms-link').onclick=e=>{e.preventDefault();showModal(TERMS);};},
+  read:()=>{reg.consentLocation=$('r-consent-loc').checked;reg.consentNotifications=$('r-consent-not').checked;reg.marketing=$('r-consent-mkt').checked;reg.terms=$('r-terms').checked;
+   if(!reg.terms)throw new Error('Żeby założyć konto, zaakceptuj regulamin i politykę prywatności.');}},
+ {q:'Kod polecający',sub:'Masz kod od znajomego? Oboje dostaniecie po 100 TRAZKÓW.',optional:true,last:true,
+  html:()=>`<input id="r-code" placeholder="Kod polecający / bonusowy" value="${esc(reg.code)}">
+   <div class="card" style="margin:14px 0 0"><b>${esc(reg.username||'')}</b> · ${reg.team?emblemHtml(reg.team,true)+TEAM_LABEL[reg.team]:''}<br><span class="muted">${esc(reg.email)}${reg.city?' · '+esc(reg.city):''}${reg.country?', '+esc(reg.country):''}</span></div>`,
+  read:()=>{reg.code=$('r-code').value.trim();}},
+];
+function ageFromBirth(d){if(!d)return null;const b=new Date(d+'T00:00:00');if(isNaN(b))return null;const n=new Date();let a=n.getFullYear()-b.getFullYear();if(n<new Date(n.getFullYear(),b.getMonth(),b.getDate()))a--;return a>=5&&a<=120?a:null;}
+async function checkAvailability(payload){
+ try{const d=await apiFirst(['/api/check','/api/auth/check-availability'],{method:'POST',body:JSON.stringify(payload)});
+  const field=payload.email?d.email:d.username;
+  const taken=d.taken===true||d.available===false||d.exists===true||(field&&field.available===false);
+  if(taken)throw new Error(payload.email?'Ten e-mail jest już zajęty. Zaloguj się albo podaj inny.':'Ta nazwa użytkownika jest już zajęta.');
+  $('regNote').textContent='Wolne. Możesz iść dalej.';
+ }catch(e){if(e.status===404||e.status===405){$('regNote').textContent='Serwer nie obsługuje jeszcze sprawdzania dostępności, sprawdzimy przy zakładaniu konta.';return;}throw e;}}
+function showAuth(view){for(const v of['welcomeView','loginView','registerView'])$(v).classList.toggle('hidden',v!==view);}
+function renderRegStep(){const st=REG_STEPS[regStep];
+ $('stepCount').textContent=`Krok ${regStep+1} z ${REG_STEPS.length}`;
+ $('stepBar').style.width=Math.round((regStep+1)/REG_STEPS.length*100)+'%';
+ $('stepBody').innerHTML=`<div class="step-q">${esc(st.q)}</div><p class="muted" style="margin:0 0 12px">${esc(st.sub||'')}</p>${st.html()}`;
+ $('regErr').textContent='';$('regNote').textContent='';
+ $('stepBack').textContent=regStep===0?'Powitanie':'Wstecz';
+ $('stepSkip').classList.toggle('hidden',!st.optional);
+ $('stepNext').textContent=st.last?'Załóż konto':'Dalej';
+ if(st.mount)st.mount();
+ const first=$('stepBody').querySelector('input:not([type=radio]):not([type=checkbox]),select');if(first&&innerWidth>700)first.focus();}
+async function regAdvance(skip){const st=REG_STEPS[regStep];$('regErr').textContent='';
+ try{if(!skip){st.read();if(st.check)await st.check();}
+  if(st.last){await doRegister();return;}
+  regStep++;renderRegStep();
+ }catch(e){$('regErr').textContent=e.message;}}
+async function doRegister(){$('stepNext').disabled=true;
+ try{const body={email:reg.email,password:reg.password,username:reg.username,team:reg.team,gender:reg.gender,character:reg.character,
+   firstName:reg.firstName,lastName:reg.lastName,dateOfBirth:reg.birthDate||null,birthDate:reg.birthDate||null,age:reg.age||null,heightCm:reg.heightCm||null,weightKg:reg.weightKg||null,
+   nationality:reg.nationality,country:reg.country,city:reg.city,language:reg.language,code:reg.code,marketing:reg.marketing,
+   consentLocation:reg.consentLocation,consentNotifications:reg.consentNotifications,
+   settings:{marketing:reg.marketing,location:reg.consentLocation,notifications:reg.consentNotifications}};
+  const data=await api('/api/register',{method:'POST',body:JSON.stringify(body)});
+  me=data.user;localStorage.setItem('trazen_seen','1');
+  if(reg.consentNotifications&&'Notification'in window&&Notification.permission==='default')Notification.requestPermission().catch(()=>{});
+  enterApp();
+  if(reg.consentLocation)setTimeout(()=>{if(!sharing)$('gpsBtn').click();},600);
+ }catch(e){$('regErr').textContent=e.message;}finally{$('stepNext').disabled=false;}}
+$('stepNext').onclick=()=>regAdvance(false);
+$('stepSkip').onclick=()=>regAdvance(true);
+$('stepBack').onclick=()=>{try{REG_STEPS[regStep].read();}catch{}if(regStep===0)showAuth('welcomeView');else{regStep--;renderRegStep();}};
+$('welcomeRegister').onclick=()=>{localStorage.setItem('trazen_seen','1');showAuth('registerView');renderRegStep();};
+$('welcomeLogin').onclick=()=>{localStorage.setItem('trazen_seen','1');showAuth('loginView');};
+$('loginToRegister').onclick=()=>{showAuth('registerView');renderRegStep();};
+$('registerToLogin').onclick=()=>showAuth('loginView');
+$('loginBtn').onclick=async()=>{$('loginErr').textContent='';$('loginBtn').disabled=true;
+ try{const data=await api('/api/login',{method:'POST',body:JSON.stringify({email:$('loginEmail').value.trim(),password:$('loginPassword').value})});
+  me=data.user;localStorage.setItem('trazen_seen','1');enterApp();
+ }catch(e){$('loginErr').textContent=e.message;}finally{$('loginBtn').disabled=false;}};
+$('loginPassword').addEventListener('keydown',e=>{if(e.key==='Enter')$('loginBtn').click();});
+$('logoutBtn').onclick=async()=>{await api('/api/logout',{method:'POST',body:'{}'}).catch(()=>{});location.reload();};
+
+/* ===== wejscie do aplikacji i nawigacja ===== */
+const TABS=['home','activities','friends','train','zones','challenges','profile'];
 function enterApp(){
  hideSplash();$('auth').classList.add('hidden');$('app').classList.remove('hidden');$('nav').classList.remove('hidden');$('topbar').classList.remove('hidden');
- applyLanguage();renderProfile();
- if(!map){map=L.map('map').setView([52.1,19.4],6);L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{attribution:'© OpenStreetMap'}).addTo(map);L.control.scale().addTo(map);}
- setTimeout(()=>map.invalidateSize(),200);
- refreshLive();refreshZones();refreshFriends();refreshRanking();refreshChallenges();refreshShop();refreshNotifications();
- intervals.forEach(clearInterval);intervals=[setInterval(refreshLive,5000),setInterval(refreshFriends,15000),setInterval(refreshNotifications,20000)];
+ applyLanguage(me.language||lang);renderProfile();restoreTraining();
+ if(!map){map=L.map('map',{zoomControl:false}).setView([52.1,19.4],6);
+  L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{attribution:'© OpenStreetMap'}).addTo(map);L.control.scale().addTo(map);
+  map.on('moveend',()=>{desiredView={lat:map.getCenter().lat,lng:map.getCenter().lng,zoom:map.getZoom()};});}
+ updateMapVisibility();
+ refreshAll();loadGoal();
+ intervals.forEach(clearInterval);
+ intervals=[setInterval(()=>{refreshLive();if(viewCenter)refreshZones();},5000),
+  setInterval(refreshFriends,15000),setInterval(refreshNotifications,20000)];
+ if(me.city&&!pos&&!viewCenter)previewCity(me.city,me.country||'Polska',{silent:true,ownRegion:true});
 }
-document.querySelectorAll('#nav button').forEach(b=>b.onclick=()=>{document.querySelectorAll('#nav button').forEach(x=>x.classList.toggle('on',x===b));for(const t of['home','map','challenges','friends','profile'])$('tab-'+t).classList.toggle('hidden',t!==b.dataset.tab);
- if(b.dataset.tab==='map')setTimeout(()=>map.invalidateSize(),100);if(b.dataset.tab==='friends')refreshFriends();if(b.dataset.tab==='home'){refreshRanking();refreshFriends();}if(b.dataset.tab==='challenges')refreshChallenges();if(b.dataset.tab==='profile'){renderProfile();refreshShop();}});
+function refreshAll(){refreshLive();refreshZones();refreshFriends();refreshRanking();refreshChallenges();refreshShop();refreshNotifications();refreshCountryRanking();refreshPlanToday();refreshTeamPodium();}
+async function refreshPlanToday(){if(!me)return;
+ try{const d=await api('/api/plan/today');const p=d.planToday;if(!p)return;
+  if(p.suggestedKm>0)$('todayTitle').textContent=`Bieg swobodny · ${fmtKm(p.suggestedKm)} km`;
+  const sub=document.querySelector('.today-card .muted');if(sub&&p.message)sub.textContent=p.message;
+ }catch{}}
+async function refreshTeamPodium(){if(!me)return;
+ try{const d=await api(`/api/teams/podium?discipline=${discipline}`);const teams=d.teams||d.podium||[];
+  if(!teams.length)return;
+  const html=teams.map((x,i)=>`<div style="border-top:4px solid ${TEAM_COLOR[x.team]}"><span class="muted">${i+1}. ${(x.teamLabel||TEAM_LABEL[x.team]).toUpperCase()}</span><b>${fmtKm(x.km)} km</b><span class="muted">${x.zonesHeld??0} stref · ${x.players??0} graczy</span></div>`).join('');
+  teamPodiumFromServer=true;$('zoneTeamPodium').innerHTML=html;$('homeTeamPodium').innerHTML=html;
+ }catch{}}
+document.querySelectorAll('#nav button').forEach(b=>b.onclick=()=>{
+ document.querySelectorAll('#nav button').forEach(x=>x.classList.toggle('on',x===b));
+ for(const tname of TABS)$('tab-'+tname).classList.toggle('hidden',tname!==b.dataset.tab);
+ if(b.dataset.tab==='train'||b.dataset.tab==='zones')mountMap(b.dataset.tab);
+ if(b.dataset.tab==='friends')refreshFriends();
+ if(b.dataset.tab==='activities')renderActivities();
+ if(b.dataset.tab==='home'){renderHome();refreshRanking();}
+ if(b.dataset.tab==='challenges'){refreshChallenges();refreshCountryRanking();}
+ if(b.dataset.tab==='profile'){renderProfile();refreshShop();}
+ window.scrollTo({top:0});});
+function mountMap(tab){const wrap=$('mapWrap');
+ $(tab==='train'?'trainMapSlot':'zonesMapSlot').appendChild(wrap);
+ wrap.classList.toggle('train-mode',tab==='train');wrap.classList.toggle('zones-mode',tab==='zones');
+ updateMapVisibility();
+ setTimeout(()=>{if(!map)return;map.invalidateSize();
+  if(desiredView)map.setView([desiredView.lat,desiredView.lng],desiredView.zoom);
+  else if(viewCenter)map.setView([viewCenter.lat,viewCenter.lng],12);
+  else if(pos)map.setView([pos.lat,pos.lng],15);},80);}
 $('plusBtn').onclick=()=>{goTab('friends');setTimeout(()=>$('friendSearch').focus(),150);};
 $('friendPlus').onclick=()=>{window.scrollTo({top:0,behavior:'smooth'});setTimeout(()=>$('friendSearch').focus(),200);};
-$('homeFriendsBtn').onclick=()=>goTab('friends');
+$('who').onclick=()=>goTab('profile');
+$('homeAvatarBtn').onclick=()=>goTab('profile');
 $('profileRankBtn').onclick=()=>{goTab('home');setTimeout(()=>$('rankingAnchor').scrollIntoView({behavior:'smooth'}),120);};
-document.querySelectorAll('[data-quick]').forEach(b=>b.onclick=()=>{document.querySelector(`.disc[data-d="${b.dataset.quick}"]`)?.click();goTab('map');});
-$('bellBtn').onclick=async()=>{if(!me)return;const d=await api('/api/notifications');showModal('<h2>Powiadomienia</h2>'+(d.notifications.length?d.notifications.map(n=>`<p>${esc(n.text)}<br><span class="muted">${new Date(n.createdAt).toLocaleString('pl-PL')}</span></p>`).join(''):'<p>Brak powiadomień.</p>'));await api('/api/notifications/read',{method:'POST',body:'{}'});refreshNotifications();};
-async function refreshNotifications(){if(!me)return;try{const d=await api('/api/notifications');const n=d.notifications.filter(x=>!x.read).length;$('bellBadge').textContent=n;$('bellBadge').classList.toggle('hidden',!n);}catch{}}
+$('progressRankBtn').onclick=()=>$('profileRankBtn').click();
+$('countryRankBtn').onclick=()=>{goTab('home');setTimeout(()=>$('rankingAnchor').scrollIntoView({behavior:'smooth'}),120);};
+document.querySelectorAll('[data-quick]').forEach(b=>b.onclick=()=>{setDiscipline(b.dataset.quick);goTab('train');});
+$('todayStart').onclick=()=>{setDiscipline('bieg');goTab('train');};
+$('todayManual').onclick=()=>{goTab('activities');setTimeout(()=>$('manualCard').scrollIntoView({behavior:'smooth'}),100);};
+$('todayHistory').onclick=()=>goTab('activities');
+$('homeActivitiesBtn').onclick=()=>goTab('activities');
+$('friendsActivitiesBtn').onclick=()=>goTab('activities');
+$('activitiesPlus').onclick=()=>$('manualCard').scrollIntoView({behavior:'smooth'});
+$('homeZonesBtn').onclick=()=>goTab('zones');
+$('homeChallengesBtn').onclick=()=>goTab('challenges');
+$('myZonesBtn').onclick=()=>goTab('zones');
+$('editProfileBtn').onclick=()=>{showProfileSub('more');setTimeout(()=>$('pFirstName').scrollIntoView({behavior:'smooth',block:'center'}),80);};
+$('dressBtn').onclick=()=>{showProfileSub('more');setTimeout(()=>$('wardrobeCard').scrollIntoView({behavior:'smooth'}),80);};
+$('profileAddManual').onclick=()=>{goTab('activities');setTimeout(()=>$('manualCard').scrollIntoView({behavior:'smooth'}),100);};
+function showProfileSub(name){document.querySelectorAll('[data-psub]').forEach(b=>b.classList.toggle('on',b.dataset.psub===name));
+ for(const n of['progress','activities','more'])$('psub-'+n).classList.toggle('hidden',n!==name);
+ if(name==='activities')renderProfileActivities();}
+document.querySelectorAll('[data-psub]').forEach(b=>b.onclick=()=>showProfileSub(b.dataset.psub));
+$('bellBtn').onclick=async()=>{if(!me)return;try{const d=await api('/api/notifications');
+ showModal('<h2>Powiadomienia</h2>'+(d.notifications.length?d.notifications.map(n=>`<p>${esc(n.text)}<br><span class="muted">${new Date(n.createdAt).toLocaleString('pl-PL')}</span></p>`).join(''):'<p>Brak powiadomień.</p>'));
+ await api('/api/notifications/read',{method:'POST',body:'{}'});refreshNotifications();}catch(e){showModal('<h2>Powiadomienia</h2><p class="err">'+esc(e.message)+'</p>');}};
+async function refreshNotifications(){if(!me)return;try{const d=await api('/api/notifications');const n=d.notifications.filter(x=>!x.read).length;
+ $('bellBadge').textContent=n;$('bellBadge').classList.toggle('hidden',!n);}catch{}}
 
-// GPS and zones
-async function reverseGeocode(lat,lng){try{const r=await fetch(`https://nominatim.openstreetmap.org/reverse?format=jsonv2&lat=${lat}&lon=${lng}&zoom=14&accept-language=pl,en`);const d=await r.json();const a=d.address||{};city=a.city||a.town||a.village||a.municipality||'';country=a.country||country;const district=a.suburb||a.neighbourhood||a.city_district||a.borough||city;zone=city?{zoneKey:`${country}|${city}|${district}`.toLowerCase(),zoneName:district,city,country}:null;$('zoneNow').textContent=zone?`Strefa: ${district}, ${city}, ${country}`:'';}catch{}}
-async function publishPresence(){if(!sharing||!pos)return;await api('/api/presence',{method:'POST',body:JSON.stringify({share:true,lat:pos.lat,lng:pos.lng,city,country,training:training&&!paused,discipline})}).catch(()=>{});}
+/* ===== Dziś, cel tygodniowy, ranking ===== */
+const weekStart=(d=new Date())=>{const x=new Date(d);x.setHours(0,0,0,0);x.setDate(x.getDate()-((x.getDay()+6)%7));return x;};
+function renderHome(){if(!me)return;const now=new Date(),h=now.getHours();
+ $('homeGreeting').textContent=(h<5?'Dobry wieczór':h<12?'Dzień dobry':h<18?'Dzień dobry':'Dobry wieczór')+', '+me.username;
+ $('homeDate').textContent=now.toLocaleDateString(lang==='en'?'en-GB':'pl-PL',{weekday:'long',day:'numeric',month:'long'});
+ $('homeStreakPill').textContent=`🔥 ${me.streak||0} ${me.streak===1?'dzień':'dni'} serii`;
+ const ws=weekStart(),labels=['PO','WT','ŚR','CZ','PT','SO','NI'],dayNames=['Poniedziałek','Wtorek','Środa','Czwartek','Piątek','Sobota','Niedziela'];
+ const perDay=Array.from({length:7},(_,i)=>{const d=new Date(ws);d.setDate(d.getDate()+i);
+  const acts=myActivities.filter(a=>new Date(a.createdAt).toDateString()===d.toDateString());
+  return{d,km:acts.reduce((s,a)=>s+(+a.creditedKm||0),0),count:acts.length};});
+ const calHtml=perDay.map((x,i)=>`<div class="${x.d.toDateString()===now.toDateString()?'today':''} ${x.count?'done':''}">${labels[i]}<b>${x.d.getDate()}</b><i class="${x.count?'':'off'}"></i></div>`).join('');
+ $('weekCal').innerHTML=calHtml;$('streakCal').innerHTML=calHtml;
+ $('streakCardTitle').textContent=`${me.streak||0} ${me.streak===1?'dzień':'dni'} serii`;
+ $('streakCardText').textContent='Zrób dziś aktywność, żeby utrzymać serię. Rekord serii liczony jest z dni z treningiem.';
+ $('weekSummary').textContent=`${fmtKm(weekKm)} km · ${perDay.reduce((s,x)=>s+x.count,0)} aktywności`;
+ $('weekDays').innerHTML=perDay.map((x,i)=>`<div class="day-row"><span><b>${dayNames[i]}</b> <span class="muted">${x.d.getDate()}.</span></span><span class="muted">${x.count?`${x.count} akt. · <b style="color:#fff">${fmtKm(x.km)} km</b>`:x.d>now?'Przed Tobą':'Dziś jeszcze nic'}</span></div>`).join('');
+ const maxKm=Math.max(0.1,...perDay.map(x=>x.km));
+ $('weekBars').innerHTML=perDay.map((x,i)=>`<div style="flex:1;text-align:center"><div style="background:${x.km?'var(--green)':'#2a2a2a'};border-radius:6px 6px 0 0;height:${Math.max(4,Math.round(x.km/maxKm*44))}px"></div><div class="muted" style="font-size:11px;margin-top:4px">${fmtKm(x.km)}<br>${labels[i]}</div></div>`).join('');
+ renderGoal();renderTeamPodium($('homeTeamPodium'));renderProgress();}
+function renderGoal(){const pct=goalKm?Math.min(100,Math.round(weekKm/goalKm*100)):0;
+ $('goalBar').style.width=pct+'%';
+ $('goalText').textContent=goalKm?`Cel tygodniowy: ${goalKm} km · zrobione ${fmtKm(weekKm)} km (${pct}%)`:`W tym tygodniu masz ${fmtKm(weekKm)} km. Ustal cel poniżej.`;
+ $('planSummary').textContent=goalKm?`Cel tygodniowy: ${goalKm} km · zrobione ${fmtKm(weekKm)} km (${pct}%)`:'Nie masz jeszcze celu tygodniowego.';
+ if(goalKm&&document.activeElement!==$('goalInput'))$('goalInput').value=goalKm;}
+async function loadGoal(){if(!me)return;
+ try{const d=await apiFirst(['/api/goal','/api/goal/weekly']);goalKm=d.goalKm??d.goal?.km??d.weeklyGoalKm??d.weeklyGoal?.goalKm??me.weeklyGoalKm??null;}
+ catch(e){const local=localStorage.getItem('trazen_goal_'+me.id);goalKm=local?+local:null;
+  if(e.status===404)$('goalMsg').textContent=goalKm?'Cel zapisany tylko na tym urządzeniu. Serwer nie obsługuje jeszcze /api/goal.':'Serwer nie obsługuje jeszcze celu tygodniowego. Cel zapiszemy na tym urządzeniu.';}
+ renderGoal();}
+$('goalBtn').onclick=async()=>{const km=parseFloat(String($('goalInput').value).replace(',','.'));
+ if(!km||km<1||km>1000){$('goalMsg').textContent='Podaj cel od 1 do 1000 km.';return;}
+ goalKm=km;localStorage.setItem('trazen_goal_'+me.id,String(km));renderGoal();
+ try{const d=await apiFirst(['/api/goal','/api/goal/weekly'],{method:'POST',body:JSON.stringify({goalKm:km,weeklyGoalKm:km})});
+  goalKm=d.goalKm??d.goal?.km??d.weeklyGoal?.goalKm??km;if(d.user)me=d.user;renderGoal();$('goalMsg').textContent=`Cel tygodniowy ustalony: ${goalKm} km.`;
+ }catch(e){$('goalMsg').textContent=e.status===404?`Cel ${km} km zapisany na tym urządzeniu. Serwer nie obsługuje jeszcze celu tygodniowego, więc na innym urządzeniu go nie zobaczysz.`:'Błąd zapisu celu na serwerze: '+e.message+' Cel jest zapisany na tym urządzeniu.';}};
+function teamTotalsFromZones(){const tot={plomien:0,fala:0,blysk:0},held={plomien:0,fala:0,blysk:0};
+ for(const z of lastZones){const tt=zoneTotals(z);for(const tm of Object.keys(tot))tot[tm]+=tt[tm]||0;if(z.owner)held[z.owner]++;}
+ return{tot,held};}
+function renderTeamPodium(el){if(!el)return;const{tot,held}=teamTotalsFromZones();
+ const order=Object.keys(tot).sort((a,b)=>tot[b]-tot[a]);
+ if(!teamPodiumFromServer)el.innerHTML=order.map((tm,i)=>`<div style="border-top:4px solid ${TEAM_COLOR[tm]}"><span class="muted">${i+1}. ${TEAM_LABEL[tm].toUpperCase()}</span><b>${fmtKm(tot[tm])} km</b><span class="muted">${held[tm]} stref</span></div>`).join('');
+ const mine=held[me?.team]||0,total=lastZones.length;
+ $('homeZonesText').textContent=total?`Drużyna ${TEAM_LABEL[me.team]} trzyma ${mine} z ${total} stref w regionie ${viewCity||city||me.city||''} (${DISC_LABEL[discipline]}).`:'Włącz lokalizację albo wybierz miasto w Strefach, żeby zobaczyć dzielnice i wsie.';}
+async function refreshRanking(){if(!me)return;
+ try{const q=`scope=${$('rankScope').value}&period=${$('rankPeriod').value}&discipline=${$('rankDisc').value}`;
+  const d=await api('/api/rankings?'+q);rankRows=d.rankings||[];renderRanking();
+ }catch(e){$('rankings').innerHTML=`<p class="err">${esc(e.message)}</p>`;}}
+function renderRanking(){const q=normName($('rankSearch').value);
+ const rows=rankRows.filter(u=>!q||normName(u.username).includes(q));
+ const podium=rows.slice(0,3);
+ $('podium').innerHTML=podium.length?podium.map((u,i)=>`<div class="card ${i===0?'first':''}"><button class="avatar-btn" data-profile="${u.id}">${avatarHtml(u)}</button><div class="big">${i+1}</div><b>${esc(u.username)}</b><br>${emblemHtml(u.team,true)}${esc(u.teamLabel||TEAM_LABEL[u.team])}<br>${fmtKm(u.km)} km<br><span class="muted">Poziom ${u.level}</span>${trazekHtml(u.character,u.skin,{tiny:true})}</div>`).join(''):'<p class="muted">Brak graczy pasujących do filtrów.</p>';
+ $('rankings').innerHTML=rows.length?rows.map((u,i)=>`<button class="rank-row" data-profile="${u.id}"><span class="pos">${i+1}</span>${avatarHtml(u)}<span class="grow"><b>${esc(u.username)}</b><br><span class="muted">${emblemHtml(u.team,true)}${esc(u.teamLabel||TEAM_LABEL[u.team])} · poziom ${u.level}${u.city?' · '+esc(u.city):''}</span></span><span class="km">${fmtKm(u.km)} km</span></button>`).join(''):'<p class="muted">Nikogo nie znalazłem.</p>';
+ bindProfileButtons($('tab-home'));}
+['rankScope','rankPeriod','rankDisc'].forEach(id=>$(id).onchange=refreshRanking);
+$('rankSearch').addEventListener('input',renderRanking);
+function bindProfileButtons(root){(root||document).querySelectorAll('[data-profile]').forEach(b=>b.onclick=e=>{e.stopPropagation();openUserProfile(b.dataset.profile);});}
+async function openUserProfile(userId){if(!userId)return;
+ if(me&&userId===me.id){goTab('profile');return;}
+ const known=rankRows.find(u=>u.id===userId)||friendCache.find(u=>u.id===userId);
+ showModal('<p class="muted">Ładuję profil...</p>');
+ try{const uname=known?.username||userId;
+  const d=await apiFirst(['/api/users/profile?username='+encodeURIComponent(uname),'/api/users/'+encodeURIComponent(uname)]);
+  const u=d.user||d.profile||d;renderUserProfileModal({...known,...u,id:known?.id||u.id},d.activities||u.recentActivities||u.activitiesList||[]);
+ }catch(e){
+  if(known)renderUserProfileModal(known,[],e.status===404?'Serwer nie obsługuje jeszcze /api/users/profile, pokazuję dane z rankingu i listy znajomych.':e.message);
+  else showModal(`<h2>Profil</h2><p class="err">${esc(e.message)}</p>`);}}
+let friendCache=[];
+function renderUserProfileModal(u,acts,note){const isFriend=friendCache.some(f=>f.id===u.id);
+ showModal(`<div style="text-align:center">${avatarHtml(u,'avatar')}<h2 style="margin:10px 0 2px">${esc(u.username)}</h2>
+  <p>${emblemHtml(u.team,true)}Drużyna ${esc(u.teamLabel||TEAM_LABEL[u.team]||'')}${u.moderator?' · Moderator':''}${u.premium?' · Premium':''}</p>
+  ${trazekHtml(u.character,u.skin,{small:true,live:true})}
+  <p><span class="pill">Poziom ${u.level||1}</span><span class="pill">${fmtKm(u.totalKm??u.km??0)} km</span><span class="pill">Seria ${u.streak||0} dni</span><span class="pill">${u.activities||0} aktywności</span></p>
+  ${u.city?`<p class="muted">${esc(u.city)}${u.country?', '+esc(u.country):''}</p>`:''}
+  <p class="muted">Obserwujący: ${u.followersCount??0} · Obserwowani: ${u.followingCount??0}</p>
+  ${isFriend||u.relation==='friends'?'<p class="ok">✓ Znajomy</p>':`<button class="btn" id="modalAddFriend">Dodaj do znajomych</button>`}
+  <button class="btn2" id="modalFollow" style="width:100%;margin-top:8px">${u.isFollowing?'Przestań obserwować':'Obserwuj'}</button>
+  ${note?`<p class="muted">${esc(note)}</p>`:''}</div>
+  <h4>Ostatnie aktywności</h4>${acts&&acts.length?acts.slice(0,10).map(a=>activityCard(a,false)).join(''):'<p class="muted">Brak publicznych aktywności z GPS.</p>'}`);
+ const add=$('modalAddFriend');if(add)add.onclick=async()=>{try{await api('/api/friends/request',{method:'POST',body:JSON.stringify({userId:u.id})});add.textContent='Zaproszenie wysłane';add.disabled=true;refreshFriends();}catch(e){alert(e.message);}};
+ const fol=$('modalFollow');if(fol)fol.onclick=async()=>{try{const d=await api(u.isFollowing?'/api/unfollow':'/api/follow',{method:'POST',body:JSON.stringify({userId:u.id,username:u.username})});
+  u.isFollowing=d.following;fol.textContent=u.isFollowing?'Przestań obserwować':'Obserwuj';}catch(e){alert(e.message);}};
+ bindActivityButtons($('modalBody'));}
+async function refreshCountryRanking(){if(!me)return;
+ try{const d=await api(`/api/rankings?scope=country&period=month&discipline=all&country=${encodeURIComponent(me.country||'Polska')}`);
+  const rows=(d.rankings||[]).filter(u=>normName(u.country||'')===normName(me.country||'Polska'));
+  const list=rows.length?rows:(d.rankings||[]);
+  const myIdx=list.findIndex(u=>u.id===me.id);
+  $('countryRanking').innerHTML=`<b style="color:#fff">Ten miesiąc · ${esc(me.country||'Polska')}</b><br>`+
+   (myIdx>=0?`Jesteś #${myIdx+1} z ${list.length} · ${fmtKm(list[myIdx].km)} km. `:'')+
+   `Top 3 dostaje Premium na 30 dni.<br>`+list.slice(0,3).map((u,i)=>`#${i+1} ${esc(u.username)} · ${fmtKm(u.km)} km`).join('<br>');
+ }catch(e){$('countryRanking').textContent='Nie udało się pobrać rankingu kraju: '+e.message;}}
+
+/* ===== mapa, GPS, strefy ===== */
+function setDiscipline(d){discipline=d;
+ document.querySelectorAll('.disc').forEach(x=>x.classList.toggle('on',x.dataset.d===d));
+ document.querySelectorAll('[data-zdisc]').forEach(x=>x.classList.toggle('on',x.dataset.zdisc===d));
+ $('zonesDiscLabel').textContent=DISC_LABEL[d];$('mapRankDiscLabel').textContent=DISC_LABEL[d];
+ if(me){refreshZones();refreshMapRanking();refreshTeamPodium();}}
+document.querySelectorAll('.disc').forEach(b=>b.onclick=()=>setDiscipline(b.dataset.d));
+document.querySelectorAll('[data-zdisc]').forEach(b=>b.onclick=()=>setDiscipline(b.dataset.zdisc));
+function updateMapVisibility(){const visible=sharing||!!viewCenter||training;
+ $('mapHidden').classList.toggle('hidden',visible);
+ $('gpsReady').textContent=sharing?'● GPS aktywny':'● GPS nieaktywny';
+ $('liveOverlay').textContent=sharing?'Gracze na żywo: włączone':'Gracze na żywo: wyłączone';
+ if(map&&visible)setTimeout(()=>map.invalidateSize(),60);}
+function regionLabel(){const name=viewCity||city||me?.city||'';
+ $('regionName').textContent=name?`${name}${viewCenter&&!sharing?' (podgląd)':''} i wsie w promieniu 25 km`:'Wykryj okolicę albo wybierz miasto';
+ $('regionSub').textContent=sharing?`Wykryto Twoją okolicę: ${city||name}${country?', '+country:''}. Strefy: miasto i wsie w promieniu 25 km.`
+  :viewCity?`Podgląd regionu ${viewCity}${viewCountry?', '+viewCountry:''}. Gracze na żywo i strefy odświeżają się co 5 sekund. Twoja pozycja nie jest udostępniana.`
+  :'Strefy działają na całym świecie: miasto i wsie w promieniu 25 km. Bez zgody na lokalizację Twój region się nie wyświetla, możesz obejrzeć inny kraj i miasto.';}
+async function geocodeCity(qCity,qCountry){
+ const key='trazen_geo_'+normName(qCity)+'|'+normName(qCountry);
+ try{const hit=JSON.parse(localStorage.getItem(key)||'null');if(hit&&hit.lat)return hit;}catch{}
+ const cc=COUNTRY_CC[normName(qCountry)];
+ const params=new URLSearchParams({format:'jsonv2',limit:'5',addressdetails:'1','accept-language':'pl,en',q:[qCity,qCountry].filter(Boolean).join(', ')});
+ if(cc)params.set('countrycodes',cc);
+ const r=await fetch('https://nominatim.openstreetmap.org/search?'+params);
+ if(!r.ok)throw new Error('Geokodowanie niedostępne ('+r.status+').');
+ const list=await r.json();
+ if(!list.length)throw new Error('Nie znalazłem takiego miasta. Sprawdź pisownię, np. Kraków, Polska.');
+ const wanted=normName(qCity);
+ const pick=list.find(x=>{const a=x.address||{};return [a.city,a.town,a.village,a.municipality,a.county].some(v=>normName(v)===wanted);})
+  ||list.find(x=>x.class==='place'||x.class==='boundary')||list[0];
+ const out={lat:+pick.lat,lng:+pick.lon,displayName:pick.display_name,
+  city:(pick.address&&(pick.address.city||pick.address.town||pick.address.village||pick.address.municipality))||qCity,
+  country:(pick.address&&pick.address.country)||qCountry};
+ if(!isFinite(out.lat)||!isFinite(out.lng))throw new Error('Geokodowanie zwróciło złe współrzędne.');
+ localStorage.setItem(key,JSON.stringify(out));return out;}
+async function previewCity(qCity,qCountry,opts={}){
+ try{const g=await geocodeCity(qCity,qCountry);
+  viewCenter={lat:g.lat,lng:g.lng};viewCity=g.city||qCity;viewCountry=g.country||qCountry||'';
+  desiredView={lat:g.lat,lng:g.lng,zoom:qCity?12:6};
+  $('citySearch').value=viewCity;$('countrySearch').value=viewCountry;
+  $('zoneCitySearch').value=viewCity;$('zoneCountrySearch').value=viewCountry;
+  if(map){map.invalidateSize();map.setView([g.lat,g.lng],desiredView.zoom);}
+  $('gpsState').textContent=opts.ownRegion&&!sharing?`Podgląd Twojego regionu: ${viewCity}${viewCountry?', '+viewCountry:''} i 25 km dookoła. Włącz lokalizację, żeby widzieć siebie i graczy na żywo.`
+   :`Podgląd: ${viewCity}${viewCountry?', '+viewCountry:''} i 25 km dookoła. Odświeżanie co 5 sekund.`;
+  updateMapVisibility();regionLabel();refreshLive();refreshZones();refreshMapRanking();
+  return g;
+ }catch(e){if(!opts.silent)$('gpsState').textContent=e.message;regionLabel();return null;}}
+$('cityBtn').onclick=()=>previewCity($('citySearch').value.trim(),$('countrySearch').value.trim());
+$('zoneCityBtn').onclick=()=>previewCity($('zoneCitySearch').value.trim(),$('zoneCountrySearch').value.trim());
+$('otherRegionBtn').onclick=()=>{$('otherRegionBox').classList.toggle('hidden');setTimeout(()=>$('zoneCitySearch').focus(),80);};
+$('wholeWorldBtn').onclick=()=>{viewCenter={lat:52.1,lng:19.4};viewCity='';viewCountry='';desiredView={lat:52.1,lng:19.4,zoom:6};
+ if(map)map.setView([52.1,19.4],6);$('gpsState').textContent='Cały świat: wpisz miasto, żeby zobaczyć jego dzielnice i wsie w promieniu 25 km.';
+ updateMapVisibility();regionLabel();refreshLive();refreshZones();};
+$('myCityBtn').onclick=async()=>{if(pos&&sharing){viewCenter=null;viewCity='';viewCountry='';desiredView={lat:pos.lat,lng:pos.lng,zoom:15};
+   if(map)map.setView([pos.lat,pos.lng],15);updateMapVisibility();regionLabel();refreshLive();refreshZones();return;}
+  if(me?.city)await previewCity(me.city,me.country||'Polska',{ownRegion:true});
+  else $('gpsState').textContent='Nie znamy Twojego miasta. Włącz lokalizację albo wpisz miasto.';};
+$('detectRegionBtn').onclick=()=>{if(sharing)$('myCityBtn').click();else $('gpsBtn').click();};
+$('mapHiddenGps').onclick=()=>$('gpsBtn').click();
+$('zoomIn').onclick=()=>map&&map.zoomIn();
+$('zoomOut').onclick=()=>map&&map.zoomOut();
+$('defaultViewBtn').onclick=()=>{const c=viewCenter||pos;if(!c||!map)return;
+ desiredView={lat:c.lat,lng:c.lng,zoom:viewCenter?12:15};map.setView([c.lat,c.lng],desiredView.zoom);};
+$('centerBtn').onclick=()=>{if(pos&&map){desiredView={lat:pos.lat,lng:pos.lng,zoom:16};map.setView([pos.lat,pos.lng],16);}
+ else $('gpsState').textContent='Celownik działa po włączeniu lokalizacji.';};
+let heading=null;
+$('compassBtn').onclick=async()=>{
+ const start=()=>{window.addEventListener('deviceorientationabsolute',onHeading,true);window.addEventListener('deviceorientation',onHeading,true);
+  $('gpsState').textContent='Strzałka kierunku włączona. Obróć telefon, strzałka pokaże kierunek.';};
+ if(window.DeviceOrientationEvent&&typeof DeviceOrientationEvent.requestPermission==='function'){
+  try{const res=await DeviceOrientationEvent.requestPermission();if(res==='granted')start();else $('gpsState').textContent='Telefon odmówił dostępu do kompasu.';}
+  catch{$('gpsState').textContent='Kompas niedostępny w tej przeglądarce.';}
+ }else start();};
+function onHeading(e){const h=e.webkitCompassHeading??(e.alpha!=null?360-e.alpha:null);if(h==null)return;heading=h;
+ $('compassBtn').style.transform=`rotate(${Math.round(h-90)}deg)`;}
+async function reverseGeocode(lat,lng){try{
+ const r=await fetch(`https://nominatim.openstreetmap.org/reverse?format=jsonv2&lat=${lat}&lon=${lng}&zoom=14&addressdetails=1&accept-language=pl,en`);
+ const d=await r.json();const a=d.address||{};
+ city=a.city||a.town||a.village||a.municipality||city;country=a.country||country;
+ const district=a.suburb||a.neighbourhood||a.city_district||a.borough||a.village||city;
+ if(city&&district)zone={zoneKey:`${country}|${city}|${district}`.toLowerCase(),zoneName:district,city,country};
+ $('zoneNow').textContent=zone?`Strefa: ${district}, ${city}, ${country}`:'';
+ $('zoneOverlay').textContent=zone?`📍 ${district} · strefa ${DISC_LABEL[discipline]}`:'Strefa: nieznana';
+ regionLabel();
+}catch{}}
+async function fetchWeather(){if(!pos)return;
+ try{const d=await api(`/api/weather?lat=${pos.lat}&lng=${pos.lng}`);const c=d.weather?.current||{};
+  if(c.tempC==null)throw new Error('brak danych');
+  $('weatherOverlay').textContent=`Pogoda: ${Math.round(c.tempC)}°C · wiatr ${Math.round(c.windKmh||0)} km/h${d.weather.advice?' · '+d.weather.advice:''}`;
+ }catch{try{const r=await fetch(`https://api.open-meteo.com/v1/forecast?latitude=${pos.lat}&longitude=${pos.lng}&current=temperature_2m,wind_speed_10m`);
+   const d=await r.json();const c=d.current||{};
+   $('weatherOverlay').textContent=c.temperature_2m==null?'Pogoda: brak danych':`Pogoda: ${Math.round(c.temperature_2m)}°C · wiatr ${Math.round(c.wind_speed_10m||0)} km/h`;
+  }catch{$('weatherOverlay').textContent='Pogoda: brak danych';}}}
+async function publishPresence(){if(!sharing||!pos)return;
+ await api('/api/presence',{method:'POST',body:JSON.stringify({share:true,lat:pos.lat,lng:pos.lng,city,country,training:training&&!paused,discipline})}).catch(()=>{});}
+function stopGps(msg){sharing=false;if(watchId!==null)navigator.geolocation.clearWatch(watchId);watchId=null;
+ api('/api/presence',{method:'POST',body:JSON.stringify({share:false})}).catch(()=>{});
+ $('gpsState').textContent=msg||'Lokalizacja wyłączona. Nikt Cię nie widzi na żywo.';
+ $('gpsBtn').textContent=t('enableLocation');$('gpsAccuracy').textContent='GPS: brak sygnału';
+ updateMapVisibility();regionLabel();refreshLive();}
 $('gpsBtn').onclick=()=>{
- if(sharing){sharing=false;if(watchId!==null)navigator.geolocation.clearWatch(watchId);watchId=null;api('/api/presence',{method:'POST',body:JSON.stringify({share:false})}).catch(()=>{});$('gpsState').textContent='Lokalizacja wyłączona. Nikt Cię nie widzi na żywo.';$('gpsBtn').textContent='Włącz lokalizację';refreshLive();return;}
+ if(sharing){stopGps();return;}
  if(!navigator.geolocation){$('gpsState').textContent='Ta przeglądarka nie ma GPS.';return;}
  $('gpsState').textContent='Pytam telefon o lokalizację...';
- navigator.geolocation.getCurrentPosition(async p=>{sharing=true;pos={lat:p.coords.latitude,lng:p.coords.longitude};$('gpsState').textContent='Lokalizacja włączona. Gracze z Twojego miasta i 25 km widzą Cię na żywo.';$('gpsBtn').textContent='Wyłącz lokalizację';viewCenter=null;viewCity='';viewCountry='';map.setView([pos.lat,pos.lng],15);await reverseGeocode(pos.lat,pos.lng);await publishPresence();refreshLive();refreshZones();
-  if(watchId===null)watchId=navigator.geolocation.watchPosition(async p2=>{const np={lat:p2.coords.latitude,lng:p2.coords.longitude};
-   if(training&&!paused&&points.length){const last=points[points.length-1],d=haversineKm(last,np),dtH=Math.max((Date.now()-last.t)/3600e3,0.0001),speed=d/dtH;
-    if(d>0.003&&d<0.5){if(speed>SPEED_LIMIT[discipline])$('speedMsg').textContent=`Za szybko dla dyscypliny ${discipline}. Te metry nie liczą się do przejęcia strefy.`;else $('speedMsg').textContent='';distanceKm+=d;points.push({...np,t:Date.now()});drawRoute();const km=Math.floor(distanceKm);if(km>lastKmSpoken){lastKmSpoken=km;speak(`${km} kilometr. Dystans ${distanceKm.toFixed(2)} kilometra.`);vibrate([120]);}}}
-   pos=np;publishPresence();},()=>{},{enableHighAccuracy:true,maximumAge:2000});
- },err=>{$('gpsState').textContent=err.code===1?'Telefon odmówił lokalizacji. W Safari: Ustawienia > Prywatność i ochrona > Usługi lokalizacji > Witryny Safari > Podczas używania.':'Nie udało się wykryć lokalizacji. Wyjdź na zewnątrz i spróbuj ponownie.';},{enableHighAccuracy:true,timeout:15000});};
-async function refreshLive(){if(!me||!map)return;const center=viewCenter||pos;const q=center?`?lat=${center.lat}&lng=${center.lng}`:'';try{const data=await api('/api/presence'+q);$('liveTotal').textContent=data.totalLive;$('liveHere').textContent=data.players.length;const seen=new Set();
- for(const p of data.players){seen.add(p.userId);const sig=`${p.character}|${p.skin}|${p.training?p.discipline:'idle'}|${p.team}`;
-  if(markers[p.userId]&&markers[p.userId]._sig===sig)markers[p.userId].setLatLng([p.lat,p.lng]);
-  else{const icon=L.divIcon({className:'',html:`<div style="text-align:center"><canvas class="trazek3d map-pin" data-character="${p.character||'chlopak'}" data-skin="${p.skin||'podstawowy'}" data-anim="${p.training?(p.discipline||'bieg'):'idle'}" data-live="1"></canvas><div style="background:${TEAM_COLOR[p.team]};color:#000;font-weight:900;font-size:11px;border-radius:99px;padding:1px 7px;display:inline-block">${esc(p.username)}</div></div>`,iconSize:[64,84],iconAnchor:[32,78]});
-  if(markers[p.userId])markers[p.userId].setLatLng([p.lat,p.lng]).setIcon(icon);else markers[p.userId]=L.marker([p.lat,p.lng],{icon}).addTo(map);markers[p.userId]._sig=sig;}
-  markers[p.userId].bindPopup(`<b>${esc(p.username)}</b>${p.self?' (Ty)':''}<br>${p.training?'Trenuje: '+esc(p.discipline||''):'Na żywo'}${p.city?'<br>'+esc(p.city):''}`);}
- for(const id of Object.keys(markers))if(!seen.has(id)){map.removeLayer(markers[id]);delete markers[id];}}catch{}}
-$('cityBtn').onclick=async()=>{const q=$('citySearch').value.trim(),c=$('countrySearch').value.trim();if(!q&&!c)return;try{const query=[q,c].filter(Boolean).join(', ');const r=await fetch(`https://nominatim.openstreetmap.org/search?format=jsonv2&limit=1&accept-language=pl,en&q=${encodeURIComponent(query)}`);const d=await r.json();if(!d[0]){$('gpsState').textContent='Nie znalazłem takiego regionu.';return;}viewCenter={lat:+d[0].lat,lng:+d[0].lon};viewCity=q;viewCountry=c;map.setView([viewCenter.lat,viewCenter.lng],q?12:6);$('gpsState').textContent=`Podgląd: ${query}${q?' i 25 km dookoła':''}. Gracze na żywo odświeżają się co 5 sekund.`;refreshLive();refreshZones();}catch{$('gpsState').textContent='Błąd wyszukiwania regionu.';}};
-$('myCityBtn').onclick=()=>{viewCenter=null;viewCity='';viewCountry='';if(pos)map.setView([pos.lat,pos.lng],15);refreshLive();refreshZones();};
-async function refreshZones(){if(!me)return;try{const c=viewCity||city,co=viewCountry||country;if(!$('zones').innerHTML||$('zones').innerHTML.startsWith('Brak'))$('zones').innerHTML='Ładuję strefy regionu...';const data=await api(`/api/zones?city=${encodeURIComponent(c||'')}&country=${encodeURIComponent(c?'':co||'')}`);
- const features=await drawBoundaries(data.zones);
- const taken={};for(const z of data.zones)taken[normName(z.name)]=z;
- const districts=(features||[]).filter(f=>String(f.properties.adminLevel)==='9');
- const listed=(districts.length?districts:(features||[]).slice(0,60)).map(f=>taken[normName(f.properties.name)]||{name:f.properties.name,city:c||'',country:co||'',totals:{plomien:0,fala:0,blysk:0},owner:null,ownerLabel:null});
- for(const z of data.zones)if(!listed.some(x=>normName(x.name)===normName(z.name)))listed.unshift(z);
- $('zones').innerHTML=listed.length?listed.map(z=>`<div class="zone-row"><span class="dot ${z.owner||''}" style="${z.owner?'':'background:#555'}"></span><b>${esc(z.name)}</b>${z.city?` (${esc(z.city)}${z.country?', '+esc(z.country):''})`:''}<br><span class="muted">Płomień ${z.totals.plomien} km · Fala ${z.totals.fala} km · Błysk ${z.totals.blysk} km${z.ownerLabel?' · trzyma: '+esc(z.ownerLabel):' · nieprzyjęta'}</span></div>`).join(''):'Brak stref dla tego regionu. Wybierz miasto albo włącz lokalizację.';
- $('zoneHistory').innerHTML=data.history.length?data.history.map(h=>`<div class="zone-row"><span class="dot ${h.team}"></span><b>${esc(h.zoneName)}</b> · ${esc(h.city)} · ${esc(h.username)}<br><span class="muted">${new Date(h.createdAt).toLocaleString('pl-PL')}</span></div>`).join(''):'Brak historii.';}catch{}}
-
-const normName=s=>String(s||'').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/^(osiedle|dzielnica)\s+/,'').trim();
+ navigator.geolocation.getCurrentPosition(async p=>{
+  sharing=true;pos={lat:p.coords.latitude,lng:p.coords.longitude,accuracy:p.coords.accuracy,heading:p.coords.heading};
+  $('gpsState').textContent='Lokalizacja włączona. Gracze z Twojego miasta i 25 km widzą Cię na żywo.';
+  $('gpsBtn').textContent='Wyłącz lokalizację';
+  $('gpsAccuracy').textContent=p.coords.accuracy?`GPS precyzyjny · ±${Math.round(p.coords.accuracy)} m`:'GPS aktywny';
+  viewCenter=null;viewCity='';viewCountry='';desiredView={lat:pos.lat,lng:pos.lng,zoom:15};
+  updateMapVisibility();if(map){map.invalidateSize();map.setView([pos.lat,pos.lng],15);}
+  await reverseGeocode(pos.lat,pos.lng);await publishPresence();fetchWeather();refreshLive();refreshZones();refreshMapRanking();
+  if(watchId===null)watchId=navigator.geolocation.watchPosition(onPosition,()=>{},{enableHighAccuracy:true,maximumAge:2000});
+ },err=>{$('gpsState').textContent=err.code===1?'Telefon odmówił lokalizacji. W Safari: Ustawienia > Prywatność i ochrona > Usługi lokalizacji > Witryny Safari > Podczas używania. Mapa zostaje ukryta, możesz podejrzeć inne miasto.':'Nie udało się wykryć lokalizacji. Wyjdź na zewnątrz i spróbuj ponownie.';
+  updateMapVisibility();},{enableHighAccuracy:true,timeout:15000});};
+function onPosition(p){const np={lat:p.coords.latitude,lng:p.coords.longitude,accuracy:p.coords.accuracy,heading:p.coords.heading};
+ if(p.coords.accuracy)$('gpsAccuracy').textContent=`GPS precyzyjny · ±${Math.round(p.coords.accuracy)} m`;
+ if(p.coords.heading!=null&&!isNaN(p.coords.heading))$('compassBtn').style.transform=`rotate(${Math.round(p.coords.heading-90)}deg)`;
+ if(training&&!paused&&points.length){const last=points[points.length-1],d=haversineKm(last,np),
+   dtH=Math.max((Date.now()-last.t)/3600e3,0.0001),speed=d/dtH;
+  if(d>0.003&&d<0.5){
+   if(speed>SPEED_LIMIT[discipline])$('speedMsg').textContent=`Za szybko dla dyscypliny ${DISC_LABEL[discipline]} (${Math.round(speed)} km/h). Te metry nie liczą się do przejęcia strefy.`;
+   else $('speedMsg').textContent='';
+   distanceKm+=d;points.push({...np,t:Date.now()});drawRoute();saveTraining();
+   const km=Math.floor(distanceKm);if(km>lastKmSpoken){lastKmSpoken=km;speak(`${km} kilometr. Dystans ${fmtKm(distanceKm)} kilometra.`);vibrate([120]);}}}
+ pos=np;publishPresence();}
+async function refreshLive(){if(!me||!map)return;const center=viewCenter||pos;
+ const q=center?`?lat=${center.lat}&lng=${center.lng}`:'';
+ try{const data=await api('/api/presence'+q);
+  $('liveTotal').textContent=data.totalLive;$('liveHere').textContent=data.players.length;
+  $('liveOverlay').textContent=sharing?`Gracze na żywo: ${data.players.length} w okolicy · ${data.totalLive} łącznie`:'Gracze na żywo: wyłączone';
+  const seen=new Set();
+  for(const p of data.players){seen.add(p.userId);
+   const sig=`${p.character}|${p.skin}|${p.training?p.discipline:'idle'}|${p.team}`;
+   if(markers[p.userId]&&markers[p.userId]._sig===sig)markers[p.userId].setLatLng([p.lat,p.lng]);
+   else{const icon=L.divIcon({className:'',html:`<div style="text-align:center"><canvas class="trazek3d map-pin" data-character="${p.character||'chlopak'}" data-skin="${p.skin||'podstawowy'}" data-anim="${p.training?(p.discipline||'bieg'):'idle'}" data-live="1"></canvas><div style="background:${TEAM_COLOR[p.team]};color:#000;font-weight:900;font-size:11px;border-radius:99px;padding:1px 7px;display:inline-block">${esc(p.username)}</div></div>`,iconSize:[64,84],iconAnchor:[32,78]});
+    if(markers[p.userId])markers[p.userId].setLatLng([p.lat,p.lng]).setIcon(icon);
+    else markers[p.userId]=L.marker([p.lat,p.lng],{icon}).addTo(map);
+    markers[p.userId]._sig=sig;}
+   markers[p.userId].bindPopup(`<b>${esc(p.username)}</b>${p.self?' (Ty)':''}<br>${p.training?'Trenuje: '+esc(DISC_LABEL[p.discipline]||p.discipline||''):'Na żywo'}${p.city?'<br>'+esc(p.city):''}`);}
+  for(const id of Object.keys(markers))if(!seen.has(id)){map.removeLayer(markers[id]);delete markers[id];}
+ }catch{}}
+function zoneTotals(z){const by=z.totalsByDiscipline||z.disciplineTotals||z.byDiscipline;
+ if(by&&by[discipline])return{plomien:+by[discipline].plomien||0,fala:+by[discipline].fala||0,blysk:+by[discipline].blysk||0,split:true};
+ const tt=z.totals||{};return{plomien:+tt.plomien||0,fala:+tt.fala||0,blysk:+tt.blysk||0,split:false};}
+function zoneOwnerOf(z){const tt=zoneTotals(z);let best=null;
+ for(const tm of Object.keys(TEAM_COLOR))if(tt[tm]>0&&(!best||tt[tm]>best.km))best={team:tm,km:tt[tm]};
+ return best;}
+function showZonePlaque(z){selectedZone=z;const tt=zoneTotals(z),owner=zoneOwnerOf(z);
+ const sorted=Object.keys(TEAM_COLOR).map(tm=>({tm,km:tt[tm]})).sort((a,b)=>b.km-a.km);
+ const myKm=tt[me.team]||0;
+ let verdict;
+ if(!owner)verdict=`Wolna strefa (${DISC_LABEL[discipline]}). Pierwszy kilometr drużyny przejmuje ją.`;
+ else if(owner.team===me.team){const margin=owner.km-(sorted[1]?.km||0);
+  verdict=`Twoja drużyna ${TEAM_LABEL[me.team]} trzyma strefę. Przewaga: ${Math.round(margin*1000)} m nad ${TEAM_LABEL[sorted[1].tm]}.`;}
+ else{const missing=Math.max(1,Math.round((owner.km-myKm)*1000)+1);
+  verdict=`Trzyma ${TEAM_LABEL[owner.team]}. Twojej drużynie ${TEAM_LABEL[me.team]} brakuje ${missing} m do przejęcia.`;}
+ $('zonePlaque').innerHTML=`<b style="font-size:18px">${esc(z.name)}</b>${z.city?` <span class="muted">${esc(z.city)}${z.country?', '+esc(z.country):''}</span>`:''}
+  <div class="muted" style="margin-top:4px">${esc(verdict)}${tt.split?'':' (sumy łączne, serwer nie rozdziela jeszcze dyscyplin)'}</div>
+  <div class="totals">${sorted.map(x=>`<div style="border-top:3px solid ${TEAM_COLOR[x.tm]}">${emblemHtml(x.tm,true)}${TEAM_LABEL[x.tm]}<b>${fmtKm(x.km)} km</b></div>`).join('')}</div>`;
+ $('zonePlaque').classList.remove('hidden');
+ $('zoneOverlay').textContent=`📍 ${z.name} · ${owner?'trzyma '+TEAM_LABEL[owner.team]:'wolna strefa'}`;}
+async function refreshZones(){if(!me)return;const seq=++zonesSeq;
+ const c=viewCity||city||me.city||'',co=viewCountry||country||me.country||'';
+ try{const data=await api(`/api/zones?city=${encodeURIComponent(c)}&country=${encodeURIComponent(c?'':co)}&discipline=${discipline}`);
+  if(seq!==zonesSeq)return;
+  lastZones=data.zones||[];
+  const bound=await drawBoundaries(lastZones);
+  if(seq!==zonesSeq)return;
+  lastZoneFeatures=bound.features||[];
+  const taken={};for(const z of lastZones)taken[normName(z.name)]=z;
+  const byLevel=l=>lastZoneFeatures.filter(f=>String(f.properties.adminLevel)===String(l));
+  const chosen=byLevel(9).length?byLevel(9):byLevel(10).length?byLevel(10):byLevel(8);
+  const seen=new Set(),listed=[];
+  for(const f of chosen){const n=normName(f.properties.name);if(seen.has(n))continue;seen.add(n);
+   listed.push(taken[n]||{name:f.properties.name,city:c,country:co,totals:{plomien:0,fala:0,blysk:0},owner:null});}
+  for(const z of lastZones)if(!seen.has(normName(z.name))){seen.add(normName(z.name));listed.push(z);}
+  listed.sort((a,b)=>a.name.localeCompare(b.name,'pl'));
+  const split=listed.some(z=>zoneTotals(z).split);
+  $('zonesNote').textContent=bound.error?bound.error
+   :listed.length?`${listed.length} stref w regionie ${c||co} · kategoria ${DISC_LABEL[discipline]}${split?' (osobne sumy dyscypliny)':' (sumy łączne, serwer nie rozdziela jeszcze dyscyplin)'}. Szare strefy czekają na pierwszą aktywność GPS: ${DISC_LABEL[discipline].toLowerCase()}.`
+   :'';
+  $('zonesRetry').classList.toggle('hidden',!bound.error);
+  $('zones').innerHTML=listed.length?listed.map((z,i)=>{const o=zoneOwnerOf(z),tt=zoneTotals(z);
+    return `<button class="zone-row" data-zone-idx="${i}"><span class="dot ${o?o.team:''}" style="${o?'':'background:#555'}"></span><b>${esc(z.name)}</b>${z.city?` <span class="muted">(${esc(z.city)})</span>`:''}<br><span class="muted">Płomień ${fmtKm(tt.plomien)} km · Fala ${fmtKm(tt.fala)} km · Błysk ${fmtKm(tt.blysk)} km · ${o?'trzyma: '+TEAM_LABEL[o.team]:'wolna strefa'}</span></button>`;}).join('')
+   :bound.error?'<span class="err">Nie udało się pobrać granic dzielnic. To nie znaczy, że stref nie ma.</span>'
+   :(viewCenter||pos)?'Brak granic administracyjnych dla tego regionu w OpenStreetMap. Wybierz inne miasto.'
+   :'Włącz lokalizację albo wybierz miasto, żeby zobaczyć dzielnice i wsie.';
+  document.querySelectorAll('[data-zone-idx]').forEach(b=>b.onclick=()=>{showZonePlaque(listed[+b.dataset.zoneIdx]);
+   zone={zoneKey:`${co}|${c}|${listed[+b.dataset.zoneIdx].name}`.toLowerCase(),zoneName:listed[+b.dataset.zoneIdx].name,city:c,country:co};
+   $('zoneNow').textContent=`Strefa: ${listed[+b.dataset.zoneIdx].name}`;});
+  $('zoneHistory').innerHTML=data.history?.length?data.history.map(h=>`<div class="zone-row"><span class="dot ${h.team}"></span><b>${esc(h.zoneName)}</b> · ${esc(h.city)} · ${esc(h.username)}<br><span class="muted">${new Date(h.createdAt).toLocaleString('pl-PL')}</span></div>`).join(''):'Brak historii.';
+  renderTeamPodium($('zoneTeamPodium'));renderTeamPodium($('homeTeamPodium'));regionLabel();
+  const cur=listed.find(z=>zone&&normName(z.name)===normName(zone.zoneName));
+  if(cur)showZonePlaque(cur);
+ }catch(e){if(seq!==zonesSeq)return;
+  $('zones').innerHTML=`<span class="err">Nie udało się pobrać stref: ${esc(e.message)}</span>`;
+  $('zonesRetry').classList.remove('hidden');}}
+$('zonesRetry').onclick=()=>{boundaryCache={};refreshZones();};
 async function drawBoundaries(zones){
- const center=viewCenter||pos;if(!center||!map)return [];
- const key=`${center.lat.toFixed(2)},${center.lng.toFixed(2)}`;
+ const center=viewCenter||pos;
+ if(!center||!map)return{features:[],error:''};
+ const key=`v3|${center.lat.toFixed(2)},${center.lng.toFixed(2)}`;
  try{
-  if(!boundaryCache[key])boundaryCache[key]=await api(`/api/zone-boundaries?lat=${center.lat}&lng=${center.lng}`);
+  if(!boundaryCache[key]||!(boundaryCache[key].features||[]).length)
+   boundaryCache[key]=await api(`/api/zone-boundaries?lat=${center.lat}&lng=${center.lng}`);
   const geo=boundaryCache[key],features=geo.features||[];
+  if(!features.length)return{features:[],error:'Serwer nie zwrócił granic dla tego środka mapy. Spróbuj ponownie za chwilę.'};
   const owners={};for(const z of zones||[])owners[normName(z.name)]=z;
   if(zoneLayer)map.removeLayer(zoneLayer);
-  const districts=features.filter(f=>String(f.properties.adminLevel)==='9');
-  const main=districts.length?districts:features;
-  const around=districts.length?features.filter(f=>String(f.properties.adminLevel)!=='9'):[];
+  const byLevel=l=>features.filter(f=>String(f.properties.adminLevel)===String(l));
+  const main=byLevel(9).length?byLevel(9):byLevel(10).length?byLevel(10):features;
+  const around=features.filter(f=>!main.includes(f));
   const layers=[];
-  if(around.length)layers.push(L.geoJSON({type:'FeatureCollection',features:around},{interactive:false,style:{color:'#ffffff',weight:1.5,opacity:.45,fillColor:'#888888',fillOpacity:.04}}));
-  // ciemna obwódka pod linią strefy, żeby granica była czytelna na jasnej mapie
-  layers.push(L.geoJSON({type:'FeatureCollection',features:main},{interactive:false,style:{color:'#000000',weight:7,opacity:.85,fill:false,lineJoin:'round'}}));
+  if(around.length)layers.push(L.geoJSON({type:'FeatureCollection',features:around},{interactive:false,style:{color:'#ffffff',weight:1.2,opacity:.4,fillColor:'#888888',fillOpacity:.03}}));
+  layers.push(L.geoJSON({type:'FeatureCollection',features:main},{interactive:false,style:{color:'#000000',weight:7,opacity:.8,fill:false,lineJoin:'round'}}));
   layers.push(L.geoJSON({type:'FeatureCollection',features:main},{
-   style:f=>{const z=owners[normName(f.properties.name)];const c=z&&z.owner?TEAM_COLOR[z.owner]:'#ffffff';return{color:c,weight:3.5,opacity:1,fillColor:z&&z.owner?c:'#888888',fillOpacity:z&&z.owner?.45:.16,lineJoin:'round'};},
-   onEachFeature:(f,layer)=>{const z=owners[normName(f.properties.name)];layer.bindTooltip(esc(f.properties.name),{permanent:true,direction:'center',className:'zone-label'});
-    layer.bindPopup(`<b>${esc(f.properties.name)}</b><br>${z&&z.ownerLabel?'Trzyma: '+esc(z.ownerLabel):'Nieprzyjęta'}${z?`<br><span class="muted">Płomień ${z.totals.plomien} km · Fala ${z.totals.fala} km · Błysk ${z.totals.blysk} km</span>`:''}`);
-    layer.on('click',()=>{zone={zoneKey:`${viewCountry||country}|${viewCity||city}|${f.properties.name}`.toLowerCase(),zoneName:f.properties.name,city:viewCity||city,country:viewCountry||country};$('zoneNow').textContent=`Strefa: ${f.properties.name}`;});}
+   style:f=>{const z=owners[normName(f.properties.name)];const o=z?zoneOwnerOf(z):null;
+    const col=o?TEAM_COLOR[o.team]:'#ffffff';
+    return{color:col,weight:3.5,opacity:1,fillColor:o?col:'#888888',fillOpacity:o?0.45:0.14,lineJoin:'round'};},
+   onEachFeature:(f,layer)=>{const z=owners[normName(f.properties.name)]||
+     {name:f.properties.name,city:viewCity||city,country:viewCountry||country,totals:{plomien:0,fala:0,blysk:0}};
+    layer.bindTooltip(esc(f.properties.name),{permanent:true,direction:'center',className:'zone-label'});
+    layer.bindPopup(`<b>${esc(f.properties.name)}</b><br>${zoneOwnerOf(z)?'Trzyma: '+TEAM_LABEL[zoneOwnerOf(z).team]:'Wolna strefa'}`);
+    layer.on('click',()=>{showZonePlaque(z);
+     zone={zoneKey:`${viewCountry||country}|${viewCity||city}|${f.properties.name}`.toLowerCase(),zoneName:f.properties.name,city:viewCity||city,country:viewCountry||country};
+     $('zoneNow').textContent=`Strefa: ${f.properties.name}`;});}
   }));
   zoneLayer=L.layerGroup(layers).addTo(map);
-  return features;
- }catch(e){return [];}
-}
+  return{features,error:''};
+ }catch(e){return{features:[],error:'Nie udało się pobrać granic dzielnic: '+e.message};}}
+async function refreshMapRanking(){if(!me)return;
+ try{const d=await api(`/api/rankings?scope=local&period=all&discipline=${discipline}`);
+  const rows=d.rankings||[];
+  $('mapRanking').innerHTML=rows.length?rows.slice(0,10).map((u,i)=>`<button class="rank-row" data-profile="${u.id}"><span class="pos">${i+1}</span>${avatarHtml(u)}<span class="grow"><b>${esc(u.username)}</b><br><span class="muted">${emblemHtml(u.team,true)}${esc(u.teamLabel||TEAM_LABEL[u.team])}</span></span><span class="km">${fmtKm(u.km)} km</span></button>`).join(''):'Brak graczy w tej kategorii w regionie.';
+  bindProfileButtons($('tab-zones'));
+ }catch(e){$('mapRanking').innerHTML=`<span class="err">${esc(e.message)}</span>`;}}
 
-// training
-document.querySelectorAll('.disc').forEach(b=>b.onclick=()=>{discipline=b.dataset.d;document.querySelectorAll('.disc').forEach(x=>x.classList.toggle('on',x===b));});
-function elapsedSec(){return Math.floor(((paused?pauseAt:Date.now())-startAt-pausedMs)/1000);}
-function drawRoute(){$('dist').textContent=distanceKm.toFixed(2).replace('.',',');$('lockDist').textContent=$('dist').textContent+' km';const s=training?elapsedSec():0;$('time').textContent=`${Math.floor(s/60)}:${String(s%60).padStart(2,'0')}`;$('pace').textContent=distanceKm>0.05?`${Math.floor(s/60/distanceKm)}:${String(Math.floor((s/distanceKm)%60)).padStart(2,'0')}`:'–';const kg=me?.weightKg||70,factor=discipline==='rower'?0.45:discipline==='marsz'?0.75:1.05;$('cal').textContent=Math.round(distanceKm*kg*factor);
- const latlngs=points.map(p=>[p.lat,p.lng]);if(routeLine)routeLine.setLatLngs(latlngs);else if(latlngs.length)routeLine=L.polyline(latlngs,{color:'#91f423',weight:5}).addTo(map);}
-$('startBtn').onclick=()=>{if(!pos){$('trainMsg').textContent='Najpierw włącz lokalizację i zezwól telefonowi.';goTab('map');return;}let n=3;const cd=$('countdown');cd.textContent=n;cd.classList.remove('hidden');speak('Trzy');const ct=setInterval(()=>{n--;if(n>0){cd.textContent=n;speak(n===2?'Dwa':'Jeden');return;}clearInterval(ct);cd.classList.add('hidden');beginTraining();},800);};
-function beginTraining(){training=true;paused=false;points=[{...pos,t:Date.now()}];distanceKm=0;lastKmSpoken=0;startAt=Date.now();pausedMs=0;$('startBtn').classList.add('hidden');$('trainBtns').classList.remove('hidden');$('trainMsg').textContent='Trening trwa. Trzymaj Safari otwarte.';speak('Start treningu.');drawRoute();publishPresence();timer=setInterval(drawRoute,500);};
-$('pauseBtn').onclick=()=>{if(!training)return;if(!paused){paused=true;pauseAt=Date.now();$('pauseBtn').textContent='WZNÓW';speak('Pauza.');}else{paused=false;pausedMs+=Date.now()-pauseAt;if(pos)points.push({...pos,t:Date.now()});$('pauseBtn').textContent='PAUZA';speak('Wznowiono trening.');}publishPresence();drawRoute();};
+/* ===== trening: START, pauza, blokada, localStorage, finisz ===== */
+const trainingKey=()=>me?'trazen_training_'+me.id:'trazen_training';
+function saveTraining(){if(!me||!training)return;
+ try{localStorage.setItem(trainingKey(),JSON.stringify({discipline,points,distanceKm,startAt,pausedMs,paused,pauseAt:paused?pauseAt:null,elapsedSec:elapsedSec(),zone,city,country,savedAt:Date.now()}));}catch{}}
+function clearSavedTraining(){try{localStorage.removeItem(trainingKey());}catch{}}
+function restoreTraining(){if(!me||training)return;let saved=null;
+ try{saved=JSON.parse(localStorage.getItem(trainingKey())||'null');}catch{}
+ if(!saved||!saved.startAt)return;
+ discipline=saved.discipline||'bieg';points=saved.points||[];distanceKm=saved.distanceKm||0;
+ zone=saved.zone||zone;city=saved.city||city;country=saved.country||country;
+ training=true;paused=true;startAt=Date.now()-(saved.elapsedSec||0)*1000;pausedMs=0;pauseAt=Date.now();
+ lastKmSpoken=Math.floor(distanceKm);
+ setDiscipline(discipline);
+ $('startBtn').classList.add('hidden');$('trainBtns').classList.remove('hidden');
+ $('pauseBtn').textContent='WZNÓW';
+ $('resumeBanner').innerHTML=`<b>Wznowiono trening po odświeżeniu.</b><br>${DISC_LABEL[discipline]} · ${fmtKm(distanceKm)} km · ${fmtTime(saved.elapsedSec||0)}. Czas był zamrożony. Włącz lokalizację i naciśnij WZNÓW, żeby zbierać dalej, albo ZAKOŃCZ, żeby zapisać.`;
+ $('resumeBanner').classList.remove('hidden');
+ $('trainMsg').textContent='Trening wznowiony z zapisu na tym urządzeniu.';
+ updateMapVisibility();drawRoute();
+ clearInterval(timer);timer=setInterval(drawRoute,500);}
+function elapsedSec(){return training?Math.max(0,Math.floor(((paused?pauseAt:Date.now())-startAt-pausedMs)/1000)):0;}
+function drawRoute(){const sec=training?elapsedSec():0;
+ $('dist').textContent=fmtKm(distanceKm);
+ $('lockDist').textContent=fmtKm(distanceKm)+' km';$('lockTime').textContent=fmtTime(sec);
+ $('time').textContent=fmtTime(sec);$('pace').textContent=fmtPace(sec,distanceKm);
+ $('cal').textContent=calories(distanceKm,discipline);
+ if(map){const latlngs=points.map(p=>[p.lat,p.lng]);
+  if(routeLine)routeLine.setLatLngs(latlngs);
+  else if(latlngs.length)routeLine=L.polyline(latlngs,{color:'#91f423',weight:5}).addTo(map);}}
+async function requestWakeLock(){if(!me?.settings?.wakeLock||!('wakeLock'in navigator))return;
+ try{wakeLock=await navigator.wakeLock.request('screen');}catch{}}
+$('startBtn').onclick=()=>{
+ if(training)return;
+ if(!pos||!sharing){$('trainMsg').textContent='Najpierw włącz lokalizację i zezwól telefonowi. Bez GPS trening się nie zapisze do stref.';
+  $('gpsBtn').click();return;}
+ let n=3;const cd=$('countdown');cd.textContent=n;cd.classList.remove('hidden');speak('Trzy');
+ const ct=setInterval(()=>{n--;if(n>0){cd.textContent=n;speak(n===2?'Dwa':'Jeden');return;}
+  clearInterval(ct);cd.classList.add('hidden');beginTraining();},800);};
+function beginTraining(){training=true;paused=false;points=[{...pos,t:Date.now()}];distanceKm=0;lastKmSpoken=0;
+ startAt=Date.now();pausedMs=0;pauseAt=0;
+ $('startBtn').classList.add('hidden');$('trainBtns').classList.remove('hidden');
+ $('pauseBtn').textContent='PAUZA';$('resumeBanner').classList.add('hidden');
+ $('trainMsg').textContent='Trening trwa. Trzymaj przeglądarkę otwartą, zapisujemy go na urządzeniu.';
+ $('speedMsg').textContent='';speak('Start treningu.');vibrate([120]);
+ updateMapVisibility();drawRoute();saveTraining();publishPresence();requestWakeLock();
+ clearInterval(timer);timer=setInterval(()=>{drawRoute();saveTraining();},1000);}
+$('pauseBtn').onclick=()=>{if(!training)return;
+ if(!paused){paused=true;pauseAt=Date.now();$('pauseBtn').textContent='WZNÓW';speak('Pauza.');}
+ else{if(!pos||!sharing){$('trainMsg').textContent='Włącz lokalizację, żeby wznowić zbieranie trasy. Możesz też zakończyć i zapisać.';return;}
+  paused=false;pausedMs+=Date.now()-pauseAt;points.push({...pos,t:Date.now()});
+  $('pauseBtn').textContent='PAUZA';$('resumeBanner').classList.add('hidden');speak('Wznowiono trening.');}
+ saveTraining();publishPresence();drawRoute();};
 $('lockBtn').onclick=()=>$('lockScreen').classList.remove('hidden');
 let unlockTimer=null;
-$('unlockBtn').addEventListener('pointerdown',()=>{unlockTimer=setTimeout(()=>$('lockScreen').classList.add('hidden'),900);});
+$('unlockBtn').addEventListener('pointerdown',()=>{unlockTimer=setTimeout(()=>{$('lockScreen').classList.add('hidden');vibrate([80]);},900);});
 ['pointerup','pointerleave','pointercancel'].forEach(ev=>$('unlockBtn').addEventListener(ev,()=>clearTimeout(unlockTimer)));
-$('stopBtn').onclick=async()=>{if(!training)return;const dur=elapsedSec();training=false;paused=false;clearInterval(timer);$('startBtn').classList.remove('hidden');$('trainBtns').classList.add('hidden');$('lockScreen').classList.add('hidden');
- try{if(pos&&!zone)await reverseGeocode(pos.lat,pos.lng);const data=await api('/api/activities',{method:'POST',body:JSON.stringify({discipline,points,durationSec:dur,zoneKey:zone?.zoneKey,zoneName:zone?.zoneName,city:zone?.city||city,country:zone?.country||country})});me=data.user;renderProfile();
-  $('trainMsg').textContent=data.tookOver?`Przejąłeś strefę ${data.zone.name} dla drużyny ${me.teamLabel}! Dystans: ${data.activity.creditedKm} km. +${data.xpGain} XP.`:`Zapisano ${data.activity.creditedKm} km${data.zone?` do strefy ${data.zone.name}`:''}. +${data.xpGain} XP.`;
-  speak(data.tookOver?'Strefa przejęta. Trening zakończony.':'Trening zakończony.');if(data.tookOver)vibrate();publishPresence();refreshZones();refreshFriends();refreshRanking();refreshChallenges();
- }catch(e){$('trainMsg').textContent=e.message;}};
+$('stopBtn').onclick=async()=>{if(!training)return;
+ const sec=elapsedSec();
+ finishData={discipline,points:[...points],distanceKm,durationSec:sec,calories:calories(distanceKm,discipline),
+  zone:zone?{...zone}:null,city,country,finishedAt:Date.now()};
+ training=false;paused=false;clearInterval(timer);
+ if(wakeLock){wakeLock.release().catch(()=>{});wakeLock=null;}
+ $('lockScreen').classList.add('hidden');
+ if(pos&&!finishData.zone){await reverseGeocode(pos.lat,pos.lng);finishData.zone=zone?{...zone}:null;finishData.city=city;finishData.country=country;}
+ showFinish();publishPresence();};
+function showFinish(){const f=finishData;if(!f)return;
+ $('finishTrazek').innerHTML=trazekHtml(me.character,me.skin,{whole:true,live:true,anim:f.discipline});
+ $('finDist').textContent=fmtKm(f.distanceKm);$('finTime').textContent=fmtTime(f.durationSec);
+ $('finPace').textContent=fmtPace(f.durationSec,f.distanceKm);$('finCal').textContent=f.calories;
+ $('finInfo').textContent=`${DISC_ICON[f.discipline]} ${DISC_LABEL[f.discipline]}${f.zone?' · strefa '+f.zone.zoneName:''}${f.city?' · '+f.city:''} · statystyki zamrożone w chwili finiszu.`;
+ $('finMsg').textContent='Opublikuj znajomym albo zapisz bez publikacji. Kilometry do stref i XP liczy serwer z trasy GPS.';
+ for(const id of['finPublish','finSavePrivate','finDiscard'])$(id).classList.remove('hidden');
+ $('finDone').classList.add('hidden');
+ $('finishView').classList.remove('hidden');
+ setTimeout(()=>{if(!finishMap){finishMap=L.map('finishMap',{zoomControl:true});
+    L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{attribution:'© OpenStreetMap'}).addTo(finishMap);}
+  finishMap.invalidateSize();
+  const latlngs=f.points.map(p=>[p.lat,p.lng]);
+  if(finishLine)finishLine.remove();
+  if(latlngs.length){finishLine=L.polyline(latlngs,{color:'#91f423',weight:5}).addTo(finishMap);
+   finishMap.fitBounds(finishLine.getBounds().pad(0.2));}
+  else finishMap.setView(viewCenter?[viewCenter.lat,viewCenter.lng]:[52.1,19.4],12);
+ },80);}
+async function saveFinish(publish){const f=finishData;if(!f)return;
+ for(const id of['finPublish','finSavePrivate','finDiscard'])$(id).disabled=true;
+ $('finMsg').textContent='Zapisuję trening na serwerze...';
+ try{const data=await api('/api/activities',{method:'POST',body:JSON.stringify({
+   discipline:f.discipline,points:f.points,durationSec:f.durationSec,published:publish,visibility:publish?'friends':'private',
+   zoneKey:f.zone?.zoneKey,zoneName:f.zone?.zoneName,city:f.zone?.city||f.city,country:f.zone?.country||f.country})});
+  me=data.user;clearSavedTraining();renderProfile();
+  $('finMsg').textContent=(data.tookOver?`Przejąłeś strefę ${data.zone.name} dla drużyny ${TEAM_LABEL[me.team]}! `:'')
+   +`Zapisano ${fmtKm(data.activity.creditedKm)} km${data.zone?` do strefy ${data.zone.name}`:''}. +${data.xpGain} XP. `
+   +(publish?'Opublikowane znajomym.':'Zapisane bez publikacji.');
+  speak(data.tookOver?'Strefa przejęta. Trening zakończony.':'Trening zakończony.');
+  if(data.tookOver)vibrate();
+  for(const id of['finPublish','finSavePrivate','finDiscard'])$(id).classList.add('hidden');
+  $('finDone').classList.remove('hidden');
+  resetTrainingPanel();refreshZones();refreshFriends();refreshRanking();refreshChallenges();refreshCountryRanking();
+ }catch(e){$('finMsg').textContent='Nie udało się zapisać: '+e.message+' Trening nadal jest zapisany na tym urządzeniu, spróbuj ponownie.';
+  saveTrainingRestore(f);}
+ for(const id of['finPublish','finSavePrivate','finDiscard'])$(id).disabled=false;}
+function saveTrainingRestore(f){try{localStorage.setItem(trainingKey(),JSON.stringify({
+ discipline:f.discipline,points:f.points,distanceKm:f.distanceKm,startAt:Date.now()-f.durationSec*1000,
+ pausedMs:0,paused:true,pauseAt:Date.now(),elapsedSec:f.durationSec,zone:f.zone,city:f.city,country:f.country,savedAt:Date.now()}));}catch{}}
+function resetTrainingPanel(){points=[];distanceKm=0;startAt=0;pausedMs=0;lastKmSpoken=0;
+ if(routeLine){routeLine.remove();routeLine=null;}
+ $('startBtn').classList.remove('hidden');$('trainBtns').classList.add('hidden');
+ $('resumeBanner').classList.add('hidden');$('trainMsg').textContent='';drawRoute();updateMapVisibility();}
+$('finPublish').onclick=()=>saveFinish(true);
+$('finSavePrivate').onclick=()=>saveFinish(false);
+$('finDiscard').onclick=()=>{if(!confirm('Odrzucić ten trening? Kilometry nie zapiszą się nigdzie.'))return;
+ clearSavedTraining();finishData=null;$('finishView').classList.add('hidden');resetTrainingPanel();publishPresence();};
+$('finDone').onclick=()=>{finishData=null;$('finishView').classList.add('hidden');goTab('activities');};
 
-// ranking and challenges
-async function refreshRanking(){if(!me)return;try{const q=`scope=${$('rankScope').value}&period=${$('rankPeriod').value}&discipline=${$('rankDisc').value}`;const d=await api('/api/rankings?'+q);
- $('podium').innerHTML=d.podium.map((u,i)=>`<div class="card ${i===0?'first':''}">${avatarHtml(u)}<div class="big">${i+1}</div><b>${esc(u.username)}</b><br><span class="dot ${u.team}"></span>${esc(u.teamLabel)}<br>${u.km} km<br><span class="muted">Poziom ${u.level}</span>${trazekHtml(u.character,u.skin,{small:true})}</div>`).join('')||'<p class="muted">Brak graczy.</p>';
- $('rankings').innerHTML=d.rankings.map((u,i)=>`<div class="rank-row"><span class="pos">${i+1}</span>${avatarHtml(u)}<div class="grow"><b>${esc(u.username)}</b><br><span class="muted"><span class="dot ${u.team}"></span>${esc(u.teamLabel)} · poziom ${u.level}${u.city?' · '+esc(u.city):''}</span></div><span class="km">${u.km} km</span></div>`).join('');}catch(e){$('rankings').innerHTML=`<p class="err">${esc(e.message)}</p>`;}}
-$('rankBtn').onclick=refreshRanking;['rankScope','rankPeriod','rankDisc'].forEach(id=>$(id).onchange=refreshRanking);
-async function refreshChallenges(){if(!me)return;try{const d=await api('/api/challenges');const render=list=>list.map(c=>{const pct=Math.min(100,Math.round(c.value/c.target*100));return `<div class="challenge"><b>${esc(c.name)}</b><p class="muted">${c.value} / ${c.target} · nagroda ${c.reward} TRAZKÓW i ${c.xp} XP</p><div class="progress"><i style="width:${pct}%"></i></div><button class="btn" data-claim="${esc(c.claimKey)}" ${c.done&&!c.claimed?'':'disabled'}>${c.claimed?'Odebrane':c.done?'Odbierz nagrodę':'W trakcie'}</button></div>`;}).join('');
- $('challenges').innerHTML='<h4>Tygodniowe</h4>'+render(d.challenges.filter(c=>c.period==='week'))+'<h4>Miesięczne</h4>'+render(d.challenges.filter(c=>c.period==='month'));
- document.querySelectorAll('[data-claim]').forEach(b=>b.onclick=async()=>{try{const r=await api('/api/challenges/claim',{method:'POST',body:JSON.stringify({claimKey:b.dataset.claim})});me=r.user;renderProfile();refreshChallenges();refreshShop();}catch(e){alert(e.message);}});}catch{}}
+/* ===== aktywnosci: lista, szczegoly, reczny wpis, import, GPX, usuwanie ===== */
+let activityFilter='all';
+document.querySelectorAll('[data-afilter]').forEach(b=>b.onclick=()=>{
+ activityFilter=b.dataset.afilter;
+ document.querySelectorAll('[data-afilter]').forEach(x=>x.classList.toggle('on',x===b));renderActivities();});
+$('activitySearch').addEventListener('input',renderActivities);
+function activityTitle(a){const h=new Date(a.createdAt).getHours();
+ const part=h<5?'Nocny':h<12?'Poranny':h<18?'Popołudniowy':'Wieczorny';
+ return a.title||`${part} ${a.discipline==='marsz'?'marsz':a.discipline==='bieg'?'bieg':'rower'}`;}
+function activityCard(a,own){const km=a.manual?(a.distanceKm??0):(a.creditedKm??a.distanceKm??0);
+ return `<div class="card" style="margin:10px 0;border-radius:20px">
+  <div style="display:flex;gap:10px;align-items:flex-start">
+   <button class="avatar-btn" data-profile="${a.userId}">${avatarHtml(a)}</button>
+   <div style="flex:1;min-width:0"><b>${esc(a.username)}</b> <span class="muted">· ${new Date(a.createdAt).toLocaleString('pl-PL',{weekday:'short',day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'})} · ${DISC_LABEL[a.discipline]||a.discipline}</span>
+   <div style="font-size:19px;font-weight:900;margin-top:4px">${esc(activityTitle(a))}</div></div>
+   ${trazekHtml(a.character,a.skin,{tiny:true})}
+  </div>
+  <div class="train-stats" style="margin:10px 0 4px">
+   <div><b>${fmtKm(km)}</b><span>km</span></div>
+   <div><b>${fmtPace(a.durationSec,km)}</b><span>Tempo /km</span></div>
+   <div><b>${fmtTime(a.durationSec||0)}</b><span>Czas</span></div>
+   <div><b>${calories(km,a.discipline)}</b><span>kcal</span></div>
+  </div>
+  <p class="muted" style="margin:6px 0">${a.zoneName?'📍 '+esc(a.zoneName)+' · ':''}${a.city?esc(a.city)+' · ':''}${a.manual?'Wpis ręczny · nie liczy się do gry':a.imported?'Import '+(a.source||'GPX/TCX'):'Trasa GPS'}${a.team?' · Drużyna '+TEAM_LABEL[a.team]:''}${a.published===false?' · Nieopublikowana':''}</p>
+  <div class="row">
+   <button class="btn2 smallbtn" data-kudos="${a.id}">${a.kudoed?'♥':'♡'} Kudos (${a.kudosCount||0})</button>
+   <button class="btn2 smallbtn" data-detail="${a.id}">Szczegóły</button>
+   ${own?`<button class="btn2 smallbtn" data-delete-act="${a.id}" style="color:var(--red)">Usuń</button>`:''}
+  </div>
+  <div>${(a.comments||[]).map(c=>`<p class="comment"><b>${esc(c.username)}:</b> ${esc(c.text)}</p>`).join('')}</div>
+  <div class="row"><input placeholder="Komentarz" id="comment-${a.id}" style="margin:0"><button class="btn2 smallbtn" data-comment="${a.id}" style="flex:0 0 110px">Dodaj</button></div>
+ </div>`;}
+function bindActivityButtons(root){const scope=root||document;
+ scope.querySelectorAll('[data-kudos]').forEach(b=>b.onclick=async()=>{
+  try{await api('/api/activities/kudos',{method:'POST',body:JSON.stringify({activityId:b.dataset.kudos})});refreshFriends();}
+  catch(e){alert(e.message);}});
+ scope.querySelectorAll('[data-comment]').forEach(b=>b.onclick=async()=>{
+  const input=$('comment-'+b.dataset.comment);const text=input?input.value.trim():'';
+  if(!text)return;
+  try{await api('/api/activities/comment',{method:'POST',body:JSON.stringify({activityId:b.dataset.comment,text})});refreshFriends();}
+  catch(e){alert(e.message);}});
+ scope.querySelectorAll('[data-detail]').forEach(b=>b.onclick=()=>openActivityDetail(b.dataset.detail));
+ scope.querySelectorAll('[data-delete-act]').forEach(b=>b.onclick=()=>deleteActivity(b.dataset.deleteAct));
+ bindProfileButtons(scope);}
+function renderActivities(){const q=normName($('activitySearch').value);
+ const rows=myActivities.filter(a=>(activityFilter==='all'||a.discipline===activityFilter)
+  &&(!q||normName(activityTitle(a)+' '+(a.zoneName||'')+' '+(a.city||'')+' '+DISC_LABEL[a.discipline]).includes(q)));
+ const km=rows.reduce((s,a)=>s+(+a.creditedKm||0),0);
+ $('activitiesSummary').textContent=rows.length?`${rows.length} aktywności · ${fmtKm(km)} km`:'';
+ $('activitiesList').innerHTML=rows.length?rows.map(a=>activityCard(a,true)).join('')
+  :'<p class="muted">Brak aktywności pasujących do filtrów. Dodaj ręcznie albo zaimportuj GPX/TCX powyżej.</p>';
+ bindActivityButtons($('activitiesList'));}
+function renderProfileActivities(){$('profileActivities').innerHTML=myActivities.length
+ ?myActivities.slice(0,20).map(a=>activityCard(a,true)).join(''):'<p class="muted">Brak aktywności.</p>';
+ bindActivityButtons($('profileActivities'));}
+function findActivity(id){return myActivities.find(a=>a.id===id)||friendActivities.find(a=>a.id===id);}
+function gpxFromActivity(a){const pts=a.points||a.route||[];
+ const trk=pts.map(p=>`<trkpt lat="${p.lat}" lon="${p.lng}">${p.t?`<time>${new Date(p.t).toISOString()}</time>`:''}</trkpt>`).join('');
+ return `<?xml version="1.0" encoding="UTF-8"?>\n<gpx version="1.1" creator="TRAZEN" xmlns="http://www.topografix.com/GPX/1/1"><trk><name>${esc(activityTitle(a))}</name><type>${a.discipline}</type><trkseg>${trk}</trkseg></trk></gpx>`;}
+function downloadGpx(a){const blob=new Blob([gpxFromActivity(a)],{type:'application/gpx+xml'});
+ const url=URL.createObjectURL(blob);const link=document.createElement('a');
+ link.href=url;link.download='trazen-'+a.id.slice(0,8)+'.gpx';link.click();setTimeout(()=>URL.revokeObjectURL(url),2000);}
+async function openActivityDetail(id){let a=findActivity(id);if(!a)return;
+ try{const d=await api('/api/activities/'+encodeURIComponent(id));if(d.activity)a={...a,...d.activity};}catch{}
+ const own=me&&a.userId===me.id,km=a.manual?(a.distanceKm??0):(a.creditedKm??a.distanceKm??0);
+ showModal(`<div style="display:flex;justify-content:space-between;align-items:center"><span class="muted">${esc(a.username)} · ${new Date(a.createdAt).toLocaleString('pl-PL')}</span>${own?'<span class="muted">Edytuj</span>':''}</div>
+  <h2 style="margin:8px 0">${esc(activityTitle(a))}</h2>
+  <div id="detailMap" style="height:240px;border-radius:18px;border:1px solid var(--line);background:#111"></div>
+  <div class="train-stats"><div><b>${fmtKm(km)}</b><span>km</span></div><div><b>${fmtTime(a.durationSec||0)}</b><span>Czas</span></div>
+  <div><b>${fmtPace(a.durationSec,km)}</b><span>Śr. tempo /km</span></div><div><b>${calories(km,a.discipline)}</b><span>Spalone kcal</span></div></div>
+  <p class="muted">${a.zoneName?'📍 '+esc(a.zoneName):''}${a.city?' · '+esc(a.city):''}${a.manual?' · Wpis ręczny, nie liczy się do gry':' · Trasa GPS'}${a.team?' · Drużyna '+TEAM_LABEL[a.team]:''}</p>
+  <div class="card" style="margin:10px 0"><span class="coin-z">Z</span> <b>+${a.xpGain??Math.round(km*10)} XP</b> za tę aktywność. XP buduje Twój poziom w rankingu.</div>
+  ${a.zoneName?`<div class="card" style="margin:10px 0">${emblemHtml(a.team||me.team,true)}<b>Dla drużyny ${TEAM_LABEL[a.team||me.team]}</b><br><span class="muted">${esc(a.zoneName)} · +${Math.round(km*1000)} m</span></div>`:''}
+  <button class="btn2" id="detailGpx" style="width:100%">⬇ Pobierz trasę GPX</button>
+  <p class="muted" id="detailGpxMsg"></p>
+  <div class="row" style="margin-top:8px"><button class="btn2 smallbtn" data-kudos="${a.id}">${a.kudoed?'♥':'♡'} Kudos (${a.kudosCount||0})</button>
+  ${own?`<button class="btn2 smallbtn" data-delete-act="${a.id}" style="color:var(--red)">Usuń aktywność</button>`:''}</div>
+  <div>${(a.comments||[]).map(c=>`<p class="comment"><b>${esc(c.username)}:</b> ${esc(c.text)}</p>`).join('')}</div>
+  <div class="row"><input placeholder="Komentarz" id="comment-${a.id}" style="margin:0"><button class="btn2 smallbtn" data-comment="${a.id}" style="flex:0 0 110px">Dodaj</button></div>`);
+ bindActivityButtons($('modalBody'));
+ $('detailGpx').onclick=async()=>{const pts=a.points||a.route||[];
+  try{const r=await fetch('/api/activities/'+encodeURIComponent(a.id)+'/gpx');
+   if(!r.ok){const d=await r.json().catch(()=>({}));throw new Error(d.error||'Brak trasy GPX.');}
+   const blob=await r.blob();const url=URL.createObjectURL(blob);const link=document.createElement('a');
+   link.href=url;link.download='trazen-'+a.id.slice(0,8)+'.gpx';link.click();setTimeout(()=>URL.revokeObjectURL(url),2000);
+   $('detailGpxMsg').textContent='Pobrano plik GPX z trasą.';
+  }catch(e){if(pts.length){downloadGpx(a);$('detailGpxMsg').textContent='Pobrano plik GPX z trasy zapisanej na urządzeniu.';}
+   else $('detailGpxMsg').textContent=e.message+' GPX byłby pusty, nie pobieram pustego pliku.';}};
+ setTimeout(()=>{const el=$('detailMap');if(!el||!window.L)return;
+  const m=L.map(el,{zoomControl:true});
+  L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{attribution:'© OpenStreetMap'}).addTo(m);
+  const pts=(a.points||a.route||[]).map(p=>[p.lat,p.lng]);
+  if(pts.length){const line=L.polyline(pts,{color:'#91f423',weight:5}).addTo(m);m.fitBounds(line.getBounds().pad(0.2));}
+  else m.setView(viewCenter?[viewCenter.lat,viewCenter.lng]:[52.1,19.4],12);
+  m.invalidateSize();},80);}
+async function deleteActivity(id){if(!confirm('Usunąć tę aktywność? Kilometry znikną z rankingu i stref, jeśli serwer je przeliczy.'))return;
+ try{await api('/api/activities/delete',{method:'POST',body:JSON.stringify({activityId:id})});
+  $('modal').classList.add('hidden');refreshFriends();refreshRanking();refreshZones();
+ }catch(e){alert(e.status===404?'Serwer nie obsługuje jeszcze usuwania aktywności (/api/activities/delete). Aktywność nie została usunięta.':e.message);}}
+$('manualBtn').onclick=async()=>{const km=parseFloat(String($('manualKm').value).replace(',','.'));
+ const min=parseFloat($('manualMin').value);
+ if(!km||km<=0||!min||min<=0){$('manualMsg').textContent='Podaj dystans w km i czas w minutach.';return;}
+ const body={discipline:$('manualDisc').value,distanceKm:km,durationSec:Math.round(min*60),
+  date:$('manualDate').value?new Date($('manualDate').value).toISOString():new Date().toISOString(),
+  zoneName:$('manualZone').value.trim(),city:$('manualCity').value.trim()||me.city||'',
+  country:me.country||'Polska',published:$('manualPublish').checked,manual:true};
+ $('manualBtn').disabled=true;$('manualMsg').textContent='Zapisuję ręczny wpis...';
+ try{const d=await api('/api/activities/manual',{method:'POST',body:JSON.stringify(body)});
+  if(d.user){me=d.user;renderProfile();}
+  $('manualMsg').textContent='Dodano ręczny wpis. Wpis ręczny nie liczy się do przejmowania stref.';
+  refreshFriends();refreshRanking();
+ }catch(e){$('manualMsg').textContent=e.status===404?'Serwer nie obsługuje jeszcze ręcznych wpisów (/api/activities/manual). Nic nie zapisano.':('Błąd: '+e.message);}
+ $('manualBtn').disabled=false;};
+function parseTrackFile(text,name){const doc=new DOMParser().parseFromString(text,'text/xml');
+ if(doc.querySelector('parsererror'))throw new Error('Plik nie jest poprawnym XML (GPX/TCX).');
+ const pts=[];
+ doc.querySelectorAll('trkpt,rtept').forEach(el=>{const lat=+el.getAttribute('lat'),lng=+el.getAttribute('lon');
+  const time=el.querySelector('time')?.textContent;
+  if(isFinite(lat)&&isFinite(lng))pts.push({lat,lng,t:time?Date.parse(time):null});});
+ if(!pts.length)doc.querySelectorAll('Trackpoint').forEach(el=>{
+  const lat=+el.querySelector('LatitudeDegrees')?.textContent,lng=+el.querySelector('LongitudeDegrees')?.textContent;
+  const time=el.querySelector('Time')?.textContent;
+  if(isFinite(lat)&&isFinite(lng))pts.push({lat,lng,t:time?Date.parse(time):null});});
+ if(pts.length<2)throw new Error('W pliku nie ma trasy z co najmniej dwoma punktami GPS.');
+ let km=0;for(let i=1;i<pts.length;i++)km+=haversineKm(pts[i-1],pts[i]);
+ const times=pts.map(p=>p.t).filter(Boolean);
+ const durationSec=times.length>1?Math.round((Math.max(...times)-Math.min(...times))/1000):0;
+ const base=times.length?Math.min(...times):Date.now()-durationSec*1000;
+ pts.forEach((p,i)=>{if(!p.t)p.t=base+Math.round(durationSec*1000*i/(pts.length-1));});
+ return{format:/\.tcx$/i.test(name)?'tcx':'gpx',filename:name,points:pts,distanceKm:+km.toFixed(3),durationSec,
+  date:new Date(base).toISOString()};}
+$('importFile').addEventListener('change',async()=>{const f=$('importFile').files[0];importData=null;
+ if(!f)return;
+ try{importData=parseTrackFile(await f.text(),f.name);
+  $('importPreview').innerHTML=`<b style="color:#fff">${esc(f.name)}</b> · ${importData.points.length} punktów · ${fmtKm(importData.distanceKm)} km · ${fmtTime(importData.durationSec)} · ${new Date(importData.date).toLocaleString('pl-PL')}`;
+  $('importMsg').textContent='';
+ }catch(e){$('importPreview').textContent='';$('importMsg').textContent=e.message;}});
+$('importBtn').onclick=async()=>{if(!importData){$('importMsg').textContent='Najpierw wybierz plik GPX albo TCX.';return;}
+ const body={...importData,discipline:$('importDisc').value,published:$('importPublish').checked,
+  city:me.city||'',country:me.country||'Polska'};
+ $('importBtn').disabled=true;$('importMsg').textContent='Importuję aktywność...';
+ try{const d=await api('/api/activities/import',{method:'POST',body:JSON.stringify(body)});
+  if(d.user){me=d.user;renderProfile();}
+  $('importMsg').textContent='Zaimportowano aktywność.';
+  refreshFriends();refreshRanking();refreshZones();
+ }catch(e){
+  if(e.status===404){
+   try{const d=await api('/api/activities',{method:'POST',body:JSON.stringify({
+     discipline:body.discipline,points:body.points,durationSec:body.durationSec,
+     published:body.published,city:body.city,country:body.country})});
+    me=d.user;renderProfile();
+    $('importMsg').textContent=`Serwer nie obsługuje jeszcze /api/activities/import, więc trasę zapisano standardowym zapisem treningu: ${fmtKm(d.activity.creditedKm)} km, +${d.xpGain} XP.`;
+    refreshFriends();refreshRanking();refreshZones();
+   }catch(e2){$('importMsg').textContent='Import się nie udał: '+e2.message;}
+  }else $('importMsg').textContent='Import się nie udał: '+e.message;}
+ $('importBtn').disabled=false;};
 
-// friends, feed, kudos, comments
-function activityHtml(a){return `<div class="card" style="margin:10px 0;border-radius:20px">${avatarHtml(a)} <b>${esc(a.username)}</b> · ${esc(a.discipline)} · ${a.creditedKm} km${a.zoneName?' · '+esc(a.zoneName):''}<br><span class="muted">${new Date(a.createdAt).toLocaleString('pl-PL')} · ${Math.floor(a.durationSec/60)} min</span>
- <div class="row" style="margin-top:8px"><button class="btn2 smallbtn" data-kudos="${a.id}">${a.kudoed?'♥':'♡'} Kudos (${a.kudosCount})</button></div>
- <div>${(a.comments||[]).map(c=>`<p class="comment"><b>${esc(c.username)}:</b> ${esc(c.text)}</p>`).join('')}</div>
- <div class="row"><input placeholder="Komentarz" id="comment-${a.id}" style="margin:0"><button class="btn2 smallbtn" data-comment="${a.id}" style="flex:0 0 110px">Dodaj</button></div></div>`;}
-function bindActivityButtons(){document.querySelectorAll('[data-kudos]').forEach(b=>b.onclick=async()=>{await api('/api/activities/kudos',{method:'POST',body:JSON.stringify({activityId:b.dataset.kudos})}).catch(e=>alert(e.message));refreshFriends();});
- document.querySelectorAll('[data-comment]').forEach(b=>b.onclick=async()=>{const text=$('comment-'+b.dataset.comment).value.trim();if(!text)return;await api('/api/activities/comment',{method:'POST',body:JSON.stringify({activityId:b.dataset.comment,text})}).catch(e=>alert(e.message));refreshFriends();});}
-async function refreshFriends(){if(!me)return;try{const[f,feed]=await Promise.all([api('/api/friends'),api('/api/feed')]);
- $('pendingBadge').textContent=f.pendingCount;$('pendingBadge').classList.toggle('hidden',!f.pendingCount);
- $('incoming').innerHTML=f.incoming.length?f.incoming.map(r=>`<p>${avatarHtml(r.from)} <b>${esc(r.from.username)}</b> chce dodać Cię do znajomych.</p><div class="row"><button class="btn" data-accept="${r.id}">Akceptuj</button><button class="btn2" data-reject="${r.id}">Odrzuć</button></div>`).join(''):'Brak zaproszeń.';
- $('friendsList').innerHTML=f.friends.length?f.friends.map(x=>`<div class="person">${avatarHtml(x)}<div class="grow"><b>${esc(x.username)}</b><br><span class="muted"><span class="dot ${x.team}"></span>${esc(x.teamLabel)} · poziom ${x.level}</span></div>${trazekHtml(x.character,x.skin,{small:true})}</div>`).join(''):'Brak znajomych.';
- $('feed').innerHTML=feed.feed.length?feed.feed.map(activityHtml).join(''):'Nie ma jeszcze postów.';
- $('mine').innerHTML=feed.mine.length?feed.mine.map(activityHtml).join(''):'Brak aktywności.';
- const recent=[...feed.mine,...feed.feed].sort((a,b)=>new Date(b.createdAt)-new Date(a.createdAt)).slice(0,5);
- const discIcon={marsz:'🚶',bieg:'🏃',rower:'🚴'};
- $('homeRecent').innerHTML=recent.length?recent.map(a=>`<div class="act"><span style="font-size:26px">${discIcon[a.discipline]||'⚡'}</span><div class="grow"><b>${esc(a.username)} · ${esc(a.discipline)}</b><br><span class="muted">${a.zoneName?esc(a.zoneName)+' · ':''}${new Date(a.createdAt).toLocaleDateString('pl-PL')} · ${Math.floor(a.durationSec/60)} min</span></div><span class="km">${a.creditedKm} km</span></div>`).join(''):'<p class="muted">Brak aktywności. Zrób pierwszy trening.</p>';
- const today=new Date().toDateString();const todayKm=feed.mine.filter(a=>new Date(a.createdAt).toDateString()===today).reduce((sum,a)=>sum+(+a.creditedKm||0),0);
- $('homeToday').textContent=todayKm.toFixed(1).replace('.',',')+' km';
- document.querySelectorAll('[data-accept]').forEach(b=>b.onclick=()=>respond(b.dataset.accept,true));
- document.querySelectorAll('[data-reject]').forEach(b=>b.onclick=()=>respond(b.dataset.reject,false));bindActivityButtons();}catch{}}
-async function respond(requestId,accept){await api('/api/friends/respond',{method:'POST',body:JSON.stringify({requestId,accept})}).catch(e=>alert(e.message));refreshFriends();}
-$('friendSearchBtn').onclick=async()=>{try{const data=await api('/api/users/search?q='+encodeURIComponent($('friendSearch').value.trim()));
- $('searchResults').innerHTML=data.users.length?data.users.map(u=>`<p>${avatarHtml(u)} <b>${esc(u.username)}</b> · ${esc(u.teamLabel)} ${u.relation==='none'?`<button class="btn2 smallbtn" data-add="${u.id}" style="float:right">Dodaj</button>`:`<span class="muted" style="float:right">${u.relation==='friends'?'Znajomy':u.relation==='sent'?'Zaproszenie wysłane':'Czeka na Twoją decyzję'}</span>`}</p>`).join(''):'<p class="muted">Nikogo nie znalazłem.</p>';
- document.querySelectorAll('[data-add]').forEach(b=>b.onclick=async()=>{await api('/api/friends/request',{method:'POST',body:JSON.stringify({userId:b.dataset.add})}).catch(e=>alert(e.message));$('friendSearchBtn').click();refreshFriends();});
-}catch(e){$('searchResults').innerHTML=`<p class="err">${esc(e.message)}</p>`;}};
+/* ===== znajomi, feed, wyzwania ===== */
+async function refreshFriends(){if(!me)return;
+ try{const[f,feed]=await Promise.all([api('/api/friends'),api('/api/feed')]);
+  friendCache=f.friends||[];myActivities=feed.mine||[];friendActivities=feed.feed||[];
+  $('pendingBadge').textContent=f.pendingCount;$('pendingBadge').classList.toggle('hidden',!f.pendingCount);
+  $('incoming').innerHTML=f.incoming.length?f.incoming.map(r=>`<div class="person"><button class="avatar-btn" data-profile="${r.from.id}">${avatarHtml(r.from)}</button><div class="grow"><b>${esc(r.from.username)}</b><br><span class="muted">chce dodać Cię do znajomych</span></div></div>
+   <div class="row" style="margin-bottom:10px"><button class="btn" data-accept="${r.id}">Akceptuj</button><button class="btn2" data-reject="${r.id}">Odrzuć</button></div>`).join(''):'Brak zaproszeń.';
+  $('outgoing').innerHTML=f.outgoing?.length?f.outgoing.map(r=>`<div class="person"><button class="avatar-btn" data-profile="${r.to.id}">${avatarHtml(r.to)}</button><div class="grow"><b>${esc(r.to.username)}</b><br><span class="muted">zaproszenie wysłane, czeka na decyzję</span></div></div>`).join(''):'Brak wysłanych zaproszeń.';
+  $('friendsList').innerHTML=f.friends.length?f.friends.map(x=>`<div class="person"><button class="avatar-btn" data-profile="${x.id}">${avatarHtml(x)}</button><div class="grow"><b>${esc(x.username)}</b><br><span class="muted">${emblemHtml(x.team,true)}${esc(x.teamLabel||TEAM_LABEL[x.team])} · poziom ${x.level} · ${fmtKm(x.totalKm||0)} km</span></div>${trazekHtml(x.character,x.skin,{tiny:true})}</div>`).join(''):'Brak znajomych. Użyj plusika i wyszukaj po nazwie.';
+  $('feed').innerHTML=friendActivities.length?friendActivities.map(a=>activityCard(a,false)).join('')
+   :'<div class="card" style="text-align:center"><div style="font-size:30px">👥</div><b>Nie ma jeszcze postów</b><p class="muted">Twoi znajomi nie opublikowali jeszcze żadnego treningu. Gdy ktoś z nich udostępni trasę, pojawi się tutaj. Feed pokazuje tylko znajomych.</p></div>';
+  $('mine').innerHTML=myActivities.length?myActivities.slice(0,10).map(a=>activityCard(a,true)).join(''):'Brak aktywności.';
+  const today=new Date().toDateString(),ws=weekStart();
+  const todayKm=myActivities.filter(a=>new Date(a.createdAt).toDateString()===today).reduce((s,a)=>s+(+a.creditedKm||0),0);
+  weekKm=myActivities.filter(a=>new Date(a.createdAt)>=ws).reduce((s,a)=>s+(+a.creditedKm||0),0);
+  $('homeToday').textContent=fmtKm(todayKm)+' km';$('homeWeek').textContent=fmtKm(weekKm)+' km';
+  const recent=[...myActivities,...friendActivities].sort((a,b)=>new Date(b.createdAt)-new Date(a.createdAt)).slice(0,5);
+  $('homeRecent').innerHTML=recent.length?recent.map(a=>activityCard(a,a.userId===me.id)).join('')
+   :'<p class="muted">Brak aktywności. Zrób pierwszy trening.</p>';
+  document.querySelectorAll('[data-accept]').forEach(b=>b.onclick=()=>respond(b.dataset.accept,true));
+  document.querySelectorAll('[data-reject]').forEach(b=>b.onclick=()=>respond(b.dataset.reject,false));
+  bindActivityButtons(document);bindProfileButtons(document);
+  renderHome();renderActivities();renderProfileActivities();renderPremiumStats();
+ }catch{}}
+async function respond(requestId,accept){
+ try{await api('/api/friends/respond',{method:'POST',body:JSON.stringify({requestId,accept})});}
+ catch(e){alert(e.message);}refreshFriends();}
+$('friendSearchBtn').onclick=async()=>{
+ try{const data=await api('/api/users/search?q='+encodeURIComponent($('friendSearch').value.trim()));
+  $('searchResults').innerHTML=data.users.length?data.users.map(u=>`<div class="person"><button class="avatar-btn" data-profile="${u.id}">${avatarHtml(u)}</button><div class="grow"><b>${esc(u.username)}</b><br><span class="muted">${emblemHtml(u.team,true)}${esc(u.teamLabel||TEAM_LABEL[u.team])} · poziom ${u.level}</span></div>
+   ${u.relation==='none'?`<button class="btn2 smallbtn" data-add="${u.id}">Dodaj</button>`:`<span class="muted">${u.relation==='friends'?'Znajomy':u.relation==='sent'?'Zaproszenie wysłane':'Czeka na Twoją decyzję'}</span>`}</div>`).join('')
+   :'<p class="muted">Nikogo nie znalazłem. Wpisz co najmniej 2 znaki nazwy.</p>';
+  document.querySelectorAll('[data-add]').forEach(b=>b.onclick=async()=>{
+   try{await api('/api/friends/request',{method:'POST',body:JSON.stringify({userId:b.dataset.add})});}
+   catch(e){alert(e.message);}$('friendSearchBtn').click();refreshFriends();});
+  bindProfileButtons($('searchResults'));
+ }catch(e){$('searchResults').innerHTML=`<p class="err">${esc(e.message)}</p>`;}};
+$('friendSearch').addEventListener('keydown',e=>{if(e.key==='Enter')$('friendSearchBtn').click();});
+async function refreshChallenges(){if(!me)return;
+ $('challengesWallet').textContent=me.trazki||0;
+ try{const d=await api('/api/challenges');const all=d.challenges||[];
+  const cat=c=>c.premium?'premium':(c.category||c.type||(c.team?'team':c.period));
+  const section=(title,list,empty)=>`<h4>${title}</h4>`+(list.length?list.map(c=>{
+    const pct=Math.min(100,Math.round((c.value||0)/(c.target||1)*100));
+    return `<div class="challenge"><b>${esc(c.name)}</b>${cat(c)==='premium'?' <span class="pill" style="background:var(--yellow);color:#000">PREMIUM</span>':''}
+     <p class="muted">${fmtKm(c.value||0)} / ${c.target} · nagroda ${c.reward} TRAZKÓW i ${c.xp} XP</p>
+     <div class="progress"><i style="width:${pct}%"></i></div>
+     <button class="btn" data-claim="${esc(c.claimKey)}" ${c.done&&!c.claimed?'':'disabled'}>${c.claimed?'Odebrane':c.done?'Odbierz nagrodę':'W trakcie'}</button></div>`;}).join('')
+   :`<p class="muted">${empty}</p>`);
+  $('challenges').innerHTML=
+   section('Tygodniowe',all.filter(c=>cat(c)==='week'),'Brak misji tygodniowych z serwera.')
+   +section('Miesięczne',all.filter(c=>cat(c)==='month'),'Brak misji miesięcznych z serwera.')
+   +section('Premium',all.filter(c=>cat(c)==='premium'),'Serwer nie zwrócił jeszcze wyzwań Premium.')
+   +section('Drużynowe',all.filter(c=>cat(c)==='team'||cat(c)==='druzynowe'),'Serwer nie zwrócił jeszcze wyzwań drużynowych. Strefy drużyny liczysz w zakładce Strefy.');
+  const open=all.filter(c=>!c.claimed).length;
+  $('homeChallengesText').textContent=`Misje tygodniowe i miesięczne za TRAZKI i XP. Masz ${me.trazki||0} TRAZKÓW, otwartych misji: ${open}.`;
+  document.querySelectorAll('[data-claim]').forEach(b=>b.onclick=async()=>{
+   try{const r=await api('/api/challenges/claim',{method:'POST',body:JSON.stringify({claimKey:b.dataset.claim})});
+    me=r.user;renderProfile();refreshChallenges();refreshShop();}
+   catch(e){alert(e.message);}});
+ }catch(e){$('challenges').innerHTML=`<p class="err">Nie udało się pobrać wyzwań: ${esc(e.message)}</p>`;}}
 
-// profile, wardrobe, shop
-function renderProfile(){if(!me)return;$('who').innerHTML=`<span class="dot ${me.team}"></span>${esc(me.username)}`;
- $('avatarImg').src=me.avatar||'data:image/svg+xml,<svg xmlns="http://www.w3.org/2000/svg" width="72" height="72"><rect width="72" height="72" fill="%23222"/><text x="36" y="45" font-size="32" text-anchor="middle" fill="%2391f423">Z</text></svg>';
+/* ===== profil Ty, postepy, garderoba, sklep, premium, ustawienia ===== */
+const DEFAULT_AVATAR='data:image/svg+xml,<svg xmlns="http://www.w3.org/2000/svg" width="72" height="72"><rect width="72" height="72" fill="%23222"/><text x="36" y="45" font-size="32" text-anchor="middle" fill="%2391f423">Z</text></svg>';
+function renderProfile(){if(!me)return;
+ $('who').innerHTML=`<span class="dot ${me.team}"></span>${esc(me.username)}`;
+ $('avatarImg').src=me.avatar||DEFAULT_AVATAR;$('homeAvatar').src=me.avatar||DEFAULT_AVATAR;
  $('profileName').textContent=me.username;
- $('profileInfo').innerHTML=`<span class="dot ${me.team}"></span>Drużyna: ${esc(me.teamLabel)}${me.moderator?' · Moderator':''}${me.premium?' · Premium':''}<br><span class="muted">ID gracza (prywatne): ${esc(me.playerId||'')} · ${esc(me.city||'')} ${esc(me.country||'')}</span><br>${me.totalKm||0} km · ${me.activities||0} treningów`;
+ $('profileInfo').innerHTML=`${emblemHtml(me.team,true)}Drużyna ${esc(me.teamLabel||TEAM_LABEL[me.team])}`
+  +(me.moderator?' <span class="pill" style="background:var(--yellow);color:#000">MODERATOR</span>':'')
+  +(me.premium?' <span class="pill" style="background:var(--gold);color:#000">PREMIUM</span>':'')
+  +`<br><span class="muted">Seria ${me.streak||0} dni · ID: ${esc(me.playerId||'')}${me.moderator?' (tylko admin)':''} · ${esc(me.city||'')} ${esc(me.country||'')}</span>`
+  +`<br>${fmtKm(me.totalKm||0)} km · ${me.activities||0} treningów`;
+ $('followersText').textContent=`Znajomi: ${friendCache.length}`;
+ api('/api/followers').then(d=>{$('followersText').textContent=`Liczba obserwujących: ${(d.followers||[]).length} · Liczba obserwowanych: ${(d.following||[]).length} · Znajomi: ${friendCache.length}`;}).catch(()=>{});
  $('myTrazek').innerHTML=trazekHtml(me.character,me.skin,{live:true,anim:training&&!paused?discipline:'idle'});
- $('wallet').textContent=`🪙 ${me.trazki||0} TRAZKÓW`;$('levelPill').textContent=`Poziom ${me.level||1}`;$('streakPill').textContent=`Seria ${me.streak||0} dni`;
- const pct=me.xpForNext?Math.round((me.xpInLevel||0)/me.xpForNext*100):0;$('xpBar').style.width=pct+'%';$('xpText').textContent=`XP: ${me.xp||0} · do następnego poziomu ${Math.max(0,(me.xpForNext||0)-(me.xpInLevel||0))} XP`;
+ $('wallet').innerHTML=coinZ((me.trazki||0)+' TRAZKÓW');
+ $('levelPill').textContent=`Poziom ${me.level||1}`;$('streakPill').textContent=`Seria ${me.streak||0} dni`;
+ const pct=me.xpForNext?Math.round((me.xpInLevel||0)/me.xpForNext*100):0;
+ $('xpBar').style.width=pct+'%';
+ $('xpText').textContent=`XP: ${me.xp||0} · do następnego poziomu ${Math.max(0,(me.xpForNext||0)-(me.xpInLevel||0))} XP`;
  $('badges').innerHTML=(me.badges||[]).map(b=>`<span class="pill">🏅 ${esc(b)}</span>`).join('')||'<span class="muted">Brak odznak.</span>';
- $('pGender').value=me.gender;$('pCharacter').value=me.character;$('pAge').value=me.age||'';$('pHeight').value=me.heightCm||'';$('pWeight').value=me.weightKg||'';$('pNationality').value=me.nationality||'';$('pCountry').value=me.country||'';$('pCity').value=me.city||'';$('pLanguage').value=me.language||'pl';
+ $('pFirstName').value=me.firstName||'';$('pLastName').value=me.lastName||'';
+ $('pBirthDate').value=me.dateOfBirth||me.birthDate||'';$('pGender').value=me.gender||'nie_podaje';$('pCharacter').value=me.character||'chlopak';
+ $('pAge').value=me.age||'';$('pHeight').value=me.heightCm||'';$('pWeight').value=me.weightKg||'';
+ $('pNationality').value=me.nationality||'';$('pCountry').value=me.country||'';$('pCity').value=me.city||'';
+ $('pLanguage').value=me.language||lang;$('setLanguage').value=me.language||lang;
  $('referralCode').textContent=me.referralCode||'';$('modCodes').classList.toggle('hidden',!me.moderator);
- $('setVoice').checked=!!me.settings?.voice;$('setVibration').checked=!!me.settings?.vibration;$('setRoutePrivate').checked=!!me.settings?.routePrivate;$('setMarketing').checked=!!me.settings?.marketing;
- $('premiumState').textContent=me.premium?'Premium aktywne.':'Premium nieaktywne. Płatności nie są jeszcze podłączone.';
- $('homeAvatar').src=$('avatarImg').src;$('homeName').textContent=me.username;
- $('homeHello').textContent='Cześć, poziom '+(me.level||1);
- $('homeTeam').innerHTML=`<span class="dot ${me.team}"></span><b>${esc(me.teamLabel)}</b>${me.premium?' · ⭐ Premium':''}${me.moderator?' · Moderator':''}`;
- $('homeTrazek').innerHTML=trazekHtml(me.character,me.skin,{live:true,anim:training&&!paused?discipline:'idle'});
- $('homeXpBar').style.width=pct+'%';$('homeXpText').textContent=`${me.xp||0} XP · do poziomu ${(me.level||1)+1} brakuje ${Math.max(0,(me.xpForNext||0)-(me.xpInLevel||0))} XP`;
- $('homeTotal').textContent=(me.totalKm||0)+' km';$('homeStreak').textContent=me.streak||0;$('homeWallet').textContent=me.trazki||0;}
+ const local=JSON.parse(localStorage.getItem('trazen_settings_'+me.id)||'{}');
+ const set={voice:true,vibration:true,routePrivate:false,marketing:false,location:false,notifications:false,autoPause:false,wakeLock:false,units:'km',...local,...(me.settings||{})};
+ me.settings=set;
+ $('setVoice').checked=!!set.voice;$('setVibration').checked=!!set.vibration;$('setRoutePrivate').checked=!!set.routePrivate;
+ $('setLocation').checked=!!set.location;$('setNotifications').checked=!!set.notifications;$('setMarketing').checked=!!set.marketing;
+ $('setAutoPause').checked=!!set.autoPause;$('setWakeLock').checked=!!set.wakeLock;$('setUnits').value=set.units||'km';
+ $('premiumState').textContent=me.premium?'Premium aktywne. Narzędzia poniżej działają przez serwer.':'Premium nieaktywne. Płatności nie są jeszcze podłączone, narzędzia pokażą uczciwy błąd serwera.';
+ $('homeName').textContent=me.username;
+ $('homeHello').textContent='Poziom '+(me.level||1)+(me.premium?' · Premium':'')+(me.moderator?' · Moderator':'');
+ $('homeTeam').innerHTML=`${emblemHtml(me.team,true)}<b>${esc(me.teamLabel||TEAM_LABEL[me.team])}</b>`;
+ $('homeTrazek').innerHTML=trazekHtml(me.character,me.skin,{small:true,live:true,anim:training&&!paused?discipline:'idle'});
+ $('homeXpBar').style.width=pct+'%';
+ $('homeXpText').textContent=`${me.xp||0} XP · do poziomu ${(me.level||1)+1} brakuje ${Math.max(0,(me.xpForNext||0)-(me.xpInLevel||0))} XP`;
+ $('homeTotal').textContent=fmtKm(me.totalKm||0)+' km';$('homeStreak').textContent=me.streak||0;$('homeWallet').textContent=me.trazki||0;
+ $('challengesWallet').textContent=me.trazki||0;
+ renderHome();renderProgress();}
+function sumActs(list){return{km:list.reduce((s,a)=>s+(+a.creditedKm||0),0),count:list.length,
+ sec:list.reduce((s,a)=>s+(+a.durationSec||0),0),
+ kcal:Math.round(list.reduce((s,a)=>s+calories(+a.creditedKm||0,a.discipline),0))};}
+function renderProgress(){if(!me||!$('progressLevel'))return;
+ const pct=me.xpForNext?Math.round((me.xpInLevel||0)/me.xpForNext*100):0;
+ $('progressLevel').textContent=`⭐ Poziom ${me.level||1} · ${me.level<=1?'Początkujący':me.level<5?'Rozkręcasz się':'Weteran'}`;
+ $('progressXpBar').style.width=pct+'%';
+ $('progressXpText').textContent=`${me.xp||0} XP · ${Math.max(0,(me.xpForNext||0)-(me.xpInLevel||0))} XP do poziomu ${(me.level||1)+1}. XP za aktywności z GPS, misje i przejęcia stref.`;
+ const ws=weekStart(),ms=new Date();ms.setDate(1);ms.setHours(0,0,0,0);
+ const wk=sumActs(myActivities.filter(a=>new Date(a.createdAt)>=ws));
+ const mo=sumActs(myActivities.filter(a=>new Date(a.createdAt)>=ms));
+ const line=s=>`<div class="train-stats"><div><b>${fmtKm(s.km)}</b><span>km</span></div><div><b>${s.count}</b><span>Aktywności</span></div><div><b>${fmtTime(s.sec)}</b><span>Czas</span></div><div><b>${s.kcal}</b><span>kcal</span></div></div>`;
+ $('progressWeek').innerHTML=line(wk);$('progressMonth').innerHTML=line(mo);
+ $('progressStreak').textContent=me.streak||0;
+ $('progressStreakText').textContent=`Tydzień(ie) z aktywnością i rekord serii liczone są z Twoich treningów. Aktywnych dni łącznie: ${new Set(myActivities.map(a=>new Date(a.createdAt).toDateString())).size}.`;
+ const byDisc=d=>sumActs(myActivities.filter(a=>a.discipline===d));
+ const longest=myActivities.reduce((b,a)=>(+a.creditedKm||0)>(+b?.creditedKm||0)?a:b,null);
+ const fastest=myActivities.filter(a=>a.creditedKm>0.5&&a.durationSec>0)
+  .reduce((b,a)=>!b||a.durationSec/a.creditedKm<b.durationSec/b.creditedKm?a:b,null);
+ $('recordsList').innerHTML=myActivities.length?
+  `<div class="day-row"><span>Najdłuższy trening</span><b>${longest?fmtKm(longest.creditedKm)+' km · '+DISC_LABEL[longest.discipline]:'–'}</b></div>
+   <div class="day-row"><span>Najlepsze tempo</span><b>${fastest?fmtPace(fastest.durationSec,fastest.creditedKm)+' /km · '+DISC_LABEL[fastest.discipline]:'–'}</b></div>
+   <div class="day-row"><span>Seria</span><b>${me.streak||0} dni</b></div>
+   <div class="day-row"><span>Strefy drużyny</span><b>${teamTotalsFromZones().held[me.team]||0} trzymanych</b></div>`
+  :'Brak rekordów. Zrób pierwszy trening.';
+ $('badgesList').innerHTML=(me.badges||[]).length?(me.badges||[]).map(b=>`<span class="pill">🏅 ${esc(b)}</span>`).join('')
+  :'Brak odznak. Pierwsza za pierwszy trening, kolejne za kilometry i serię.';
+ $('statsList').innerHTML=['marsz','bieg','rower'].map(d=>{const s=byDisc(d);
+   return `<div class="day-row"><span>${DISC_ICON[d]} ${DISC_LABEL[d]}</span><span class="muted">${s.count} akt. · <b style="color:#fff">${fmtKm(s.km)} km</b> · ${fmtTime(s.sec)}</span></div>`;}).join('')
+  +`<div class="day-row"><span>Razem</span><b>${fmtKm(me.totalKm||0)} km · ${me.activities||0} aktywności</b></div>`;}
 let avatarData=null;
-$('avatarFile').onchange=()=>{const f=$('avatarFile').files[0];if(!f)return;const img=new Image();img.onload=()=>{const c=document.createElement('canvas');const s=Math.min(320,img.width,img.height);c.width=s;c.height=s;const ctx=c.getContext('2d');const side=Math.min(img.width,img.height);ctx.drawImage(img,(img.width-side)/2,(img.height-side)/2,side,side,0,0,s,s);avatarData=c.toDataURL('image/jpeg',0.82);$('avatarImg').src=avatarData;};img.src=URL.createObjectURL(f);};
-$('saveProfile').onclick=async()=>{try{const body={gender:$('pGender').value,character:$('pCharacter').value,age:$('pAge').value,heightCm:$('pHeight').value,weightKg:$('pWeight').value,nationality:$('pNationality').value,country:$('pCountry').value,city:$('pCity').value,language:$('pLanguage').value};if(avatarData)body.avatar=avatarData;const d=await api('/api/profile',{method:'POST',body:JSON.stringify(body)});me=d.user;avatarData=null;applyLanguage();renderProfile();$('profileMsg').textContent='Profil zapisany.';}catch(e){$('profileMsg').textContent=e.message;}};
-$('saveSettings').onclick=async()=>{try{const d=await api('/api/profile',{method:'POST',body:JSON.stringify({settings:{voice:$('setVoice').checked,vibration:$('setVibration').checked,routePrivate:$('setRoutePrivate').checked,marketing:$('setMarketing').checked}})});me=d.user;renderProfile();$('settingsMsg').textContent='Ustawienia zapisane.';}catch(e){$('settingsMsg').textContent=e.message;}};
-$('changeNameBtn').onclick=async()=>{try{await api('/api/profile/paid-change',{method:'POST',body:JSON.stringify({kind:'username'})});}catch(e){$('profileMsg').textContent=e.message;}};
-$('changeTeamBtn').onclick=async()=>{try{await api('/api/profile/paid-change',{method:'POST',body:JSON.stringify({kind:'team'})});}catch(e){$('profileMsg').textContent=e.message;}};
-async function refreshShop(){if(!me)return;try{const d=await api('/api/shop');me=d.user;renderProfile();
- $('wardrobe').innerHTML=d.skins.map(s=>`<div class="card skin-card">${trazekHtml(me.character,s.id,{small:true,live:s.equipped})}<b>${esc(s.name)}</b><p class="muted">${s.owned?'Posiadasz':`${me.premium?s.pricePremium:s.price} TRAZKÓW${me.premium?' (Premium -20%)':''}`}</p><button class="${s.equipped?'btn2':'btn'}" data-skin="${s.id}">${s.equipped?'Założony':s.owned?'Załóż':'Kup i załóż'}</button></div>`).join('');
- document.querySelectorAll('[data-skin]').forEach(b=>b.onclick=async()=>{try{const r=await api('/api/shop/skin',{method:'POST',body:JSON.stringify({skinId:b.dataset.skin})});me=r.user;renderProfile();refreshShop();refreshRanking();}catch(e){alert(e.message);}});
- $('packs').innerHTML=d.packs.map(p=>`<div class="pack"><span class="coin">🪙</span><div class="grow"><b>${p.trazki} TRAZKÓW</b><br><span class="muted">${esc(p.price)}</span></div><button class="btn2 smallbtn" data-pack="${p.trazki}">Kup</button></div>`).join('');
- document.querySelectorAll('[data-pack]').forEach(b=>b.onclick=async()=>{try{await api('/api/shop/pack',{method:'POST',body:JSON.stringify({trazki:+b.dataset.pack})});}catch(e){$('adMsg').textContent=e.message;}});
- $('adBtn').textContent=`Obejrzyj reklamę, zgarnij 5 TRAZKÓW (${d.ad.used}/${d.ad.limit} dziś)`;$('adBtn').disabled=d.ad.used>=d.ad.limit;$('adBtn').style.opacity=d.ad.used>=d.ad.limit?0.45:1;
-}catch{}}
-$('adBtn').onclick=()=>{let left=5;$('adBtn').disabled=true;$('adMsg').textContent=`Reklama testowa: ${left} s`;const t=setInterval(async()=>{left--;if(left>0){$('adMsg').textContent=`Reklama testowa: ${left} s`;return;}clearInterval(t);try{const d=await api('/api/shop/ad',{method:'POST',body:'{}'});me=d.user;renderProfile();$('adMsg').textContent=`+5 TRAZKÓW. Dziś ${d.used}/${d.limit}.`;}catch(e){$('adMsg').textContent=e.message;}refreshShop();},1000);};
-document.querySelectorAll('[data-premium]').forEach(b=>b.onclick=async()=>{try{await api('/api/premium',{method:'POST',body:JSON.stringify({plan:b.dataset.premium})});}catch(e){$('premiumMsg').textContent=e.message;}});
-$('redeemBtn').onclick=async()=>{try{const d=await api('/api/codes/redeem',{method:'POST',body:JSON.stringify({code:$('redeemCode').value})});me=d.user;renderProfile();$('codeMsg').textContent=d.message;}catch(e){$('codeMsg').textContent=e.message;}};
-$('createCodeBtn').onclick=async()=>{try{const d=await api('/api/codes/create',{method:'POST',body:JSON.stringify({code:$('newCode').value,trazki:+$('newCodeTrazki').value,premiumDays:+$('newCodePremium').value,limit:+$('newCodeLimit').value})});$('codeMsg').textContent=`Utworzono kod ${d.code.code}.`;}catch(e){$('codeMsg').textContent=e.message;}};
-$('deleteBtn').onclick=async()=>{if(!confirm('Na pewno usunąć konto? Tej operacji nie cofniesz.'))return;try{await api('/api/account/delete',{method:'POST',body:JSON.stringify({password:$('deletePassword').value})});location.reload();}catch(e){$('deleteMsg').textContent=e.message;}};
+$('avatarFile').onchange=()=>{const f=$('avatarFile').files[0];if(!f)return;
+ const img=new Image();img.onload=()=>{const c=document.createElement('canvas');const s=Math.min(320,img.width,img.height);
+  c.width=s;c.height=s;const ctx=c.getContext('2d');const side=Math.min(img.width,img.height);
+  ctx.drawImage(img,(img.width-side)/2,(img.height-side)/2,side,side,0,0,s,s);
+  avatarData=c.toDataURL('image/jpeg',0.82);$('avatarImg').src=avatarData;$('homeAvatar').src=avatarData;};
+ img.src=URL.createObjectURL(f);};
+$('pBirthDate').addEventListener('change',()=>{const a=ageFromBirth($('pBirthDate').value);if(a)$('pAge').value=a;});
+$('pLanguage').addEventListener('change',()=>applyLanguage($('pLanguage').value));
+$('setLanguage').addEventListener('change',()=>applyLanguage($('setLanguage').value));
+$('saveProfile').onclick=async()=>{
+ const body={firstName:$('pFirstName').value.trim(),lastName:$('pLastName').value.trim(),dateOfBirth:$('pBirthDate').value||null,birthDate:$('pBirthDate').value||null,
+  gender:$('pGender').value,character:$('pCharacter').value,age:$('pAge').value||ageFromBirth($('pBirthDate').value),
+  heightCm:$('pHeight').value,weightKg:$('pWeight').value,nationality:$('pNationality').value,
+  country:$('pCountry').value,city:$('pCity').value,language:$('pLanguage').value};
+ if(avatarData)body.avatar=avatarData;
+ $('saveProfile').disabled=true;
+ try{let d,note='';
+  try{d=await api('/api/users/profile',{method:'POST',body:JSON.stringify(body)});}
+  catch(e){if(e.status!==404&&e.status!==405)throw e;
+   d=await api('/api/profile',{method:'POST',body:JSON.stringify(body)});
+   note=' Serwer nie obsługuje jeszcze /api/users/profile, zapisano przez /api/profile. Imię, nazwisko i data urodzenia mogą nie zapisać się na serwerze.';}
+  me=d.user||me;avatarData=null;applyLanguage(me.language||body.language);renderProfile();
+  $('profileMsg').textContent='Profil zapisany.'+note;
+  if(me.city&&!sharing&&!viewCenter)previewCity(me.city,me.country||'Polska',{silent:true,ownRegion:true});
+ }catch(e){$('profileMsg').textContent=e.message;}
+ $('saveProfile').disabled=false;};
+$('saveSettings').onclick=async()=>{
+ const settings={voice:$('setVoice').checked,vibration:$('setVibration').checked,routePrivate:$('setRoutePrivate').checked,
+  location:$('setLocation').checked,notifications:$('setNotifications').checked,marketing:$('setMarketing').checked,
+  autoPause:$('setAutoPause').checked,wakeLock:$('setWakeLock').checked,units:$('setUnits').value};
+ localStorage.setItem('trazen_settings_'+me.id,JSON.stringify(settings));
+ me.settings={...me.settings,...settings};
+ applyLanguage($('setLanguage').value);
+ if(settings.notifications&&'Notification'in window&&Notification.permission==='default')Notification.requestPermission().catch(()=>{});
+ if(settings.location&&!sharing)$('gpsBtn').click();
+ if(!settings.location&&sharing)stopGps('Lokalizacja wyłączona w ustawieniach. Nikt Cię nie widzi na żywo.');
+ try{const d=await api('/api/profile',{method:'POST',body:JSON.stringify({settings,language:$('setLanguage').value})});
+  me=d.user;me.settings={...settings,...(me.settings||{})};renderProfile();
+  $('settingsMsg').textContent='Ustawienia zapisane.';
+ }catch(e){$('settingsMsg').textContent='Ustawienia zapisane na tym urządzeniu. Serwer: '+e.message;}};
+$('changeNameBtn').onclick=async()=>{try{await api('/api/profile/paid-change',{method:'POST',body:JSON.stringify({kind:'username'})});}
+ catch(e){$('profileMsg').textContent=e.message;}};
+$('changeTeamBtn').onclick=async()=>{try{await api('/api/profile/paid-change',{method:'POST',body:JSON.stringify({kind:'team'})});}
+ catch(e){$('profileMsg').textContent=e.message;}};
+async function refreshShop(){if(!me)return;
+ try{const d=await api('/api/shop');me=d.user;renderProfile();
+  $('wardrobe').innerHTML=d.skins.map(s=>`<div class="card skin-card">${trazekHtml(me.character,s.id,{small:true,live:s.equipped})}<b>${esc(s.name)}</b>
+   <p class="muted">${s.owned?'Posiadasz':coinZ((me.premium?s.pricePremium:s.price)+' TRAZKÓW')+(me.premium?' (Premium -20%)':'')}</p>
+   <button class="${s.equipped?'btn2':'btn'}" data-skin="${s.id}">${s.equipped?'Założony':s.owned?'Załóż':'Kup i załóż'}</button></div>`).join('');
+  document.querySelectorAll('[data-skin]').forEach(b=>b.onclick=async()=>{
+   try{const r=await api('/api/shop/skin',{method:'POST',body:JSON.stringify({skinId:b.dataset.skin})});
+    me=r.user;renderProfile();refreshShop();refreshRanking();}
+   catch(e){alert(e.message);}});
+  $('packs').innerHTML=d.packs.map(p=>`<div class="pack"><span class="coin-z">Z</span><div class="grow"><b>${p.trazki} TRAZKÓW</b><br><span class="muted">${esc(p.price)}</span></div><button class="btn2 smallbtn" data-pack="${p.trazki}">Kup</button></div>`).join('');
+  document.querySelectorAll('[data-pack]').forEach(b=>b.onclick=async()=>{
+   try{await api('/api/shop/pack',{method:'POST',body:JSON.stringify({trazki:+b.dataset.pack})});}
+   catch(e){$('adMsg').textContent=e.message;}});
+  $('adBtn').textContent=`Obejrzyj reklamę, zgarnij 5 TRAZKÓW (${d.ad.used}/${d.ad.limit} dziś)`;
+  $('adBtn').disabled=d.ad.used>=d.ad.limit;$('adBtn').style.opacity=d.ad.used>=d.ad.limit?0.45:1;
+ }catch{}}
+$('adBtn').onclick=()=>{let left=5;$('adBtn').disabled=true;$('adMsg').textContent=`Reklama testowa: ${left} s`;
+ const t=setInterval(async()=>{left--;if(left>0){$('adMsg').textContent=`Reklama testowa: ${left} s`;return;}
+  clearInterval(t);
+  try{const d=await api('/api/shop/ad',{method:'POST',body:'{}'});me=d.user;renderProfile();
+   $('adMsg').textContent=`+5 TRAZKÓW. Dziś ${d.used}/${d.limit}.`;}
+  catch(e){$('adMsg').textContent=e.message;}refreshShop();},1000);};
+document.querySelectorAll('[data-premium]').forEach(b=>b.onclick=async()=>{
+ try{await api('/api/premium',{method:'POST',body:JSON.stringify({plan:b.dataset.premium})});}
+ catch(e){$('premiumMsg').textContent=e.message;}});
+document.querySelectorAll('[data-tool]').forEach(b=>b.onclick=()=>{
+ document.querySelectorAll('[data-tool]').forEach(x=>x.classList.toggle('on',x===b));
+ for(const n of['plan','chat','stats','routes'])$('tool-'+n).classList.toggle('hidden',n!==b.dataset.tool);
+ if(b.dataset.tool==='stats')renderPremiumStats();});
+function premiumError(e){return e.status===404?'Serwer nie obsługuje jeszcze tego narzędzia Premium. Nic nie wygenerowano i nic nie pobrano.'
+ :e.status===402||e.status===403?'To narzędzie wymaga aktywnego Premium. Serwer: '+e.message
+ :'Błąd narzędzia Premium: '+e.message;}
+$('planBtn').onclick=async()=>{$('planOut').textContent='Układam plan...';
+ try{const d=await apiFirst(['/api/premium/tools','/api/premium/training-plan'],{method:'POST',body:JSON.stringify({tool:'plan',
+   discipline:$('planDisc').value,level:$('planLevel').value,daysPerWeek:+$('planDays').value,
+   goal:($('planGoalKm').value||goalKm||10)+'k',goalKm:+$('planGoalKm').value||goalKm})});
+  const plan=d.plan||d.result||d.text||d;
+  $('planOut').innerHTML=typeof plan==='string'?esc(plan).replace(/\n/g,'<br>')
+   :plan.planWeeks?`<b style="color:#fff">Plan ${esc(plan.goalLabel||'')} · ${plan.weeks} tygodni · ${plan.daysPerWeek} dni/tydzień</b>`
+     +plan.planWeeks.slice(0,4).map(w=>`<div class="day-row"><span>Tydzień ${w.week}</span><b>${fmtKm(w.totalKm)} km</b></div>`
+       +w.sessions.map(x=>`<div class="day-row"><span class="muted">${esc(x.type)}</span><span>${x.km?fmtKm(x.km)+' km':''}</span></div>`).join('')).join('')
+     +(plan.planWeeks.length>4?`<p class="muted">...i ${plan.planWeeks.length-4} kolejnych tygodni. ${esc(plan.note||'')}</p>`:'')
+   :Array.isArray(plan)?plan.map(x=>`<div class="day-row"><span>${esc(x.day||x.name||'Trening')}</span><b>${esc(x.description||x.km||'')}</b></div>`).join('')
+   :esc(JSON.stringify(plan));
+ }catch(e){$('planOut').innerHTML=`<span class="err">${esc(premiumError(e))}</span>`;}};
+$('chatBtn').onclick=async()=>{const text=$('chatInput').value.trim();if(!text)return;
+ $('chatLog').innerHTML+=`<div class="me">${esc(text)}</div>`;$('chatInput').value='';
+ $('chatLog').scrollTop=$('chatLog').scrollHeight;$('chatMsg').textContent='Czat AI pisze...';
+ try{const d=await apiFirst(['/api/premium/chat','/api/premium/coach'],{method:'POST',body:JSON.stringify({message:text})});
+  $('chatLog').innerHTML+=`<div class="ai">${esc(d.reply||d.answer||d.text||'Brak odpowiedzi serwera.')}</div>`;
+  $('chatMsg').textContent='';
+ }catch(e){$('chatMsg').textContent=premiumError(e);}
+ $('chatLog').scrollTop=$('chatLog').scrollHeight;};
+$('chatInput').addEventListener('keydown',e=>{if(e.key==='Enter')$('chatBtn').click();});
+function renderPremiumStats(){if(!me||!$('premiumStats'))return;
+ const all=sumActs(myActivities);
+ $('premiumStats').innerHTML=`<div class="train-stats"><div><b>${fmtKm(all.km)}</b><span>km razem</span></div>
+  <div><b>${all.count}</b><span>Treningów</span></div><div><b>${fmtTime(all.sec)}</b><span>Czas</span></div>
+  <div><b>${all.kcal}</b><span>kcal</span></div></div>
+  <p class="muted">Średnie tempo: ${fmtPace(all.sec,all.km)} /km · seria ${me.streak||0} dni · poziom ${me.level||1} · ${me.xp||0} XP. Liczone z Twoich aktywności na tym koncie.</p>`;}
+$('statsBtn').onclick=async()=>{renderPremiumStats();$('statsMsg').textContent='Pobieram zaawansowane statystyki Premium...';
+ try{let d;
+  try{d=await api('/api/premium/tools',{method:'POST',body:JSON.stringify({tool:'stats'})});}
+  catch(e){if(e.status!==404)throw e;d=await api('/api/premium/stats');}
+  $('statsMsg').textContent=d.text||d.message||'Zaawansowane statystyki Premium z serwera poniżej.';
+  if(d.stats)$('premiumStats').innerHTML+=`<p class="muted">Prognoza miesiąca: ${fmtKm(d.stats.projectedMonthKm||0)} km · ostatnie 8 tygodni: ${(d.stats.last8Weeks||[]).map(w=>fmtKm(w.km)).join(' / ')} km.</p>`;
+ }catch(e){$('statsMsg').textContent=premiumError(e)+' Powyżej statystyki policzone lokalnie z Twoich aktywności.';}};
+$('routeBtn').onclick=async()=>{const from=$('routeFrom').value.trim();
+ if(!from&&!pos){$('routeOut').textContent='Podaj start trasy albo włącz lokalizację.';return;}
+ $('routeOut').textContent='Planuję trasę...';
+ try{const points=[];
+  if(from){const g=await geocodeCity(from,me.country||'Polska');points.push({lat:g.lat,lng:g.lng,name:from});}
+  else if(pos)points.push({lat:pos.lat,lng:pos.lng,name:'Start GPS'});
+  const to=$('routeTo').value.trim();
+  if(to){const g=await geocodeCity(to,me.country||'Polska');points.push({lat:g.lat,lng:g.lng,name:to});}
+  else if(points.length){const km=+$('routeKm').value||5;
+   points.push({lat:points[0].lat+km/222,lng:points[0].lng+km/222,name:'Pętla ok. '+km+' km'});
+   points.push({...points[0]});}
+  const d=await apiFirst(['/api/routes/plan','/api/premium/route-plan'],{method:'POST',body:JSON.stringify({
+   name:from&&to?from+' → '+to:'Moja trasa',points,from,to,distanceKm:+$('routeKm').value||null,
+   discipline:$('routeDisc').value,lat:pos?.lat,lng:pos?.lng})});
+  const r=d.routePlan||d.route||d;
+  $('routeOut').innerHTML=`<b style="color:#fff">${esc(r.name||'Zaplanowana trasa')}</b><br>${esc(r.description||r.text||'')}`
+   +(r.distanceKm?`<br>Dystans w linii prostej między punktami: ${fmtKm(r.distanceKm)} km`:'')
+   +(r.estimatedDurationSec?`<br>Szacowany czas: ${fmtTime(r.estimatedDurationSec)}`:'')
+   +(Array.isArray(r.points)?'<br>'+r.points.map(w=>esc(w.name||'punkt')).join(' → '):'');
+ }catch(e){$('routeOut').innerHTML=`<span class="err">${esc(e.status===404?'Serwer nie obsługuje jeszcze planowania tras. Trasy nie zaplanowano.':premiumError(e))}</span>`;}};
+$('redeemBtn').onclick=async()=>{
+ try{const d=await api('/api/codes/redeem',{method:'POST',body:JSON.stringify({code:$('redeemCode').value})});
+  me=d.user;renderProfile();$('codeMsg').textContent=d.message;}
+ catch(e){$('codeMsg').textContent=e.message;}};
+$('createCodeBtn').onclick=async()=>{
+ try{const d=await api('/api/codes/create',{method:'POST',body:JSON.stringify({code:$('newCode').value,
+   trazki:+$('newCodeTrazki').value,premiumDays:+$('newCodePremium').value,limit:+$('newCodeLimit').value})});
+  $('codeMsg').textContent=`Utworzono kod ${d.code.code}.`;}
+ catch(e){$('codeMsg').textContent=e.message;}};
+$('deleteBtn').onclick=async()=>{
+ if(!confirm('Na pewno usunąć konto? Tej operacji nie cofniesz.'))return;
+ try{await api('/api/account/delete',{method:'POST',body:JSON.stringify({password:$('deletePassword').value})});
+  localStorage.removeItem(trainingKey());location.reload();}
+ catch(e){$('deleteMsg').textContent=e.message;}};
 
-const splashAt=Date.now();api('/api/me').then(d=>{if(d.user){me=d.user;enterApp();}else setTimeout(hideSplash,Math.max(0,900-(Date.now()-splashAt)));}).catch(()=>setTimeout(hideSplash,900));
+/* ===== start ===== */
+applyLanguage(lang);
+showAuth(localStorage.getItem('trazen_seen')?'loginView':'welcomeView');
+const splashAt=Date.now();
+api('/api/me').then(d=>{if(d.user){me=d.user;enterApp();}
+ else setTimeout(hideSplash,Math.max(0,900-(Date.now()-splashAt)));})
+ .catch(()=>setTimeout(hideSplash,900));
