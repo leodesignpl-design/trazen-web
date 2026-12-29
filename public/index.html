@@ -1,119 +1,154 @@
 <!DOCTYPE html>
-<html lang="pl">
-<head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<html lang="pl"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>TRAZEN</title>
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
 <style>
-:root{--green:#91f423;--bg:#0a0a0a;--card:#161616;--line:#2a2a2a;--text:#fff;--muted:#aaa;--red:#ff4d4d;--blue:#3da9fc;--yellow:#ffd60a}
-*{box-sizing:border-box}body{margin:0;font-family:-apple-system,system-ui,sans-serif;background:var(--bg);color:var(--text)}
-header{display:flex;justify-content:space-between;align-items:center;padding:14px 16px}
+:root{--green:#91f423;--bg:#0a0a0a;--card:#161616;--line:#2a2a2a;--text:#fff;--muted:#aaa;--red:#ff4d4d;--blue:#3da9fc;--yellow:#ffd60a;--gold:#d4af37}
+*{box-sizing:border-box}body{margin:0;font-family:-apple-system,system-ui,sans-serif;background:var(--bg);color:var(--text);-webkit-user-select:none;user-select:none}
+input,textarea,select{-webkit-user-select:text;user-select:text}
+header{display:flex;justify-content:space-between;align-items:center;padding:14px 16px;position:sticky;top:0;background:#0a0a0ae8;z-index:6;backdrop-filter:blur(8px)}
 .logo{font-weight:900;font-size:26px;letter-spacing:1px}.logo span{color:var(--green)}
-main{padding:0 16px 90px;max-width:640px;margin:0 auto}
+main{padding:0 16px 96px;max-width:680px;margin:0 auto}
 .card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:16px;margin:12px 0}
-input,select{width:100%;padding:13px;margin:6px 0;border-radius:12px;border:1px solid var(--line);background:#000;color:#fff;font-size:16px}
+input,select,textarea{width:100%;padding:13px;margin:6px 0;border-radius:12px;border:1px solid var(--line);background:#000;color:#fff;font-size:16px}
 button{border:0;border-radius:12px;padding:13px 16px;font-weight:800;font-size:16px;cursor:pointer}
-.btn{background:var(--green);color:#000;width:100%}.btn2{background:#222;color:#fff}.btn-red{background:var(--red);color:#fff}
-.row{display:flex;gap:8px}.row>*{flex:1}
+.btn{background:var(--green);color:#000;width:100%}.btn2{background:#222;color:#fff}.btn-red{background:var(--red);color:#fff}.gold{background:var(--gold);color:#000}
+.row{display:flex;gap:8px}.row>*{flex:1}.grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
 #map{height:46vh;border-radius:16px;z-index:1}
-.muted{color:var(--muted);font-size:14px}.err{color:var(--red);min-height:20px}
+.muted{color:var(--muted);font-size:14px}.err{color:var(--red);min-height:20px}.ok{color:var(--green)}
 .teams{display:flex;gap:8px}.teams label{flex:1;text-align:center;padding:12px 4px;border:2px solid var(--line);border-radius:12px;cursor:pointer;font-weight:800}
 .teams input{display:none}.teams label:has(input:checked){border-color:var(--green)}
-.dot{display:inline-block;width:12px;height:12px;border-radius:50%;margin-right:6px}
-.plomien{background:var(--red)}.fala{background:var(--blue)}.blysk{background:var(--yellow)}
-nav{position:fixed;bottom:0;left:0;right:0;background:#111;border-top:1px solid var(--line);display:flex;z-index:5}
-nav button{flex:1;background:none;color:var(--muted);border-radius:0;padding:14px 2px;font-size:13px}
-nav button.on{color:var(--green)}
-.big{font-size:34px;font-weight:900}
-.badge{background:var(--red);color:#fff;border-radius:99px;padding:1px 7px;font-size:12px}
-.hidden{display:none}
-.player-pin{width:34px;height:34px;border-radius:50%;border:3px solid #fff;display:flex;align-items:center;justify-content:center;font-weight:900;color:#000;font-size:14px}
-</style>
-</head>
-<body>
-<header><div class="logo">TRA<span>Z</span>EN</div><div id="who" class="muted"></div></header>
+.dot{display:inline-block;width:12px;height:12px;border-radius:50%;margin-right:6px}.plomien{background:var(--red)}.fala{background:var(--blue)}.blysk{background:var(--yellow)}
+nav{position:fixed;bottom:0;left:0;right:0;background:#111;border-top:1px solid var(--line);display:flex;z-index:7}
+nav button{flex:1;background:none;color:var(--muted);border-radius:0;padding:13px 1px;font-size:12px}nav button.on{color:var(--green)}
+.big{font-size:32px;font-weight:900}.badge{background:var(--red);color:#fff;border-radius:99px;padding:1px 7px;font-size:12px}.hidden{display:none!important}
+.player-pin{width:36px;height:36px;border-radius:50%;border:3px solid #fff;display:flex;align-items:center;justify-content:center;font-weight:900;color:#000;overflow:hidden;background:#fff}
+.player-pin img{width:100%;height:100%;object-fit:cover}
+.avatar{width:72px;height:72px;border-radius:50%;object-fit:cover;background:#222;border:3px solid var(--green)}
+.avatar-sm{width:38px;height:38px;border-radius:50%;object-fit:cover;background:#222;vertical-align:middle}
+.pill{display:inline-block;background:#222;border:1px solid var(--line);border-radius:99px;padding:5px 10px;margin:3px;font-size:13px}
+.progress{height:10px;background:#222;border-radius:99px;overflow:hidden}.progress i{display:block;height:100%;background:var(--green)}
+.skin-card{text-align:center}.skin-card button{width:100%}
+.trazek{height:170px;display:flex;align-items:flex-end;justify-content:center;position:relative}
+.trazek .body{width:92px;height:118px;border-radius:42px 42px 28px 28px;position:relative;border:3px solid #0003}
+.trazek .head{width:78px;height:78px;border-radius:50%;background:#f2c49b;position:absolute;top:-58px;left:4px;border:3px solid #0003}
+.trazek .hair{position:absolute;top:-8px;left:6px;right:6px;height:34px;background:#5b3a1e;border-radius:50% 50% 35% 35%}
+.trazek.girl .hair{height:82px;border-radius:45% 45% 30% 30%}
+.trazek .eye{position:absolute;top:34px;width:11px;height:15px;background:#173d17;border-radius:50%}.trazek .eye.l{left:20px}.trazek .eye.r{right:20px}
+.trazek .mouth{position:absolute;top:54px;left:29px;width:20px;height:10px;border-bottom:3px solid #8a4b2a;border-radius:50%}
+.trazek .crown{position:absolute;top:42px;left:50%;transform:translateX(-50%);font-size:28px;color:var(--green);font-weight:900}
+.trazek .legs{position:absolute;bottom:-34px;left:14px;right:14px;display:flex;justify-content:space-between}.trazek .legs i{width:24px;height:38px;background:#111;border-radius:10px;display:block}
+.modal{position:fixed;inset:0;background:#000c;z-index:20;display:flex;align-items:center;justify-content:center;padding:18px}
+.modal .box{background:#161616;border:1px solid var(--line);border-radius:18px;max-width:620px;max-height:86vh;overflow:auto;padding:20px;width:100%}
+.lock{position:fixed;inset:0;background:#000e;z-index:30;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:24px}
+.switch{display:flex;justify-content:space-between;align-items:center;padding:10px 0;border-bottom:1px solid var(--line)}
+.switch input{width:auto;transform:scale(1.4)}
+.podium{display:grid;grid-template-columns:1fr 1.15fr 1fr;gap:8px;align-items:end;text-align:center}.podium .card{margin:0}.podium .first{border-color:var(--gold);padding-top:28px}
+.comment{margin:6px 0 6px 14px}.smallbtn{padding:8px 12px;font-size:14px}
+@media(max-width:520px){.grid{grid-template-columns:1fr}.big{font-size:27px}}
+</style></head><body>
+<header><div class="logo">TRA<span>Z</span>EN</div><div><button class="btn2 smallbtn" id="bellBtn">🔔 <span id="bellBadge" class="badge hidden">0</span></button> <span id="who" class="muted"></span></div></header>
 <main>
-  <section id="auth">
-    <div class="card">
-      <h2 id="authTitle">Załóż konto</h2>
-      <input id="email" type="email" placeholder="E-mail" autocomplete="email">
-      <input id="password" type="password" placeholder="Hasło (min. 8 znaków)" autocomplete="current-password">
-      <div id="regFields">
-        <input id="username" placeholder="Nazwa użytkownika">
-        <select id="gender"><option value="nie_podaje">Płeć: wolę nie odpowiadać</option><option value="mezczyzna">Mężczyzna</option><option value="kobieta">Kobieta</option></select>
-        <p class="muted">Wybierz drużynę:</p>
-        <div class="teams">
-          <label><input type="radio" name="team" value="plomien"><span class="dot plomien"></span>Płomień</label>
-          <label><input type="radio" name="team" value="fala"><span class="dot fala"></span>Fala</label>
-          <label><input type="radio" name="team" value="blysk"><span class="dot blysk"></span>Błysk</label>
-        </div>
-      </div>
-      <p class="err" id="authErr"></p>
-      <button class="btn" id="authBtn">Załóż konto</button>
-      <button class="btn2" id="authSwitch" style="width:100%;margin-top:8px">Mam już konto, zaloguj</button>
-    </div>
-  </section>
+<section id="auth"><div class="card">
+<h2 id="authTitle">Załóż konto</h2>
+<input id="email" type="email" placeholder="E-mail" autocomplete="email">
+<input id="password" type="password" placeholder="Hasło (min. 8 znaków)" autocomplete="current-password">
+<div id="regFields">
+<input id="username" placeholder="Nazwa użytkownika">
+<div class="grid">
+<select id="gender"><option value="nie_podaje">Płeć: wolę nie odpowiadać</option><option value="mezczyzna">Mężczyzna</option><option value="kobieta">Kobieta</option></select>
+<select id="character"><option value="chlopak">TRAZEK: chłopak</option><option value="dziewczyna">TRAZEK: dziewczyna</option></select>
+<input id="age" type="number" placeholder="Wiek (niepubliczne)">
+<input id="heightCm" type="number" placeholder="Wzrost cm (niepubliczne)">
+<input id="weightKg" type="number" placeholder="Waga kg (niepubliczne)">
+<input id="nationality" placeholder="Narodowość" value="Polska">
+<input id="country" placeholder="Kraj" value="Polska">
+<input id="city" placeholder="Miasto">
+<select id="language"><option value="pl">Polski</option><option value="en">English</option></select>
+<input id="code" placeholder="Kod polecający / bonusowy (opcjonalnie)">
+</div>
+<p class="muted">Wybierz drużynę:</p>
+<div class="teams"><label><input type="radio" name="team" value="plomien"><span class="dot plomien"></span>Płomień</label><label><input type="radio" name="team" value="fala"><span class="dot fala"></span>Fala</label><label><input type="radio" name="team" value="blysk"><span class="dot blysk"></span>Błysk</label></div>
+<label class="switch"><span>Zgoda marketingowa (dobrowolna)</span><input id="marketing" type="checkbox"></label>
+</div>
+<p class="err" id="authErr"></p>
+<button class="btn" id="authBtn">Załóż konto</button>
+<button class="btn2" id="authSwitch" style="width:100%;margin-top:8px">Mam już konto, zaloguj</button>
+<p class="muted"><a href="#" id="termsLink" style="color:var(--green)">Regulamin i polityka prywatności</a></p>
+</div></section>
 
-  <section id="app" class="hidden">
-    <div id="tab-map">
-      <div class="card">
-        <div class="row">
-          <div><div class="muted">Gracze na żywo łącznie</div><div class="big" id="liveTotal">0</div></div>
-          <div><div class="muted">Na mapie (miasto + 25 km)</div><div class="big" id="liveHere">0</div></div>
-        </div>
-        <p class="muted" id="gpsState">Lokalizacja wyłączona.</p>
-        <button class="btn" id="gpsBtn">Włącz lokalizację</button>
-        <div class="row" style="margin-top:8px">
-          <input id="citySearch" placeholder="Zobacz inne miasto, np. Kraków" style="margin:0">
-          <button class="btn2" id="cityBtn" style="flex:0 0 110px">Pokaż</button>
-        </div>
-        <button class="btn2" id="myCityBtn" style="width:100%;margin-top:8px">Mój region</button>
-      </div>
-      <div id="map"></div>
-      <div class="card">
-        <h3>Trening</h3>
-        <div class="row">
-          <button class="btn2 disc" data-d="marsz">Marsz</button>
-          <button class="btn2 disc" data-d="bieg">Bieg</button>
-          <button class="btn2 disc" data-d="rower">Rower</button>
-        </div>
-        <div class="row" style="margin-top:12px;text-align:center">
-          <div><div class="muted">Dystans</div><div class="big" id="dist">0,00 km</div></div>
-          <div><div class="muted">Czas</div><div class="big" id="time">0:00</div></div>
-        </div>
-        <p class="muted" id="zoneNow"></p>
-        <button class="btn" id="startBtn">START</button>
-        <button class="btn-red hidden" id="stopBtn" style="width:100%">ZAKOŃCZ I ZAPISZ</button>
-        <p class="muted" id="trainMsg"></p>
-      </div>
-      <div class="card"><h3>Strefy</h3><div id="zones" class="muted">Brak przejętych stref. Zrób pierwszy trening.</div></div>
-    </div>
+<section id="app" class="hidden">
+<div id="tab-map">
+ <div class="card"><div class="row"><div><div class="muted" data-i18n="liveTotal">Gracze na żywo łącznie</div><div class="big" id="liveTotal">0</div></div><div><div class="muted" data-i18n="liveHere">Na mapie (miasto + 25 km)</div><div class="big" id="liveHere">0</div></div></div>
+ <p class="muted" id="gpsState">Lokalizacja wyłączona.</p><button class="btn" id="gpsBtn">Włącz lokalizację</button>
+ <div class="grid" style="margin-top:8px"><input id="countrySearch" placeholder="Kraj, np. Polska" style="margin:0"><input id="citySearch" placeholder="Miasto, np. Kraków" style="margin:0"></div>
+ <div class="row" style="margin-top:8px"><button class="btn2" id="cityBtn">Pokaż region</button><button class="btn2" id="myCityBtn">Mój region</button></div></div>
+ <div id="map"></div>
+ <div class="card"><h3 data-i18n="training">Trening</h3>
+ <div class="row"><button class="btn2 disc" data-d="marsz">Marsz</button><button class="btn2 disc" data-d="bieg">Bieg</button><button class="btn2 disc" data-d="rower">Rower</button></div>
+ <div class="row" style="margin-top:12px;text-align:center"><div><div class="muted">Dystans</div><div class="big" id="dist">0,00 km</div></div><div><div class="muted">Czas</div><div class="big" id="time">0:00</div></div><div><div class="muted">Tempo</div><div class="big" id="pace">–</div></div><div><div class="muted">Kalorie</div><div class="big" id="cal">0</div></div></div>
+ <p class="muted" id="zoneNow"></p><p class="muted" id="speedMsg"></p>
+ <button class="btn" id="startBtn">START</button>
+ <div class="row hidden" id="trainBtns"><button class="btn2" id="pauseBtn">PAUZA</button><button class="btn2" id="lockBtn">Blokada ekranu</button><button class="btn-red" id="stopBtn">ZAKOŃCZ</button></div>
+ <p class="muted" id="trainMsg"></p></div>
+ <div class="card"><h3>Strefy</h3><div id="zones" class="muted">Brak przejętych stref.</div><h4>Historia przejęć</h4><div id="zoneHistory" class="muted">Brak historii.</div></div>
+</div>
 
-    <div id="tab-friends" class="hidden">
-      <div class="card">
-        <h3>Znajomi</h3>
-        <div class="row"><input id="friendSearch" placeholder="Szukaj po nazwie" style="margin:0"><button class="btn2" id="friendSearchBtn" style="flex:0 0 110px">Szukaj</button></div>
-        <div id="searchResults"></div>
-      </div>
-      <div class="card"><h3>Zaproszenia</h3><div id="incoming" class="muted">Brak zaproszeń.</div></div>
-      <div class="card"><h3>Twoi znajomi</h3><div id="friendsList" class="muted">Brak znajomych.</div></div>
-      <div class="card"><h3>Aktywności znajomych</h3><div id="feed" class="muted">Nie ma jeszcze postów.</div></div>
-      <div class="card"><h3>Twoje aktywności</h3><div id="mine" class="muted">Brak aktywności.</div></div>
-    </div>
+<div id="tab-ranking" class="hidden"><div class="card"><h3>Ranking</h3>
+<div class="grid"><select id="rankScope"><option value="local">Lokalny</option><option value="global">Globalny</option></select>
+<select id="rankPeriod"><option value="all">Cały czas</option><option value="week">Tydzień</option><option value="month">Miesiąc</option></select>
+<select id="rankDisc"><option value="all">Wszystkie dyscypliny</option><option value="marsz">Marsz</option><option value="bieg">Bieg</option><option value="rower">Rower</option></select>
+<button class="btn" id="rankBtn">Pokaż ranking</button></div>
+<div id="podium" class="podium" style="margin-top:14px"></div><div id="rankings"></div></div></div>
 
-    <div id="tab-profile" class="hidden">
-      <div class="card"><h3>Profil</h3><p id="profileInfo"></p>
-      <button class="btn2" id="logoutBtn" style="width:100%">Wyloguj</button></div>
-    </div>
-  </section>
-</main>
+<div id="tab-challenges" class="hidden"><div class="card"><h3>Wyzwania</h3><p class="muted">Misje tygodniowe i miesięczne. Nagrody są małe, na skina zbiera się długo.</p><div id="challenges"></div></div></div>
+
+<div id="tab-friends" class="hidden">
+ <div class="card"><h3>Znajomi</h3><div class="row"><input id="friendSearch" placeholder="Szukaj po nazwie" style="margin:0"><button class="btn2" id="friendSearchBtn" style="flex:0 0 110px">Szukaj</button></div><div id="searchResults"></div></div>
+ <div class="card"><h3>Zaproszenia</h3><div id="incoming" class="muted">Brak zaproszeń.</div></div>
+ <div class="card"><h3>Twoi znajomi</h3><div id="friendsList" class="muted">Brak znajomych.</div></div>
+ <div class="card"><h3>Aktywności znajomych</h3><div id="feed" class="muted">Nie ma jeszcze postów.</div></div>
+ <div class="card"><h3>Twoje aktywności</h3><div id="mine" class="muted">Brak aktywności.</div></div>
+</div>
+
+<div id="tab-profile" class="hidden">
+ <div class="card" style="text-align:center"><img id="avatarImg" class="avatar" alt="Avatar"><h3 id="profileName"></h3><p id="profileInfo"></p><div id="myTrazek"></div>
+ <p><span class="pill" id="wallet"></span><span class="pill" id="levelPill"></span><span class="pill" id="streakPill"></span></p>
+ <div class="progress"><i id="xpBar" style="width:0%"></i></div><p class="muted" id="xpText"></p><div id="badges"></div></div>
+ <div class="card"><h3>Edytuj profil</h3>
+ <label class="muted">Zdjęcie profilowe<input id="avatarFile" type="file" accept="image/*"></label>
+ <div class="grid"><select id="pGender"><option value="nie_podaje">Wolę nie odpowiadać</option><option value="mezczyzna">Mężczyzna</option><option value="kobieta">Kobieta</option></select>
+ <select id="pCharacter"><option value="chlopak">TRAZEK chłopak</option><option value="dziewczyna">TRAZEK dziewczyna</option></select>
+ <input id="pAge" type="number" placeholder="Wiek (niepubliczne)"><input id="pHeight" type="number" placeholder="Wzrost cm (niepubliczne)">
+ <input id="pWeight" type="number" placeholder="Waga kg (niepubliczne)"><input id="pNationality" placeholder="Narodowość">
+ <input id="pCountry" placeholder="Kraj"><input id="pCity" placeholder="Miasto">
+ <select id="pLanguage"><option value="pl">Polski</option><option value="en">English</option></select></div>
+ <button class="btn" id="saveProfile">Zapisz profil</button><p class="muted" id="profileMsg"></p>
+ <div class="row"><button class="btn2" id="changeNameBtn">Zmień nazwę 12,99 zł</button><button class="btn2" id="changeTeamBtn">Zmień drużynę 29,99 zł</button></div></div>
+ <div class="card"><h3>Garderoba TRAZKA</h3><div id="wardrobe" class="grid"></div></div>
+ <div class="card"><h3>Sklep TRAZKÓW</h3><div id="packs"></div>
+ <button class="gold" id="adBtn" style="width:100%">Obejrzyj reklamę, zgarnij 5 TRAZKÓW</button><p class="muted" id="adMsg"></p></div>
+ <div class="card"><h3>TRAZEN Premium</h3><p>19,99 zł miesięcznie albo 149,99 zł rocznie. 3 dni za darmo po podpięciu płatności, potem automatyczna opłata przy braku anulowania. Premium: plan treningowy, czat AI, zaawansowane statystyki, planowanie tras, wyzwania i odznaki premium, 20% zniżki na skiny, brak reklam.</p>
+ <p class="muted" id="premiumState"></p><div class="row"><button class="gold" data-premium="monthly">Miesięcznie</button><button class="gold" data-premium="yearly">Rocznie</button></div><p class="muted" id="premiumMsg"></p></div>
+ <div class="card"><h3>Kody</h3><p class="muted">Twój kod polecający: <b id="referralCode"></b>. Zaproszony i zapraszający dostają po 100 TRAZKÓW.</p>
+ <div class="row"><input id="redeemCode" placeholder="Kod polecający / bonusowy" style="margin:0"><button class="btn2" id="redeemBtn" style="flex:0 0 120px">Użyj kodu</button></div><p class="muted" id="codeMsg"></p>
+ <div id="modCodes" class="hidden"><h4>Moderator: kod bonusowy</h4><div class="grid"><input id="newCode" placeholder="KOD"><input id="newCodeTrazki" type="number" placeholder="TRAZKI"><input id="newCodePremium" type="number" placeholder="Dni Premium"><input id="newCodeLimit" type="number" placeholder="Limit użyć" value="10"></div><button class="btn" id="createCodeBtn">Utwórz kod</button></div></div>
+ <div class="card"><h3>Ustawienia</h3>
+ <label class="switch"><span>Komunikaty głosowe co kilometr</span><input type="checkbox" id="setVoice"></label>
+ <label class="switch"><span>Wibracja przy przejęciu i rekordzie</span><input type="checkbox" id="setVibration"></label>
+ <label class="switch"><span>Prywatność trasy (nie zapisuj punktów trasy)</span><input type="checkbox" id="setRoutePrivate"></label>
+ <label class="switch"><span>Zgoda marketingowa</span><input type="checkbox" id="setMarketing"></label>
+ <button class="btn" id="saveSettings">Zapisz ustawienia</button><p class="muted" id="settingsMsg"></p></div>
+ <div class="card"><h3>Konto i prawo</h3><div class="row"><button class="btn2" id="termsBtn">Regulamin</button><button class="btn2" id="privacyBtn">Polityka prywatności</button></div>
+ <button class="btn2" id="logoutBtn" style="width:100%;margin-top:8px">Wyloguj</button>
+ <input id="deletePassword" type="password" placeholder="Hasło do usunięcia konta"><button class="btn-red" id="deleteBtn" style="width:100%">Usuń konto</button><p class="muted" id="deleteMsg"></p></div>
+</div>
+</section></main>
 <nav id="nav" class="hidden">
-  <button data-tab="map" class="on">Mapa</button>
-  <button data-tab="friends">Znajomi <span id="pendingBadge" class="badge hidden">0</span></button>
-  <button data-tab="profile">Profil</button>
-</nav>
-<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
-<script src="/app.js"></script>
-</body>
-</html>
+<button data-tab="map" class="on">Mapa</button><button data-tab="ranking">Ranking</button><button data-tab="challenges">Wyzwania</button>
+<button data-tab="friends">Znajomi <span id="pendingBadge" class="badge hidden">0</span></button><button data-tab="profile">Profil</button></nav>
+<div id="modal" class="modal hidden"><div class="box"><div id="modalBody"></div><button class="btn" id="modalClose">Zamknij</button></div></div>
+<div id="lockScreen" class="lock hidden"><div class="logo">TRA<span>Z</span>EN</div><p>Trening trwa. Ekran zablokowany.</p><div class="big" id="lockDist">0,00 km</div><p class="muted">Przytrzymaj przycisk, żeby odblokować.</p><button class="btn" id="unlockBtn" style="max-width:320px">Przytrzymaj i odblokuj</button></div>
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script><script src="/app.js"></script>
+</body></html>
