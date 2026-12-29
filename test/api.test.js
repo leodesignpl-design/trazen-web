@@ -233,6 +233,12 @@ function check(name, cond) {
   check('ranking z wyszukiwarką', r.data.rankings.length === 1 && r.data.rankings[0].username === 'NormalnyKRK' && !!r.data.rankings[0].playerId);
   r = await b('/api/rankings?scope=global&q=Normalny');
   check('ranking: cudze ID gracza ukryte dla nie-moderatora', !('playerId' in r.data.rankings[0]));
+  const tc = client();
+  await tc('/api/register', post({ email: 'test_full@example.com', password: 'haslo123', username: 'test_full', team: 'plomien', city: 'Kraków', country: 'Polska' }));
+  r = await e('/api/rankings?scope=global&period=all&discipline=all');
+  check('ranking: konta testowe ukryte', !r.data.rankings.some(x => x.username === 'test_full'));
+  r = await e('/api/users/search?q=test_full');
+  check('wyszukiwarka: konta testowe ukryte', !r.data.users.some(x => x.username === 'test_full'));
 
   // obserwujący
   r = await e('/api/follow', post({ username: 'KolegaKRK' }));
