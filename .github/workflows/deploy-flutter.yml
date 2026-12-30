@@ -1,0 +1,48 @@
+name: Deploy TRAZEN Flutter web
+on:
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Replace Flutter build and update server if changed
+        run: |
+          set -euo pipefail
+          curl -L --fail -o /tmp/trazen-flutter.zip "https://github.com/leodesignpl-design/trazen-web/releases/download/trazen-flutter-20261230-2138/trazen-flutter-web-do-wgrania.zip"
+          curl -L --fail -o /tmp/server.js "https://github.com/leodesignpl-design/trazen-web/releases/download/trazen-flutter-20261230-2138/server.js"
+          rm -rf /tmp/trazen-build
+          mkdir -p /tmp/trazen-build
+          unzip -q /tmp/trazen-flutter.zip -d /tmp/trazen-build
+          test -f /tmp/trazen-build/flutter/index.html
+          grep -q '/flutter/' /tmp/trazen-build/flutter/index.html
+          rm -rf public/flutter
+          mkdir -p public
+          cp -a /tmp/trazen-build/flutter public/flutter
+          echo "Removing .gitignore files from Flutter build:"
+          find public/flutter -name .gitignore -print -delete
+          echo "Shaderbundle files:"
+          find public/flutter -name '*.shaderbundle' | sort | tee /tmp/shaderbundles.txt
+          test "$(wc -l < /tmp/shaderbundles.txt)" -eq 5
+          if cmp -s /tmp/server.js server.js; then
+            echo "SERVER_IDENTICAL"
+          else
+            cp /tmp/server.js server.js
+            echo "SERVER_UPDATED"
+          fi
+          node --check server.js
+          rm .github/workflows/deploy-flutter.yml
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -f public/flutter server.js
+          git add -u -- public/flutter .github/workflows/deploy-flutter.yml
+          if git diff --cached --name-only | grep -E '^(test/test-data.json|data.json)$'; then
+            echo "Forbidden data file staged"
+            exit 1
+          fi
+          git status --short
+          git diff --cached --stat | tail -n 20
+          git commit -m "Deploy latest TRAZEN Flutter web build and server updates"
+          git push origin HEAD:main
