@@ -742,7 +742,7 @@ function redeemCode(u,code){
  return{ok:false,error:'Nie ma takiego kodu.'};
 }
 const MIME={'.html':'text/html; charset=utf-8','.js':'text/javascript; charset=utf-8','.css':'text/css; charset=utf-8','.json':'application/json','.png':'image/png','.jpg':'image/jpeg','.svg':'image/svg+xml','.glb':'model/gltf-binary'};
-const server=http.createServer(async(req,res)=>{try{const url=new URL(req.url,'http://localhost');
+Object.assign(MIME,{'.wasm':'application/wasm','.bin':'application/octet-stream','.ttf':'font/ttf','.otf':'font/otf','.woff':'font/woff','.woff2':'font/woff2','.eot':'application/vnd.ms-fontobject','.frag':'text/plain; charset=utf-8','.vert':'text/plain; charset=utf-8','.glsl':'text/plain; charset=utf-8','.spv':'application/octet-stream'}); const server=http.createServer(async(req,res)=>{try{const url=new URL(req.url,'http://localhost');
  if(url.pathname==='/health')return send(res,200,{ok:true,storage:pool?'postgres':'file',version:'full-web-3d-zones-v3'});
  const key=`${req.method} ${url.pathname}`;
  if(routes[key]){let body={};
@@ -763,7 +763,7 @@ const server=http.createServer(async(req,res)=>{try{const url=new URL(req.url,'h
  const userMatch=url.pathname.match(/^\/api\/users\/([^/]+)$/);
  if(userMatch&&req.method==='GET'){const u=needUser(req,res);if(!u)return;const t=mem.users.find(x=>x.username.toLowerCase()===decodeURIComponent(userMatch[1]).toLowerCase());if(!t)return send(res,404,{error:'Nie ma takiego gracza.'});return send(res,200,{profile:publicProfile(t,u)});}
  if(url.pathname.startsWith('/api/'))return send(res,404,{error:'Nie ma takiego adresu.'});
- const file=url.pathname==='/'?'index.html':url.pathname.slice(1);const full=path.join(__dirname,'public',file);
+ if(url.pathname==='/flutter'){res.writeHead(302,{Location:'/flutter/'});return res.end();}  const file=url.pathname==='/'?'index.html':url.pathname==='/flutter/'?'flutter/index.html':url.pathname.slice(1);const full=path.join(__dirname,'public',file);
  if(!full.startsWith(path.join(__dirname,'public'))||!fs.existsSync(full)||fs.statSync(full).isDirectory()){res.writeHead(404,{'Content-Type':'text/plain; charset=utf-8'});return res.end('Nie ma takiej strony.');}
  res.writeHead(200,{'Content-Type':MIME[path.extname(full)]||'application/octet-stream','Cache-Control':'no-cache'});fs.createReadStream(full).pipe(res);
 }catch(e){console.error(e);send(res,500,{error:'Błąd serwera.'});}});
