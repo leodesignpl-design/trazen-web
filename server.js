@@ -330,7 +330,7 @@ function createActivity(u,body,source='gps'){
   const view={...zoneView(key,discipline),creditedKm:+share.km.toFixed(3),tookOver:shareTookOver};
   zones.push(view);
   if(shareTookOver){tookOver=true;tookOverZones.push(view.name);}
-  if(shareTookOver){mem.zoneHistory.unshift({id:uid(),zoneKey:key,zoneName:view.name,city:share.city,country:share.country,team:u.team,discipline,username:u.username,createdAt:now()});
+  if(shareTookOver){mem.zoneHistory.unshift({id:uid(),zoneKey:key,zoneName:view.name,city:share.city,country:share.country,team:u.team,discipline,username:u.username,character:u.character,skin:u.skin,createdAt:now()});
    notify(u.id,`Przejąłeś strefę ${view.name} (${discipline}) dla drużyny ${TEAM_LABEL[u.team]}.`,'zone_takeover',{zoneKey:key,discipline});
    if(before)mem.users.filter(x=>x.team===before.team&&x.id!==u.id).forEach(x=>notify(x.id,`Drużyna ${TEAM_LABEL[u.team]} przejęła strefę ${view.name} (${discipline}).`,'zone_lost',{zoneKey:key,discipline}));}
   else if(before&&before.team!==u.team&&after&&after.team===before.team){
@@ -748,7 +748,7 @@ const routes={
   const keys=Object.keys(mem.zoneTotals).filter(k=>region.zone(mem.zoneTotals[k]));
   const zones=keys.map(k=>zoneView(k,disc)).sort((a,b)=>(b.totals.plomien+b.totals.fala+b.totals.blysk)-(a.totals.plomien+a.totals.fala+a.totals.blysk));
   const keySet=new Set(keys);
-  const history=mem.zoneHistory.filter(h=>(keySet.has(h.zoneKey)||region.zone(h))&&(!DISCIPLINES.includes(disc)||h.discipline===disc)).slice(0,30);
+  const history=mem.zoneHistory.filter(h=>(keySet.has(h.zoneKey)||region.zone(h))&&(!DISCIPLINES.includes(disc)||h.discipline===disc)).slice(0,30).map(h=>{const owner=mem.users.find(x=>x.username===h.username);return{...h,character:h.character||(owner?owner.character:'chlopak'),skin:h.skin||(owner?owner.skin:'podstawowy')};});
   send(res,200,{zones,history,discipline:DISCIPLINES.includes(disc)?disc:null,city:region.city||null,country:region.country||null});},
  'GET /api/rankings':async(req,res,body,url)=>{const u=needUser(req,res);if(!u)return;
   const scope=['global','local','country','city','district'].includes(url.searchParams.get('scope'))?url.searchParams.get('scope'):'global';
