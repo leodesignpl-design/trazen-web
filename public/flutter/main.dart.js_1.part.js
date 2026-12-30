@@ -71,11 +71,11 @@ break
 case 6:case 1:return A.x(v,w)
 case 2:return A.w(t.at(-1),w)}})
 return A.y($async$jM,w)},
-xY(d,e){return this.aOa(d,e)},
-aO6(){return this.xY(null,null)},
-aO8(d){return this.xY(null,d)},
-aO7(d){return this.xY(d,null)},
-aOa(d,e){var x=0,w=A.z(y.H),v=this,u,t,s
+xY(d,e){return this.aOb(d,e)},
+aO7(){return this.xY(null,null)},
+aO9(d){return this.xY(null,d)},
+aO8(d){return this.xY(d,null)},
+aOb(d,e){var x=0,w=A.z(y.H),v=this,u,t,s
 var $async$xY=A.A(function(f,g){if(f===1)return A.w(g,w)
 for(;;)switch(x){case 0:t=$.di()
 s=t.a
@@ -89,8 +89,8 @@ x=2
 return A.m(A.mV(),$async$xY)
 case 2:return A.x(null,w)}})
 return A.y($async$xY,w)},
-xu(d){return this.aBD(d)},
-aBD(d){var x=0,w=A.z(y.H),v=1,u=[],t=[],s=this,r,q,p,o
+xu(d){return this.aBE(d)},
+aBE(d){var x=0,w=A.z(y.H),v=1,u=[],t=[],s=this,r,q,p,o
 var $async$xu=A.A(function(e,f){if(e===1){u.push(f)
 x=v}for(;;)switch(x){case 0:p=s.c.au(y.q).f
 s.H(new D.b8H(s,d))
@@ -98,17 +98,17 @@ v=3
 x=6
 return A.m(s.TL("/api/shop/skin",A.ac(["skinId",d.h(0,"id")],y.N,y.z)),$async$xu)
 case 6:x=7
-return A.m(s.aO7(A.ah(d.h(0,"id"))),$async$xu)
+return A.m(s.aO8(A.ah(d.h(0,"id"))),$async$xu)
 case 7:x=8
 return A.m(s.jM(),$async$xu)
-case 8:p.cD(A.dA(null,null,null,null,null,B.y,null,A.F("Str\xf3j "+A.k(d.h(0,"name"))+" za\u0142o\u017cony.",null,null,null,null,null,null),null,B.a7,null,null,null,null,null,null,null,null,null,null))
+case 8:p.cE(A.dA(null,null,null,null,null,B.y,null,A.G("Str\xf3j "+A.k(d.h(0,"name"))+" za\u0142o\u017cony.",null,null,null,null,null,null),null,B.a7,null,null,null,null,null,null,null,null,null,null))
 t.push(5)
 x=4
 break
 case 3:v=2
 o=u.pop()
 r=A.a1(o)
-p.cD(A.dA(null,null,null,null,null,B.y,null,A.F(A.k(r),null,null,null,null,null,null),null,B.a7,null,null,null,null,null,null,null,null,null,null))
+p.cE(A.dA(null,null,null,null,null,B.y,null,A.G(A.k(r),null,null,null,null,null,null),null,B.a7,null,null,null,null,null,null,null,null,null,null))
 t.push(5)
 x=4
 break
@@ -132,17 +132,17 @@ o=A.b5(J.t(r,"reward"))
 n=o==null?null:B.d.a9(o)
 q=n==null?5:n
 x=7
-return A.m(s.aO8(q),$async$ym)
+return A.m(s.aO9(q),$async$ym)
 case 7:x=8
 return A.m(s.jM(),$async$ym)
-case 8:l.cD(A.dA(null,null,null,null,null,B.y,null,A.F("Nagroda "+A.k(q)+" TRAZK\xd3W. Dzi\u015b "+A.k(J.t(r,"used"))+"/"+A.k(J.t(r,"limit"))+".",null,null,null,null,null,null),null,B.a7,null,null,null,null,null,null,null,null,null,null))
+case 8:l.cE(A.dA(null,null,null,null,null,B.y,null,A.G("Nagroda "+A.k(q)+" TRAZK\xd3W. Dzi\u015b "+A.k(J.t(r,"used"))+"/"+A.k(J.t(r,"limit"))+".",null,null,null,null,null,null),null,B.a7,null,null,null,null,null,null,null,null,null,null))
 t.push(5)
 x=4
 break
 case 3:v=2
 k=u.pop()
 p=A.a1(k)
-l.cD(A.dA(null,null,null,null,null,B.y,null,A.F(A.k(p),null,null,null,null,null,null),null,B.a7,null,null,null,null,null,null,null,null,null,null))
+l.cE(A.dA(null,null,null,null,null,B.y,null,A.G(A.k(p),null,null,null,null,null,null),null,B.a7,null,null,null,null,null,null,null,null,null,null))
 t.push(5)
 x=4
 break
@@ -154,25 +154,25 @@ break
 case 5:return A.x(null,w)
 case 1:return A.w(u.at(-1),w)}})
 return A.y($async$ym,w)},
-xc(d){return this.axn(d)},
-axn(d){var x=0,w=A.z(y.H),v=1,u=[],t=this,s,r,q,p
+xc(d){return this.axo(d)},
+axo(d){var x=0,w=A.z(y.H),v=1,u=[],t=this,s,r,q,p
 var $async$xc=A.A(function(e,f){if(e===1){u.push(f)
 x=v}for(;;)switch(x){case 0:q=t.c.au(y.q).f
 v=3
 x=6
 return A.m(t.TL("/api/shop/pack",A.p(y.N,y.z)),$async$xc)
 case 6:x=7
-return A.m(t.aO6(),$async$xc)
+return A.m(t.aO7(),$async$xc)
 case 7:x=8
 return A.m(t.jM(),$async$xc)
-case 8:q.cD(B.Nx)
+case 8:q.cE(B.Ny)
 v=1
 x=5
 break
 case 3:v=2
 p=u.pop()
 s=A.a1(p)
-q.cD(A.dA(null,null,null,null,null,B.y,null,A.F(A.k(s),null,null,null,null,null,null),null,B.a7,null,null,null,null,null,null,null,null,null,null))
+q.cE(A.dA(null,null,null,null,null,B.y,null,A.G(A.k(s),null,null,null,null,null,null),null,B.a7,null,null,null,null,null,null,null,null,null,null))
 x=5
 break
 case 2:x=1
@@ -180,38 +180,38 @@ break
 case 5:return A.x(null,w)
 case 1:return A.w(u.at(-1),w)}})
 return A.y($async$xc,w)},
-aPM(){var x=$.al.aw$.x.h(0,this.y)
+aPN(){var x=$.al.aw$.x.h(0,this.y)
 if(x==null)return
-A.bl7(x,0.02,B.Md,B.e8,B.qO)},
+A.bl7(x,0.02,B.Me,B.e8,B.qO)},
 O(d){var x,w,v,u=this,t=null,s=$.di().a,r=s==null,q=A.ah(r?t:s.h(0,"character")),p=J.e(r?t:s.h(0,"premium"),!0),o=J.e(r?t:s.h(0,"moderator"),!0),n=u.d
 r=n==null?t:n.h(0,"ad")
 y.h.a(r)
-n=A.jw(t,C.azG)
+n=A.jw(t,C.azF)
 x=y.p
-w=A.a([C.azj,B.aH,new A.Q_(u.gaPL(),t)],x)
-if(o)B.c.M(w,A.a([B.ar,C.ayW],x))
+w=A.a([C.azi,B.aH,new A.Q_(u.gaPM(),t)],x)
+if(o)B.c.M(w,A.a([B.ar,C.ayV],x))
 w.push(B.da)
 w.push(new D.acr(new A.vh(q,u.e,!1,t,"Idle",1,new A.dU(q,y.b)),t))
 w.push(B.W)
-w.push(C.ay6)
+w.push(C.ay5)
 w.push(B.da)
-if(u.f)w.push(B.I0)
-else if(u.r||u.gUD().gt(0)===0)w.push(A.aG(A.a([C.ayA,B.W,A.eN(B.dv,new D.b8R(u),t)],x),B.n,B.h,B.i))
+if(u.f)w.push(B.I1)
+else if(u.r||u.gUD().gt(0)===0)w.push(A.aG(A.a([C.ayz,B.W,A.eN(B.dw,new D.b8R(u),t)],x),B.n,B.h,B.i))
 else{v=A.a([],x)
 if(J.e(r==null?t:r.h(0,"enabled"),!0)){r.toString
-B.c.M(v,A.a([new A.NV(r,u.x,u.gaU7(),t),B.da],x))}v.push(A.bjv(B.Nt,new D.b8S(u,p,o),J.bn(u.gUD().a),B.nx,!0))
+B.c.M(v,A.a([new A.NV(r,u.x,u.gaU8(),t),B.da],x))}v.push(A.bjv(B.Nu,new D.b8S(u,p,o),J.bn(u.gUD().a),B.nx,!0))
 v.push(B.aH)
-v.push(B.Ov)
-v.push(B.Nr)
+v.push(B.Ow)
+v.push(B.Ns)
 r=u.d
 r=r==null?t:r.h(0,"packs")
 y.g.a(r)
 if(r==null)r=[]
-v.push(new A.Q0(J.e8(r,y.P),p,o,u.gaxl(),u.y))
+v.push(new A.Q0(J.e8(r,y.P),p,o,u.gaxm(),u.y))
 B.c.M(w,v)}return A.h6(n,A.hg(w,B.zc,t),t)}}
 D.acr.prototype={
 O(d){var x=null,w=y.p
-return A.c1(x,x,x,new A.b0(x,372,A.fv(B.bO,A.a([C.a0O,new A.b_(C.WE,this.c,x),A.mi(12,new A.fH(!0,A.aG(A.a([A.ao(x,x,B.k,x,x,new A.ak(x,x,A.c5(B.t,1.6),C.QC,C.acQ,C.a23,B.u),x,30,x,x,x,x,x,x),A.ao(x,x,B.k,x,x,C.R3,x,12,x,C.Xs,x,x,x,x)],w),B.n,B.h,B.i),x),x,x,34,34,x,x)],w),B.y,B.Nz,x),C.aD_),!1,x,x,x,!1,x,x,x,x,x,x,x,x,"Podium TRAZKA z zielon\u0105 po\u015bwiat\u0105",x,x,x,x,x,x,x,x,x,x,x,x,x,x,x,x,x,x,x,x,x,x,x,x,x,x)}}
+return A.c1(x,x,x,new A.b0(x,372,A.fv(B.bO,A.a([C.a0N,new A.b_(C.WE,this.c,x),A.mi(12,new A.fH(!0,A.aG(A.a([A.ao(x,x,B.k,x,x,new A.ak(x,x,A.c5(B.u,1.6),C.QD,C.acP,C.a22,B.t),x,30,x,x,x,x,x,x),A.ao(x,x,B.k,x,x,C.R4,x,12,x,C.Xs,x,x,x,x)],w),B.n,B.h,B.i),x),x,x,34,34,x,x)],w),B.y,B.NA,x),C.aCZ),!1,x,x,x,!1,x,x,x,x,x,x,x,x,"Podium TRAZKA z zielon\u0105 po\u015bwiat\u0105",x,x,x,x,x,x,x,x,x,x,x,x,x,x,x,x,x,x,x,x,x,x,x,x,x,x)}}
 var z=a.updateTypes(["aq<~>()","aq<~>(a5<q,@>)","~()"])
 D.b8J.prototype={
 $0(){var x,w=this.a
@@ -262,9 +262,9 @@ D.b8O.prototype={
 $0(){return this.a.xu(this.b)},
 $S:0};(function installTearOffs(){var x=a._instance_0u,w=a._instance_1u
 var v
-x(v=D.Ve.prototype,"gaU7","ym",0)
-w(v,"gaxl","xc",1)
-x(v,"gaPL","aPM",2)})();(function inheritance(){var x=a.inherit,w=a.inheritMany
+x(v=D.Ve.prototype,"gaU8","ym",0)
+w(v,"gaxm","xc",1)
+x(v,"gaPM","aPN",2)})();(function inheritance(){var x=a.inherit,w=a.inheritMany
 x(D.Qk,A.a6)
 x(D.Ve,A.a7)
 w(A.J9,[D.b8J,D.b8K,D.b8H,D.b8I,D.b8L,D.b8M,D.b8R,D.b8Q,D.b8P,D.b8N,D.b8O])
@@ -272,35 +272,35 @@ x(D.b8S,A.Ja)
 x(D.acr,A.au)})()
 A.bxe(b.typeUniverse,JSON.parse('{"Qk":{"a6":[],"h":[]},"Ve":{"a7":["Qk"]},"acr":{"au":[],"h":[]}}'))
 var y=(function rtii(){var x=A.W
-return{O:x("l<E>"),p:x("l<h>"),A:x("c6<a7<a6>>"),P:x("a5<q,@>"),N:x("q"),b:x("dU<q?>"),q:x("Hb"),z:x("@"),g:x("G<@>?"),h:x("a5<q,@>?"),H:x("~")}})();(function constants(){var x=a.makeConstList
+return{O:x("l<E>"),p:x("l<h>"),A:x("c6<a7<a6>>"),P:x("a5<q,@>"),N:x("q"),b:x("dU<q?>"),q:x("Hb"),z:x("@"),g:x("F<@>?"),h:x("a5<q,@>?"),H:x("~")}})();(function constants(){var x=a.makeConstList
 C.nL=new A.aT(220,30)
-C.QC=new A.ci(C.nL,C.nL,C.nL,C.nL)
-C.LP=new A.aT(180,14)
-C.QK=new A.ci(B.V,B.V,C.LP,C.LP)
+C.QD=new A.ci(C.nL,C.nL,C.nL,C.nL)
+C.LQ=new A.aT(180,14)
+C.QL=new A.ci(B.V,B.V,C.LQ,C.LQ)
 C.Tv=new A.E(1,0.10980392156862745,0.1803921568627451,0.054901960784313725,B.j)
 C.Ue=new A.E(1,0.047058823529411764,0.0784313725490196,0.023529411764705882,B.j)
-C.a7P=x([C.Tv,C.Ue],y.O)
-C.a29=new A.eZ(B.e0,B.dC,B.aW,C.a7P,null,null)
-C.R3=new A.ak(null,null,null,C.QK,null,C.a29,B.u)
+C.a7O=x([C.Tv,C.Ue],y.O)
+C.a28=new A.eZ(B.e0,B.df,B.aW,C.a7O,null,null)
+C.R4=new A.ak(null,null,null,C.QL,null,C.a28,B.t)
 C.WE=new A.a8(0,0,0,26)
 C.Xs=new A.a8(26,0,26,0)
-C.PB=new A.f3(0,0.55)
+C.PC=new A.f3(0,0.55)
 C.Ug=new A.E(0.25098039215686274,0.5686274509803921,0.9568627450980393,0.13725490196078433,B.j)
-C.a7N=x([C.Ug,B.pY],y.O)
-C.alk=new A.lo(C.PB,0.85,B.aW,null,0,C.a7N,B.Cg,null)
-C.R5=new A.ak(null,null,null,null,null,C.alk,B.u)
-C.VE=new A.wP(C.R5,B.dH,null,null)
-C.a0O=new A.fH(!0,C.VE,null)
+C.a7M=x([C.Ug,B.pY],y.O)
+C.alj=new A.lp(C.PC,0.85,B.aW,null,0,C.a7M,B.Ch,null)
+C.R6=new A.ak(null,null,null,null,null,C.alj,B.t)
+C.VE=new A.wP(C.R6,B.dH,null,null)
+C.a0N=new A.fH(!0,C.VE,null)
 C.Uo=new A.E(1,0.17254901960784313,0.25882352941176473,0.0784313725490196,B.j)
-C.a33=x([C.Uo,B.xQ],y.O)
-C.a23=new A.eZ(B.e0,B.dC,B.aW,C.a33,null,null)
+C.a32=x([C.Uo,B.xQ],y.O)
+C.a22=new A.eZ(B.e0,B.df,B.aW,C.a32,null,null)
 C.Uh=new A.E(0.3333333333333333,0.5686274509803921,0.9568627450980393,0.13725490196078433,B.j)
 C.Rg=new A.eK(2,B.dD,C.Uh,B.p,26)
-C.acQ=x([C.Rg],A.W("l<eK>"))
-C.ay6=new A.a3("Przeci\u0105gnij palcem, \u017ceby zobaczy\u0107 str\xf3j z ka\u017cdej strony. Dotknij kart\u0119 stroju, \u017ceby go przymierzy\u0107.",null,B.vT,B.az,null,null,null,null,null)
-C.ayA=new A.a3("Nie uda\u0142o si\u0119 pobra\u0107 stroj\xf3w. Sprawd\u017a po\u0142\u0105czenie.",null,B.U,B.az,null,null,null,null,null)
-C.ayW=new A.a3("Moderator: skiny za darmo \xb7 sklep TRAZK\xd3W widzisz i kupujesz tak jak wszyscy.",null,B.vT,null,null,null,null,null,null)
-C.azj=new A.a3("Skiny jako ca\u0142e stroje. Przymierz na podium, kupiony zak\u0142adasz od razu.",null,B.vV,null,null,null,null,null,null)
-C.azG=new A.a3("Ubierz TRAZKA",null,null,null,null,null,null,null,null)
-C.aD_=new A.dU("trazen-podium",A.W("dU<q>"))})()};
-(a=>{a["BRD4QtdPuAFOFFVUd0CApGmsO/8="]=a.current})($__dart_deferred_initializers__);
+C.acP=x([C.Rg],A.W("l<eK>"))
+C.ay5=new A.a3("Przeci\u0105gnij palcem, \u017ceby zobaczy\u0107 str\xf3j z ka\u017cdej strony. Dotknij kart\u0119 stroju, \u017ceby go przymierzy\u0107.",null,B.vS,B.aD,null,null,null,null,null)
+C.ayz=new A.a3("Nie uda\u0142o si\u0119 pobra\u0107 stroj\xf3w. Sprawd\u017a po\u0142\u0105czenie.",null,B.X,B.aD,null,null,null,null,null)
+C.ayV=new A.a3("Moderator: skiny za darmo \xb7 sklep TRAZK\xd3W widzisz i kupujesz tak jak wszyscy.",null,B.vS,null,null,null,null,null,null)
+C.azi=new A.a3("Skiny jako ca\u0142e stroje. Przymierz na podium, kupiony zak\u0142adasz od razu.",null,B.vU,null,null,null,null,null,null)
+C.azF=new A.a3("Ubierz TRAZKA",null,null,null,null,null,null,null,null)
+C.aCZ=new A.dU("trazen-podium",A.W("dU<q>"))})()};
+(a=>{a["p46VCFNoWh30ZvKgXHD7A4/12TM="]=a.current})($__dart_deferred_initializers__);
