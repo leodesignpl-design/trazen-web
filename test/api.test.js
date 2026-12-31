@@ -3,7 +3,7 @@ process.env.DATA_FILE = require('path').join(__dirname, 'test-data.json');
 process.env.PORT = '0';
 const fs = require('fs');
 try { fs.unlinkSync(process.env.DATA_FILE); } catch {}
-const { server, initStorage, fetchBoundaries, _clearBoundaryCache, _clearWeatherCache, _state, _normalize } = require('../server');
+const { server, initStorage, fetchBoundaries, mergeCuratedDistricts, curatedForCenter, _clearBoundaryCache, _clearWeatherCache, _state, _normalize } = require('../server');
 
 let base;
 function client() {
@@ -73,6 +73,33 @@ function check(name, cond) {
   r = await a('/api/activities', post({ discipline: 'marsz', points: [{ lat: 50.287, lng: 21.424, t: t0 }, { lat: 50.387, lng: 21.424, t: t0 + 60000 }], durationSec: 60, zoneKey: 'mielec|osiedle kilinskiego', zoneName: 'Osiedle Kilińskiego', city: 'Mielec' }));
   check('limit prędkości marszu: teleport bez km do strefy', r.data.activity.creditedKm === 0);
 
+  // kilometry dzielone na granice stref: jeden trening, dwie strefy
+  r = await a('/api/activities', post({ discipline: 'bieg', points: pts, durationSec: 180, city: 'Mielec', country: 'Polska',
+    zoneBreakdown: [
+      { zoneName: 'Osiedle Zachodnie Test', city: 'Mielec', country: 'Polska', km: 0.2, lat: 50.288, lng: 21.424 },
+      { zoneName: 'Osiedle Wschodnie Test', city: 'Mielec', country: 'Polska', km: 0.13, lat: 50.29, lng: 21.43 },
+    ] }));
+  check('podział km na dwie strefy', r.status === 201 && r.data.zones.length === 2
+    && Math.abs(r.data.zones[0].creditedKm - 0.2) < 0.001
+    && Math.abs(r.data.activity.zoneCreditedKm - 0.33) < 0.001
+    && r.data.activity.zoneBreakdown.length === 2);
+  check('przejęcie obu stref z podziału', r.data.tookOver === true && r.data.tookOverZones.length === 2);
+  const splitActivityId = r.data.activity.id;
+  // zawyżony podział klienta przycinany do zaliczonych km z GPS
+  r = await a('/api/activities', post({ discipline: 'bieg', points: pts, durationSec: 180, city: 'Mielec', country: 'Polska',
+    zoneBreakdown: [{ zoneName: 'Osiedle Zachodnie Test', city: 'Mielec', country: 'Polska', km: 50 }] }));
+  check('zawyżony podział przycięty do km z GPS', r.data.activity.zoneCreditedKm <= r.data.activity.creditedKm + 0.001
+    && r.data.zones[0].creditedKm <= r.data.activity.creditedKm + 0.001);
+  const inflatedActivityId = r.data.activity.id;
+  await a('/api/activities/delete', post({ activityId: inflatedActivityId }));
+  r = await a('/api/zones?city=Mielec&discipline=bieg');
+  const westZone = r.data.zones.find(z => z.name === 'Osiedle Zachodnie Test');
+  check('usunięcie treningu cofa km tylko z jego stref', westZone && Math.abs(westZone.totals.fala - 0.2) < 0.001);
+  await a('/api/activities/delete', post({ activityId: splitActivityId }));
+  r = await a('/api/zones?city=Mielec&discipline=bieg');
+  check('usunięcie treningu z podziałem cofa km z obu stref',
+    r.data.zones.filter(z => /Test$/.test(z.name)).every(z => z.totals.fala === 0));
+
   // friends: feed tylko znajomych
   r = await a('/api/feed');
   check('bez znajomości feed pusty', r.data.feed.length === 0 && r.data.mine.length >= 2);
@@ -93,6 +120,8 @@ function check(name, cond) {
   check('akceptacja zaproszenia', r.data.status === 'accepted');
   r = await a('/api/feed');
   check('feed pokazuje aktywność znajomego', r.data.feed.some(x => x.username === 'KolegaKRK'));
+  check('karta aktywności ma lekką trasę GPS, bez pełnych punktów', r.data.feed.some(x => Array.isArray(x.routePreview) && x.routePreview.length >= 2 && x.routePreview.length <= 80 && !('points' in x)));
+  check('własne karty też mają trasę podglądu', r.data.mine.some(x => Array.isArray(x.routePreview) && x.routePreview.length >= 2));
 
   // pełna wersja webowa
   r = await a('/api/me');
@@ -136,7 +165,7 @@ function check(name, cond) {
   r = await b('/api/activities/kudos', post({ activityId: friendActivity.id }));
   check('kudos własnej aktywności zablokowany', r.status === 400);
   r = await a('/api/zones?city=Mielec');
-  check('historia przejęć stref', r.data.history.length >= 1);
+  check('historia przejęć stref z TRAZKIEM gracza', r.data.history.length >= 1 && r.data.history.every(h => h.character && h.skin));
   r = await a('/api/notifications');
   check('powiadomienia działają', Array.isArray(r.data.notifications));
   const d = client();
@@ -467,14 +496,16 @@ function check(name, cond) {
   check('prywatna trasa: punkty zapisane dla właściciela, ukryte przed innymi', appJs.includes('points:f.points,')
     && fs.readFileSync(require('path').join(__dirname, '..', 'server.js'), 'utf8').includes('const showPoints=a.userId===u.id||!a.routePrivate;'));
   // prywatnosc: nieopublikowana aktywnosc i wpis reczny niewidoczne dla znajomego
-  r = await a('/api/activities', post({ discipline: 'bieg', durationSec: 120, published: false, points: [
+  r = await a('/api/activities', post({ discipline: 'bieg', durationSec: 120, published: false, zoneKey: 'prywatna|strefa', zoneName: 'Prywatna Strefa', city: 'Mielec', points: [
     { lat: 50.29, lng: 21.42, t: breakT0 }, { lat: 50.291, lng: 21.42, t: breakT0 + 60000 }] }));
   const privId = r.data.activity.id;
   const privDetail = await b('/api/activities/' + privId);
   const privKudos = await b('/api/activities/kudos', post({ activityId: privId }));
   check('nieopublikowana aktywność ukryta przed znajomym', privDetail.status === 404 && privKudos.status === 404);
+  check('nieopublikowany trening nie zmienia stref', r.data.activity.zoneCredited === false && !_state().zoneTotals['prywatna|strefa']);
   r = await a('/api/activities/manual', post({ discipline: 'marsz', distanceKm: 2, durationSec: 1200, published: true }));
   check('wpis ręczny nigdy nie publikuje się znajomym', r.data.activity.published === false);
+  check('wpis ręczny nie ma trasy podglądu', Array.isArray(r.data.activity.routePreview) && r.data.activity.routePreview.length === 0);
   const feedB = await b('/api/feed');
   check('feed znajomych bez wpisów ręcznych i nieopublikowanych', !feedB.data.feed.some(x => x.manual || x.id === privId));
   check('Postępy biorą aktywności z myActivities, bez błędu TDZ',
@@ -494,6 +525,21 @@ function check(name, cond) {
   check('każdy przycisk z id ma obsługę w JS', buttonIds.length >= 80 && buttonIds.every(id => appJs.includes(id)));
   const allIds = [...html.matchAll(/ id="([^"]+)"/g)].map(m => m[1]);
   check('brak zdublowanych id ekranów', new Set(allIds).size === allIds.length);
+
+  // Kuratorowane dzielnice: Mielec ma 18 osiedli zamiast calego miasta,
+  // inne miasta bez zmian (dzielnice z OSM admin_level 9/10).
+  const mielecOsm=[{type:'Feature',properties:{name:'Mielec',adminLevel:'8'},geometry:{type:'Polygon',coordinates:[]}},
+    {type:'Feature',properties:{name:'Wola Mielecka',adminLevel:'8'},geometry:{type:'Polygon',coordinates:[]}}];
+  const mergedMielec=mergeCuratedDistricts(mielecOsm,50.29,21.45);
+  check('Mielec: 18 osiedli kuratorowanych na poczatku',
+    mergedMielec.slice(0,18).every(f=>f.properties.curated&&f.properties.adminLevel==='9')
+    && mergedMielec.some(f=>f.properties.name==='Osiedle Kilińskiego'));
+  check('Mielec: cale miasto znika, wsie zostaja',
+    !mergedMielec.some(f=>f.properties.name==='Mielec')
+    && mergedMielec.some(f=>f.properties.name==='Wola Mielecka'));
+  check('daleko od Mielca brak kuratorowanych',
+    curatedForCenter(50.06,19.94).length===0
+    && mergeCuratedDistricts(mielecOsm,50.06,19.94)===mielecOsm);
 
   console.log(`\n${passed} testów OK`);
   server.close();

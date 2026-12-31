@@ -110,6 +110,8 @@ const flush=async()=>{for(let i=0;i<12;i++)await new Promise(r=>setImmediate(r))
  assert(coinSvg.includes('id="gold"')&&coinSvg.includes('id="zgreen"')&&coinSvg.includes('M61 21'),'moneta ma złoto, zielone Z i błyskawicę z logo');
  assert(html.includes('.challenge .chal-ic{border-radius:14px}'),'ikony misji squircle jak w Muse');
  assert(html.includes('grid-template-columns:repeat(3,minmax(0,1fr)) 56px'),'nav grid jak nagranie');
+ assert(html.lastIndexOf('header .logoimg{position:static')>html.lastIndexOf('header .logoimg{position:absolute'),'logo Dziś w siatce nagłówka, nie absolutnie nad dzwonkiem i awatarem');
+ assert(html.includes('header{grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);column-gap:8px}'),'nagłówek Dziś trzy kolumny bez nachodzenia');
  assert(html.includes('.week-bars .bar{min-height:4px!important}'),'słupki planu proporcjonalne');
  assert(html.includes('input,select,textarea{font-size:16px!important}'),'inputy 16px bez zoomu iOS');
  assert(html.includes('.map-wrap.train-mode #defaultViewBtn,.map-wrap.train-mode #myCityBtn,.map-wrap.zones-mode #centerBtn'),'mapy mają zestawy przycisków jak nagranie');
