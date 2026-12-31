@@ -13,9 +13,9 @@ jobs:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           set -euo pipefail
-          gh release download trazen-20261231-0814 --pattern 'trazen-wdrozenie-31-12-0814-czysta.zip' --clobber
+          gh release download trazen-20261231-0824 --pattern 'trazen-wdrozenie-31-12-0824-najnowsza.zip' --clobber
           mkdir -p /tmp/pkg
-          unzip -q -o trazen-wdrozenie-31-12-0814-czysta.zip -d /tmp/pkg
+          unzip -q -o trazen-wdrozenie-31-12-0824-najnowsza.zip -d /tmp/pkg
           ls -la /tmp/pkg
           SRC="/tmp/pkg/trazen-web"
           test -d "$SRC" || SRC="/tmp/pkg"
@@ -39,11 +39,11 @@ jobs:
           set -euo pipefail
           rm -rf public zones test server.js package.json render.yaml
           cp -a "$SRC"/. .
-          rm -f trazen-wdrozenie-31-12-0814-czysta.zip data.json test/test-data.json
+          rm -f trazen-wdrozenie-31-12-0824-najnowsza.zip data.json test/test-data.json
           rm -rf node_modules
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add -A -f server.js package.json render.yaml public zones test .github
           git status --short
-          git diff --cached --quiet || git commit -m "Wdrozenie nocnych poprawek TRAZEN z 31 grudnia 2026 r."
+          git diff --cached --quiet || git commit -m "Wdrozenie WSZYSTKICH nocnych poprawek TRAZEN z 31 grudnia 2026 r. (paczka 08:24)"
           git push
