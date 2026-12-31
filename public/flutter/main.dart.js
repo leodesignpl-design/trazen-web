@@ -46542,7 +46542,7 @@ switch(a){case"zone_takeover":s=new A.ob(B.mM,"PRZEJ\u0118CIE STREFY")
 break
 case"zone_lost":s=new A.ob(B.mM,"UTRATA STREFY")
 break
-case"zone_attack":s=new A.ob(B.a0e,"ATAK NA STREF\u0118")
+case"zone_attack":s=new A.ob(B.a0c,"ATAK NA STREF\u0118")
 break
 case"streak":s=new A.ob(B.mN,"SERIA DNI")
 break
@@ -47897,12 +47897,12 @@ break A}r=B.ao1
 break A}q=e<=2?B.N:B.m
 return new A.Be(r.b,q,r.a+" \xb7 "+p)},
 c41(a,b){var s
-if(!b)return new A.wc([B.bk,B.m,B.Av,"GPS wy\u0142\u0105czony"])
-if(a==null)return new A.wc([B.N,B.l,B.a0r,"GPS szuka sygna\u0142u"])
+if(!b)return new A.wc([B.bk,B.m,B.Ax,"GPS wy\u0142\u0105czony"])
+if(a==null)return new A.wc([B.N,B.l,B.a0p,"GPS szuka sygna\u0142u"])
 s=B.d.a9(a)
-if(a<=10)return new A.wc([B.r,B.l,B.Au,"GPS gotowy \xb7 \xb1"+s+" m"])
-if(a<=30)return new A.wc([B.N,B.l,B.Au,"GPS gotowy \xb7 \xb1"+s+" m"])
-return new A.wc([B.bk,B.m,B.Av,"GPS s\u0142aby \xb7 \xb1"+s+" m"])},
+if(a<=10)return new A.wc([B.r,B.l,B.Aw,"GPS gotowy \xb7 \xb1"+s+" m"])
+if(a<=30)return new A.wc([B.N,B.l,B.Aw,"GPS gotowy \xb7 \xb1"+s+" m"])
+return new A.wc([B.bk,B.m,B.Ax,"GPS s\u0142aby \xb7 \xb1"+s+" m"])},
 c6O(a){var s
 if(a<0.5)return"GPS aktywny"
 s=B.d.a5(a,1)
@@ -154832,7 +154832,7 @@ a9B(a,b){var s=B.c.fU(b,0,new A.aUO())
 return this.Tn(a)+" \xb7 razem "+s},
 aK0(a){var s=A.a9(a.h(0,"id"))
 if(s==null)s=""
-if(B.f.n(s,"bieg"))return B.Ar
+if(B.f.n(s,"bieg"))return B.At
 if(B.f.n(s,"dni"))return B.mR
 if(B.f.n(s,"km100")||B.f.n(s,"km200"))return B.db
 return null},
@@ -155282,7 +155282,7 @@ A.Gq.prototype={
 O(a){return A.ht(null,A.eB(B.bj,A.a([B.ame,A.jf(!0,A.uz(new A.aRD()),B.ai,!0)],t.p),B.w,B.bc,null),null)}}
 A.aRD.prototype={
 $2(a,b){var s=null
-return A.bxi(new A.hH(new A.av(0,1/0,b.d,1/0),new A.us(new A.aZ(B.Y8,A.aE(A.a([B.NE,B.Ty,B.hn,A.a4T(B.dt,s,s,s,B.dB,s,s,!0,s,B.atS,B.bQ,s,s,B.b5,B.bB),B.ax,B.azQ,B.asb,B.aGb,B.aGe,B.aGd,B.vJ,A.f6(B.aC8,new A.aRB(a),A.eV(B.r,s,s,B.l,s,B.me,new A.cd(A.a2(16),B.v),s,s)),B.Z,A.jU(B.aBa,new A.aRC(a),A.En(s,s,B.l.aL(0.35),s,s,s,s,s,s,B.m,s,s,B.me,s,new A.cd(A.a2(16),B.v),B.j5,s,s,s,s))],t.p),B.cG,s,B.h,B.j),s),s),s),B.bD)},
+return A.bxi(new A.hH(new A.av(0,1/0,b.d,1/0),new A.us(new A.aZ(B.Y8,A.aE(A.a([B.NE,B.Ty,B.hn,A.a4T(B.dt,s,s,s,B.dB,s,s,!0,s,B.atS,B.bQ,s,s,B.b5,B.bB),B.ax,B.azQ,B.asb,B.aGc,B.aG8,B.aGe,B.vJ,A.f6(B.aC8,new A.aRB(a),A.eV(B.r,s,s,B.l,s,B.me,new A.cd(A.a2(16),B.v),s,s)),B.Z,A.jU(B.aBa,new A.aRC(a),A.En(s,s,B.l.aL(0.35),s,s,s,s,s,s,B.m,s,s,B.me,s,new A.cd(A.a2(16),B.v),B.j5,s,s,s,s))],t.p),B.cG,s,B.h,B.j),s),s),s),B.bD)},
 $S:858}
 A.aRB.prototype={
 $0(){return A.bP(this.a,!1).cZ(A.d4(new A.aRA(),null,t.H))},
@@ -155467,7 +155467,7 @@ rK(a){this.I(new A.b6l(this,a))},
 O(a){var s,r,q=this,p=null,o=q.d,n=t.p,m=A.a([],n)
 for(s=q.e,r=0;q.gadk(),r<7;++r)m.push(s.n(0,r)?q.gadk()[r]:B.bs)
 s=q.d
-return A.ht(p,new A.a16(o,m,p),A.am(p,A.jf(!0,new A.aN(p,58,A.ar(A.a([new A.t3(B.a0a,p,"Dzi\u015b",s===0,new A.b6m(q),p),new A.t3(p,new A.b6n(),"Aktywno\u015bci",s===1,new A.b6o(q),p),new A.t3(B.rY,p,"Znajomi",s===2,new A.b6p(q),p),A.bq(A.eE(A.cH(!1,B.C,!0,p,A.cp(!1,p,!0,B.asa,B.cE,!0,p,p,p,p,p,p,p,p,p,new A.b6q(q),p,p,p,p,p,p,p),B.k,B.r,0,p,p,B.cE,p,p,B.a5),p,p),1),new A.t3(B.a0c,p,"Strefy",s===4,new A.b6r(q),p),new A.t3(p,new A.b6s(),"Wyzwania",s===5,new A.b6t(q),p),new A.t3(B.a03,p,"Ty",s===6,new A.b6u(q),p)],n),B.n,B.h,B.j,0,p),p),B.ai,!1),B.k,p,p,B.Ro,p,p,p,p,p,p,p,p))}}
+return A.ht(p,new A.a16(o,m,p),A.am(p,A.jf(!0,new A.aN(p,58,A.ar(A.a([new A.t3(B.a09,p,"Dzi\u015b",s===0,new A.b6m(q),p),new A.t3(p,new A.b6n(),"Aktywno\u015bci",s===1,new A.b6o(q),p),new A.t3(B.rY,p,"Znajomi",s===2,new A.b6p(q),p),A.bq(A.eE(A.cH(!1,B.C,!0,p,A.cp(!1,p,!0,B.asa,B.cE,!0,p,p,p,p,p,p,p,p,p,new A.b6q(q),p,p,p,p,p,p,p),B.k,B.r,0,p,p,B.cE,p,p,B.a5),p,p),1),new A.t3(B.Aq,p,"Strefy",s===4,new A.b6r(q),p),new A.t3(p,new A.b6s(),"Wyzwania",s===5,new A.b6t(q),p),new A.t3(B.a03,p,"Ty",s===6,new A.b6u(q),p)],n),B.n,B.h,B.j,0,p),p),B.ai,!1),B.k,p,p,B.Ro,p,p,p,p,p,p,p,p))}}
 A.b6l.prototype={
 $0(){var s=this.a,r=this.b
 s.d=r
@@ -155845,7 +155845,7 @@ n=c3.d
 if(n.length===0)a7.push(new A.vS(A.aE(A.a([B.aBd,B.Z,A.f6(B.azB,new A.b8B(c3),A.eV(B.r,c4,c4,B.l,c4,c4,c4,c4,c4))],a5),B.y,c4,B.h,B.j),c4))
 else for(n=A.f1(n,0,A.l3(3,"count",t.S),A.a4(n).c),f=n.$ti,n=new A.b6(n,n.gt(0),f.i("b6<ax.E>")),f=f.i("ax.E");n.p();){a2=n.d
 a7.push(c3.aOO(a2==null?f.a(a2):a2))}a7.push(B.aL)
-n=c3.adB(B.a0s,B.N,"Ranking miesi\u0105ca",A.k5(B.aAz,new A.b8C(c5),c4))
+n=c3.adB(B.a0r,B.N,"Ranking miesi\u0105ca",A.k5(B.aAz,new A.b8C(c5),c4))
 f=A.a([],a5)
 for(a2=[!1,!0],a3=a2.length,b3=0;b3<a3;++b3){c2=a2[b3]
 a4=c3.y===c2
@@ -157840,7 +157840,7 @@ s=a.as
 g=t.p
 s=A.bq(A.aE(A.a([B.aA3,B.am,A.ar(A.a([new A.wK(48,s>0,j),B.aK,A.G(""+s,j,j,j,j,B.auR,j,j)],g),B.n,B.h,B.j,0,j),B.bP,B.aBO,B.cx,A.G("Rekord serii dni: "+a.at,j,j,j,j,B.a_,j,j)],g),B.y,j,B.h,B.j),1)
 q=A.a2(8)
-q=A.cp(!1,q,!0,A.ar(A.a([B.aC6,A.e2(k.Q?B.a0q:B.t_,B.J,j,18)],g),B.n,B.h,B.ag,0,j),j,!0,j,j,j,j,j,j,j,j,j,new A.b1A(k),j,j,j,j,j,j,j)
+q=A.cp(!1,q,!0,A.ar(A.a([B.aC6,A.e2(k.Q?B.a0o:B.t_,B.J,j,18)],g),B.n,B.h,B.ag,0,j),j,!0,j,j,j,j,j,j,j,j,j,new A.b1A(k),j,j,j,j,j,j,j)
 p=A.a([],g)
 for(o=1;o<=h;++o){n=r.n(0,o)?B.r:B.e5
 if(o===A.ei(i)){m=new A.b9(B.m,1.4,B.E,-1)
@@ -157874,7 +157874,7 @@ q=m==null?"Trening GPS":m}}}s=new A.b1w()
 r=A.Xh(B.db,B.N,"Rekordy osobiste")
 m=B.d.a5(a.ch,2)
 m=s.$4(B.i4,"Najd\u0142u\u017csza aktywno\u015b\u0107",q,A.br(m,".",",")+" km")
-l=s.$4(B.Aq,"Najszybsze tempo",j,A.bD3(a.CW))
+l=s.$4(B.As,"Najszybsze tempo",j,A.bD3(a.CW))
 k=B.d.a5(a.cx,2)
 return A.og(A.a([r,m,l,s.$4(B.a06,"Najlepszy dzie\u0144",j,A.br(k,".",",")+" km"),s.$4(B.mM,"Przej\u0119cia stref",j,""+a.cy)],t.p),j)},
 aSI(a){var s,r,q,p,o,n,m=this,l=null,k=A.a9(a==null?l:a.h(0,"team")),j=A.In(a)
@@ -158136,7 +158136,7 @@ return""+A.ei(s)+"."+B.f.dZ(B.b.k(A.dF(s)),2,"0")+"."+A.eN(s)+" "+A.v2(s)+":"+B.
 O(a){var s,r,q,p,o,n,m,l,k,j,i,h,g=this,f=null,e="discipline",d="zoneName",c="distanceKm"
 if(g.e)return B.kl
 if(g.f)return A.og(A.a([A.Xh(B.jU,B.bk,"Brak po\u0142\u0105czenia"),B.an,B.aBJ,B.Z,A.jU(B.dC,g.gTq(),f)],t.p),f)
-if(g.d.length===0)return A.og(A.a([A.Xh(B.Ar,B.r,"Nie masz jeszcze aktywno\u015bci"),B.an,B.aAF],t.p),f)
+if(g.d.length===0)return A.og(A.a([A.Xh(B.At,B.r,"Nie masz jeszcze aktywno\u015bci"),B.an,B.aAF],t.p),f)
 s=t.p
 r=A.a([],s)
 for(q=g.d,p=q.length,o=t.s,n=0;n<q.length;q.length===p||(0,A.j)(q),++n){m=q[n]
@@ -158219,7 +158219,7 @@ s=A.jN(m,m,B.t6,m,m,A.br(s,".",",")+" km","Kilometry razem",m,m)
 r=A.jN(m,m,B.mN,m,m,""+l.as+" dni, rekord "+l.at+" dni","Seria dni",m,m)
 q=B.d.a5(l.ch,1)
 q=A.jN(m,m,B.db,m,m,A.br(q,".",",")+" km","Najd\u0142u\u017cszy trening",m,m)
-p=A.jN(m,m,B.Aq,m,m,A.bD3(l.CW),"Najszybsze tempo",m,m)
+p=A.jN(m,m,B.As,m,m,A.bD3(l.CW),"Najszybsze tempo",m,m)
 o=B.d.a5(l.cx,1)
 B.c.L(i,A.a([s,r,q,p,A.jN(m,m,B.mR,m,m,A.br(o,".",",")+" km","Najlepszy dzie\u0144",m,m),A.jN(m,m,B.mM,m,m,""+l.cy,"Przej\u0119cia stref",m,m),B.al3],j))}return A.ht(k,A.hm(i,B.mi,m,!1),m)}}
 A.b2V.prototype={
@@ -158331,7 +158331,7 @@ o=q.ax
 o=A.aE(A.a([new A.HP("P\u0142omie\u0144",B.bk,"flame",o==="flame",new A.b3y(q),p),B.Z,new A.HP("Fala",B.bM,"wave",o==="wave",new A.b3J(q),p),B.Z,new A.HP("B\u0142ysk",B.bv,"bolt",o==="bolt",new A.b3M(q),p)],l),B.n,p,B.h,B.j)
 s=A.aE(A.a([new A.CM("Data urodzenia",p,new A.b3N(q),p),B.Z,new A.pJ(q.y,"Wzrost (cm)",!1,B.Oe,new A.b3O(q),p),B.Z,new A.pJ(q.z,"Waga (kg)",!1,B.oA,new A.b3P(q),p)],l),B.n,p,B.h,B.j)
 r=q.ay
-r=A.a([new A.mY(B.a0x,"Jaki masz e-mail?","Na ten adres b\u0119dziesz si\u0119 logowa\u0107. Nikt go nie zobaczy.",new A.pJ(q.f,"E-mail",!1,B.vS,new A.b3Q(q),p),p),new A.mY(B.t3,"Ustaw has\u0142o","Minimum 8 znak\xf3w.",new A.pJ(q.r,"Has\u0142o",!0,p,new A.b3R(q),p),p),new A.mY(B.a0z,"Kim jeste\u015b?","TRAZEK b\u0119dzie ch\u0142opakiem albo dziewczyn\u0105.",n,p),new A.mY(B.a0h,"Wybierz nazw\u0119 u\u017cytkownika","Tak znajomi znajd\u0105 Ci\u0119 w TRAZEN. Musi by\u0107 unikalna, bez wulgarnych s\u0142\xf3w.",new A.pJ(q.w,"Nazwa u\u017cytkownika",!1,p,new A.b3S(q),p),p),new A.mY(B.Aw,"Wybierz dru\u017cyn\u0119","Zmiana dru\u017cyny p\xf3\u017aniej kosztuje 29,99 z\u0142.",o,p),new A.mY(B.a0O,"Twoje dane","To nie s\u0105 publiczne informacje.",s,p),new A.mY(B.a0u,"Sk\u0105d jeste\u015b?","Poka\u017cemy Ci strefy Twojego miasta i okolicy 25 km.",A.aE(A.a([new A.pJ(q.Q,"Miasto",!1,p,new A.b3z(q),p),B.aL,A.ar(A.a([A.bq(new A.AT("Polski",r==="PL",new A.b3A(q),p),1),B.cZ,A.bq(new A.AT("English",r==="EN",new A.b3B(q),p),1)],l),B.n,B.h,B.j,0,p)],l),B.n,p,B.h,B.j),p),new A.mY(B.a0j,"Masz kod polecaj\u0105cy?","Opcjonalnie. Ty i zapraszaj\u0105cy dostaniecie po 100 TRAZK\xd3W.",new A.pJ(q.as,"Kod polecaj\u0105cy",!1,p,new A.b3C(q),p),p),new A.mY(B.a0L,"Zgody","Osobne zgody, domy\u015blnie wy\u0142\u0105czone. Ka\u017cd\u0105 mo\u017cesz wycofa\u0107 w ustawieniach. Uprawnienia telefonu (lokalizacja, powiadomienia, \u015bledzenie) poprosimy osobno, dopiero gdy b\u0119d\u0105 potrzebne.",A.bq(A.hm(A.a([A.jU(B.aAn,new A.b3D(q),A.En(p,p,p,p,p,p,p,p,p,B.r,p,p,B.hT,p,new A.cd(A.a2(16),B.v),B.R_,p,p,p,p)),B.an,new A.pI("Akceptuj\u0119 regulamin i polityk\u0119 prywatno\u015bci (wymagane)",q.ch,new A.b3E(q),p),new A.pI("Zgoda na dane zdrowotne: waga, wzrost i aktywno\u015bci",q.CW,new A.b3F(q),p),new A.pI("Udost\u0119pnianie lokalizacji na \u017cywo innym graczom",q.cx,new A.b3G(q),p),new A.pI("Powiadomienia o strefach i znajomych",q.cy,new A.b3H(q),p),new A.pI("Marketing i oferty",q.db,new A.b3I(q),p),new A.pI("Analityka i poprawa aplikacji",q.dx,new A.b3K(q),p),new A.pI("\u015aledzenie do reklam dopasowanych",q.dy,new A.b3L(q),p)],l),p,p,!1),1),p)],l)
+r=A.a([new A.mY(B.a0w,"Jaki masz e-mail?","Na ten adres b\u0119dziesz si\u0119 logowa\u0107. Nikt go nie zobaczy.",new A.pJ(q.f,"E-mail",!1,B.vS,new A.b3Q(q),p),p),new A.mY(B.t3,"Ustaw has\u0142o","Minimum 8 znak\xf3w.",new A.pJ(q.r,"Has\u0142o",!0,p,new A.b3R(q),p),p),new A.mY(B.a0z,"Kim jeste\u015b?","TRAZEK b\u0119dzie ch\u0142opakiem albo dziewczyn\u0105.",n,p),new A.mY(B.a0f,"Wybierz nazw\u0119 u\u017cytkownika","Tak znajomi znajd\u0105 Ci\u0119 w TRAZEN. Musi by\u0107 unikalna, bez wulgarnych s\u0142\xf3w.",new A.pJ(q.w,"Nazwa u\u017cytkownika",!1,p,new A.b3S(q),p),p),new A.mY(B.a0q,"Wybierz dru\u017cyn\u0119","Zmiana dru\u017cyny p\xf3\u017aniej kosztuje 29,99 z\u0142.",o,p),new A.mY(B.a0O,"Twoje dane","To nie s\u0105 publiczne informacje.",s,p),new A.mY(B.a0t,"Sk\u0105d jeste\u015b?","Poka\u017cemy Ci strefy Twojego miasta i okolicy 25 km.",A.aE(A.a([new A.pJ(q.Q,"Miasto",!1,p,new A.b3z(q),p),B.aL,A.ar(A.a([A.bq(new A.AT("Polski",r==="PL",new A.b3A(q),p),1),B.cZ,A.bq(new A.AT("English",r==="EN",new A.b3B(q),p),1)],l),B.n,B.h,B.j,0,p)],l),B.n,p,B.h,B.j),p),new A.mY(B.a0h,"Masz kod polecaj\u0105cy?","Opcjonalnie. Ty i zapraszaj\u0105cy dostaniecie po 100 TRAZK\xd3W.",new A.pJ(q.as,"Kod polecaj\u0105cy",!1,p,new A.b3C(q),p),p),new A.mY(B.a0L,"Zgody","Osobne zgody, domy\u015blnie wy\u0142\u0105czone. Ka\u017cd\u0105 mo\u017cesz wycofa\u0107 w ustawieniach. Uprawnienia telefonu (lokalizacja, powiadomienia, \u015bledzenie) poprosimy osobno, dopiero gdy b\u0119d\u0105 potrzebne.",A.bq(A.hm(A.a([A.jU(B.aAn,new A.b3D(q),A.En(p,p,p,p,p,p,p,p,p,B.r,p,p,B.hT,p,new A.cd(A.a2(16),B.v),B.R_,p,p,p,p)),B.an,new A.pI("Akceptuj\u0119 regulamin i polityk\u0119 prywatno\u015bci (wymagane)",q.ch,new A.b3E(q),p),new A.pI("Zgoda na dane zdrowotne: waga, wzrost i aktywno\u015bci",q.CW,new A.b3F(q),p),new A.pI("Udost\u0119pnianie lokalizacji na \u017cywo innym graczom",q.cx,new A.b3G(q),p),new A.pI("Powiadomienia o strefach i znajomych",q.cy,new A.b3H(q),p),new A.pI("Marketing i oferty",q.db,new A.b3I(q),p),new A.pI("Analityka i poprawa aplikacji",q.dx,new A.b3K(q),p),new A.pI("\u015aledzenie do reklam dopasowanych",q.dy,new A.b3L(q),p)],l),p,p,!1),1),p)],l)
 o=new A.aif(0)
 r=A.bq(new A.Nk(o,q.d,B.nz,A.bxy(r,!0,!0,!0),p),1)
 o=A.eV(B.r,B.cF,p,B.l,p,B.dr,new A.cd(A.a2(16),B.v),p,p)
@@ -158674,17 +158674,17 @@ if(s==null)s=""
 f=A.ko(B.aAq)
 r=A.G("Trening",h,h,h,h,B.d0,h,h)
 q=t.p
-p=i.HS(A.a([i.Kd("voice",B.a0d,"Komunikaty g\u0142osowe","Co kilometr i przy przej\u0119ciu strefy."),i.Vc("vibration",B.a0f,"Wibracje","Przy przej\u0119ciu strefy i rekordzie.",!0)],q))
+p=i.HS(A.a([i.Kd("voice",B.a0b,"Komunikaty g\u0142osowe","Co kilometr i przy przej\u0119ciu strefy."),i.Vc("vibration",B.a0d,"Wibracje","Przy przej\u0119ciu strefy i rekordzie.",!0)],q))
 o=A.G("Prywatno\u015b\u0107 i zgody",h,h,h,h,B.d0,h,h)
 n=i.HS(A.a([i.Kd("routePrivate",B.t6,"Prywatno\u015b\u0107 trasy","Ukrywaj pocz\u0105tek i koniec trasy przy domu."),i.Kd("location",B.rX,"Lokalizacja na \u017cywo","Inni gracze widz\u0105 Ci\u0119 na mapie tylko za Twoj\u0105 zgod\u0105."),i.Kd("notifications",B.i5,"Powiadomienia","Atak na stref\u0119, seria dni, zaproszenia."),i.Vc("marketing",B.a07,"Marketing","Informacje o nowo\u015bciach i promocjach TRAZEN.",!0)],q))
 m=A.G("J\u0119zyk",h,h,h,h,B.d0,h,h)
-l=i.HS(A.a([new A.aZ(B.fc,A.aE(A.a([A.ar(A.a([i.a8I(B.a0b),B.d_,B.YM],q),B.n,B.h,B.j,0,h),B.ax,A.ar(A.a([i.a9b("pl","Polski"),B.aq,i.a9b("en","English")],q),B.n,B.h,B.j,0,h)],q),B.y,h,B.h,B.j),h)],q))
+l=i.HS(A.a([new A.aZ(B.fc,A.aE(A.a([A.ar(A.a([i.a8I(B.a0a),B.d_,B.YM],q),B.n,B.h,B.j,0,h),B.ax,A.ar(A.a([i.a9b("pl","Polski"),B.aq,i.a9b("en","English")],q),B.n,B.h,B.j,0,h)],q),B.y,h,B.h,B.j),h)],q))
 k=A.G("Konto",h,h,h,h,B.d0,h,h)
 j=A.a([],q)
-if(e.length!==0)j.push(i.aQ5(B.a0w,e+" \xb7 widzi go tylko w\u0142a\u015bciciel konta.","E-mail"))
+if(e.length!==0)j.push(i.aQ5(B.a0v,e+" \xb7 widzi go tylko w\u0142a\u015bciciel konta.","E-mail"))
 if(s.length!==0)j.push(i.abO(B.a04,new A.b64(s,a),s+" \xb7 dotknij, aby skopiowa\u0107.","ID gracza",B.a1z))
-j.push(i.abO(B.a0p,new A.b65(i),"12,99 z\u0142 \xb7 po uruchomieniu p\u0142atno\u015bci w sklepach.","Zmiana nazwy",B.AG))
-j.push(i.JM(B.a09,!0,new A.b66(i),"29,99 z\u0142 \xb7 P\u0142omie\u0144, Fala albo B\u0142ysk, po p\u0142atno\u015bciach.","Zmiana dru\u017cyny",B.AG))
+j.push(i.abO(B.a0n,new A.b65(i),"12,99 z\u0142 \xb7 po uruchomieniu p\u0142atno\u015bci w sklepach.","Zmiana nazwy",B.AG))
+j.push(i.JM(B.Ap,!0,new A.b66(i),"29,99 z\u0142 \xb7 P\u0142omie\u0144, Fala albo B\u0142ysk, po p\u0142atno\u015bciach.","Zmiana dru\u017cyny",B.AG))
 return A.ht(f,A.hm(A.a([new A.aZ(B.mf,r,h),p,new A.aZ(B.mf,o,h),n,new A.aZ(B.mf,m,h),l,new A.aZ(B.mf,k,h),i.HS(j),B.cx,A.jU(B.aAK,new A.b67(a),h),B.am,A.k5(B.OF,i.gaAX(),A.FR(h,h,h,h,h,h,h,h,h,B.HI,h,h,h,h,h,h,h,h,h,h)),B.dA,A.eE(A.k5(B.aAi,new A.b68(a),A.FR(h,h,h,h,h,h,h,h,h,B.J,h,h,h,h,h,h,h,h,B.Og,h)),h,h),B.cf,B.Tx],q),B.fP,h,!1),h)},
 xE(){var s=0,r=A.y(t.H),q,p=2,o=[],n=this,m,l,k,j,i,h
 var $async$xE=A.z(function(a,b){if(a===1){o.push(b)
@@ -160368,11 +160368,11 @@ q=A.G("Liczba obserwuj\u0105cych: "+A.lU(b,"followersCount")+" \xb7 Liczba obser
 o=A.ar(A.a([A.bq(r.adI("Edytuj profil",new A.b2_(a)),1),B.aK,A.bq(r.adI("Moje strefy",new A.b23(r)),1),B.aK,A.bq(r.adJ("Ranking",new A.b24(a),!0,B.db),1)],p),B.n,B.h,B.j,0,m)
 n=A.am(m,B.Tt,B.k,m,m,new A.ae(B.r,m,m,A.a2(14),m,m,B.t),m,48,B.aEN,m,m,m,m,48)
 j=J.e(j?m:b.h(0,l),!0)?"Moderator: skiny za darmo \xb7 sklep TRAZK\xd3W":"Garderoba, skiny jako ca\u0142e stroje \xb7 sklep TRAZK\xd3W"
-j=A.a([s,B.am,q,B.ax,o,B.aL,A.jN(m,m,m,n,new A.b25(a),j,"Ubierz TRAZKA",m,B.i6),A.jN(B.Ux,B.agi,m,A.am(m,B.Tq,B.k,m,m,new A.ae(B.N,m,m,A.a2(14),m,m,B.t),m,48,B.aF1,m,m,m,m,48),new A.b26(a),"Plan, trener AI, trasy i wyzwania premium","TRAZEN Premium",r.U7("PREMIUM",!0),B.i6),A.ar(A.a([r.US(0,m,"Post\u0119py"),r.US(1,m,"Aktywno\u015bci"),r.US(2,B.Ap,"Wi\u0119cej")],p),B.n,B.h,B.j,0,m),B.ax],p)
+j=A.a([s,B.am,q,B.ax,o,B.aL,A.jN(m,m,m,n,new A.b25(a),j,"Ubierz TRAZKA",m,B.i6),A.jN(B.Ux,B.agi,m,A.am(m,B.Tq,B.k,m,m,new A.ae(B.N,m,m,A.a2(14),m,m,B.t),m,48,B.aF1,m,m,m,m,48),new A.b26(a),"Plan, trener AI, trasy i wyzwania premium","TRAZEN Premium",r.U7("PREMIUM",!0),B.i6),A.ar(A.a([r.US(0,m,"Post\u0119py"),r.US(1,m,"Aktywno\u015bci"),r.US(2,B.Ar,"Wi\u0119cej")],p),B.n,B.h,B.j,0,m),B.ax],p)
 s=r.d
 if(s===0)j.push(new A.NG(new A.b27(a),new A.b28(r),new A.b29(a),m))
 else if(s===1)j.push(B.amq)
-else B.c.L(j,A.a([A.jN(m,m,B.i5,m,new A.b2a(r,a),"Zaproszenia, nagrody, ataki na strefy i seria dni.","Powiadomienia",m,B.i6),A.jN(m,m,m,new A.iV(44,m),new A.b20(a),""+A.lU(b,"trazki")+" TRAZK\xd3W \xb7 pakiety monet, reklama z nagrod\u0105 i skiny.","Sklep TRAZK\xd3W",m,m),A.jN(m,m,B.db,m,new A.b21(a),"Najd\u0142u\u017cszy trening, tempo i seria dni.","Rekordy i statystyki",m,m),A.jN(m,m,B.Ap,m,new A.b22(a),"Profil, zgody, j\u0119zyk i konto.","Ustawienia",m,m)],p))
+else B.c.L(j,A.a([A.jN(m,m,B.i5,m,new A.b2a(r,a),"Zaproszenia, nagrody, ataki na strefy i seria dni.","Powiadomienia",m,B.i6),A.jN(m,m,m,new A.iV(44,m),new A.b20(a),""+A.lU(b,"trazki")+" TRAZK\xd3W \xb7 pakiety monet, reklama z nagrod\u0105 i skiny.","Sklep TRAZK\xd3W",m,m),A.jN(m,m,B.db,m,new A.b21(a),"Najd\u0142u\u017cszy trening, tempo i seria dni.","Rekordy i statystyki",m,m),A.jN(m,m,B.Ar,m,new A.b22(a),"Profil, zgody, j\u0119zyk i konto.","Ustawienia",m,m)],p))
 return A.jf(!0,A.hm(j,B.XY,m,!1),B.ai,!0)},
 $S:909}
 A.b1Y.prototype={
@@ -161380,7 +161380,7 @@ break
 case 2:g="rower"
 break
 default:g=e}s.push(A.fU(e,new A.QA(l,A.c74(j!==0,g,h,i,f.ch),k,m,e),e,e,o-42,e,n-100+6,e))}o=A.cb(a,B.d7,d).w
-s.push(A.fU(e,A.aE(A.a([f.aEo(),B.bP,f.aJa(),B.bP,f.Kk(B.At,A.c2Y(f.gaA5()),B.aw,B.m,new A.b9V(f,a))],p),B.y,e,B.h,B.j),e,e,14,e,o.r.b+12,e))
+s.push(A.fU(e,A.aE(A.a([f.aEo(),B.bP,f.aJa(),B.bP,f.Kk(B.Av,A.c2Y(f.gaA5()),B.aw,B.m,new A.b9V(f,a))],p),B.y,e,B.h,B.j),e,e,14,e,o.r.b+12,e))
 d=A.cb(a,B.d7,d).w
 s.push(A.fU(e,A.aE(A.a([f.aV7(),B.an,new A.acw(B.Ay,"Wy\u015brodkuj na mojej pozycji",B.r,B.l,new A.b9W(f),e),B.an,new A.Mq(new A.b9X(f),e),B.an,new A.Mv(new A.b9Y(f),new A.b9Z(f),e)],p),B.dp,e,B.h,B.j),e,e,e,14,d.r.b+12,e))
 d=f.id
@@ -161785,7 +161785,7 @@ O(a){var s=null,r=A.a2(24),q=A.bY(B.co,1)
 return A.am(s,A.aE(A.a([B.a1r,B.Z,B.azK,B.an,A.G(this.c?"Bez lokalizacji nie poka\u017cemy mapy ani nie zapiszemy treningu. W\u0142\u0105cz j\u0105 w ustawieniach telefonu dla TRAZEN.":"TRAZEN u\u017cywa lokalizacji, \u017ceby pokaza\u0107 Twoje strefy i zapisa\u0107 tras\u0119 treningu. Inni gracze zobacz\u0105 Ci\u0119 tylko, je\u015bli sam na to pozwolisz.",s,s,s,s,B.Oz,B.aC,s),B.aL,A.f6(B.aB4,this.d,A.eV(B.r,s,s,B.l,s,B.dr,new A.cd(A.a2(16),B.v),s,s))],t.p),B.cG,s,B.h,B.ag),B.k,s,s,new A.ae(B.af,s,q,r,s,s,B.t),s,s,s,B.r1,B.mj,s,s,s)}}
 A.acv.prototype={
 O(a){var s=null
-return A.am(s,A.eE(A.aE(A.a([A.e2(B.Ax,B.r.aL(0.5),s,72),B.ax,B.aBV,new A.aN(s,Math.min(180,180),s,s)],t.p),B.n,s,B.h,B.ag),s,s),B.k,B.Ug,s,s,s,s,s,s,s,s,s,s)}}
+return A.am(s,A.eE(A.aE(A.a([A.e2(B.a0x,B.r.aL(0.5),s,72),B.ax,B.aBV,new A.aN(s,Math.min(180,180),s,s)],t.p),B.n,s,B.h,B.ag),s,s),B.k,B.Ug,s,s,s,s,s,s,s,s,s,s)}}
 A.Qv.prototype={
 ak(){return new A.Vx()},
 b5u(){return this.r.$0()}}
@@ -168874,7 +168874,7 @@ B.jy=new A.Kn(4,"vsm")
 B.Wr=new A.Ko(0,"none")
 B.qR=new A.Ko(1,"paused")
 B.qS=new A.Ko(2,"active")
-B.a0o=new A.b_(63160,"MaterialIcons",!1)
+B.a0m=new A.b_(63160,"MaterialIcons",!1)
 B.hQ=new A.u2("Bieg",27,0,"run")
 B.aIu=new A.b_(63165,"MaterialIcons",!1)
 B.lU=new A.u2("Marsz",9,1,"walk")
@@ -169450,41 +169450,41 @@ B.a08=new A.b_(61267,"MaterialIcons",!1)
 B.mL=new A.b_(61376,"MaterialIcons",!1)
 B.db=new A.b_(61466,"MaterialIcons",!1)
 B.mM=new A.b_(61563,"MaterialIcons",!1)
-B.a09=new A.b_(61659,"MaterialIcons",!1)
-B.a0a=new A.b_(61703,"MaterialIcons",!1)
-B.a0b=new A.b_(61775,"MaterialIcons",!1)
+B.Ap=new A.b_(61659,"MaterialIcons",!1)
+B.a09=new A.b_(61703,"MaterialIcons",!1)
+B.a0a=new A.b_(61775,"MaterialIcons",!1)
 B.mN=new A.b_(61818,"MaterialIcons",!1)
 B.rX=new A.b_(61843,"MaterialIcons",!1)
-B.a0c=new A.b_(61870,"MaterialIcons",!1)
+B.Aq=new A.b_(61870,"MaterialIcons",!1)
 B.i4=new A.b_(61901,"MaterialIcons",!1)
 B.rY=new A.b_(62069,"MaterialIcons",!1)
-B.a0d=new A.b_(62195,"MaterialIcons",!1)
-B.Ap=new A.b_(62318,"MaterialIcons",!1)
-B.a0e=new A.b_(62329,"MaterialIcons",!1)
-B.Aq=new A.b_(62403,"MaterialIcons",!1)
-B.a0f=new A.b_(62595,"MaterialIcons",!1)
+B.a0b=new A.b_(62195,"MaterialIcons",!1)
+B.Ar=new A.b_(62318,"MaterialIcons",!1)
+B.a0c=new A.b_(62329,"MaterialIcons",!1)
+B.As=new A.b_(62403,"MaterialIcons",!1)
+B.a0d=new A.b_(62595,"MaterialIcons",!1)
 B.mO=new A.b_(62775,"MaterialIcons",!1)
-B.a0h=new A.b_(62815,"MaterialIcons",!1)
-B.Ar=new A.b_(62922,"MaterialIcons",!1)
-B.a0j=new A.b_(63002,"MaterialIcons",!1)
+B.a0f=new A.b_(62815,"MaterialIcons",!1)
+B.At=new A.b_(62922,"MaterialIcons",!1)
+B.a0h=new A.b_(63002,"MaterialIcons",!1)
 B.rZ=new A.b_(63029,"MaterialIcons",!1)
 B.t_=new A.b_(63035,"MaterialIcons",!0)
 B.jU=new A.b_(63054,"MaterialIcons",!1)
 B.t1=new A.b_(63056,"MaterialIcons",!1)
-B.a0p=new A.b_(63206,"MaterialIcons",!1)
-B.a0q=new A.b_(63264,"MaterialIcons",!1)
+B.a0n=new A.b_(63206,"MaterialIcons",!1)
+B.a0o=new A.b_(63264,"MaterialIcons",!1)
 B.t2=new A.b_(63287,"MaterialIcons",!1)
-B.At=new A.b_(63336,"MaterialIcons",!1)
-B.Au=new A.b_(63414,"MaterialIcons",!1)
-B.a0r=new A.b_(63415,"MaterialIcons",!1)
-B.Av=new A.b_(63416,"MaterialIcons",!1)
-B.Aw=new A.b_(63432,"MaterialIcons",!1)
-B.a0s=new A.b_(63560,"MaterialIcons",!1)
-B.a0u=new A.b_(63617,"MaterialIcons",!1)
+B.Av=new A.b_(63336,"MaterialIcons",!1)
+B.Aw=new A.b_(63414,"MaterialIcons",!1)
+B.a0p=new A.b_(63415,"MaterialIcons",!1)
+B.Ax=new A.b_(63416,"MaterialIcons",!1)
+B.a0q=new A.b_(63432,"MaterialIcons",!1)
+B.a0r=new A.b_(63560,"MaterialIcons",!1)
+B.a0t=new A.b_(63617,"MaterialIcons",!1)
 B.t3=new A.b_(63625,"MaterialIcons",!1)
-B.a0w=new A.b_(63643,"MaterialIcons",!1)
-B.a0x=new A.b_(63644,"MaterialIcons",!1)
-B.Ax=new A.b_(63648,"MaterialIcons",!1)
+B.a0v=new A.b_(63643,"MaterialIcons",!1)
+B.a0w=new A.b_(63644,"MaterialIcons",!1)
+B.a0x=new A.b_(63648,"MaterialIcons",!1)
 B.Ay=new A.b_(63734,"MaterialIcons",!1)
 B.i5=new A.b_(983079,"MaterialIcons",!1)
 B.mP=new A.b_(983133,"MaterialIcons",!1)
@@ -169501,14 +169501,14 @@ B.t6=new A.b_(984664,"MaterialIcons",!1)
 B.a0R=new A.b_(984737,"MaterialIcons",!1)
 B.AC=new A.eK(24,0,400,0,48,B.l,1,null,!1)
 B.a0T=new A.eK(null,null,null,null,null,B.l,null,null,null)
-B.a0t=new A.b_(63595,"MaterialIcons",!1)
-B.a0U=new A.c3(B.a0t,18,B.l,null,null,null)
+B.a0s=new A.b_(63595,"MaterialIcons",!1)
+B.a0U=new A.c3(B.a0s,18,B.l,null,null,null)
 B.a0V=new A.c3(B.AA,null,B.r,null,null,null)
 B.a_Y=new A.b_(57657,"MaterialIcons",!1)
 B.a0W=new A.c3(B.a_Y,null,null,null,null,null)
-B.As=new A.b_(63126,"MaterialIcons",!1)
+B.Au=new A.b_(63126,"MaterialIcons",!1)
 B.y8=new A.E(1,1,0.4196078431372549,0.4196078431372549,B.i)
-B.a0X=new A.c3(B.As,null,B.y8,null,null,null)
+B.a0X=new A.c3(B.Au,null,B.y8,null,null,null)
 B.t5=new A.b_(983200,"MaterialIcons",!1)
 B.a0Y=new A.c3(B.t5,null,null,null,null,null)
 B.AE=new A.c3(B.t_,null,null,null,null,null)
@@ -169521,8 +169521,8 @@ B.AF=new A.c3(B.a_Z,null,B.J,null,null,null)
 B.mQ=new A.b_(983357,"MaterialIcons",!1)
 B.a13=new A.c3(B.mQ,18,null,null,null,null)
 B.a14=new A.c3(B.mQ,null,B.J,null,null,null)
-B.a0v=new A.b_(63624,"MaterialIcons",!1)
-B.AG=new A.c3(B.a0v,null,B.J,null,null,null)
+B.a0u=new A.b_(63624,"MaterialIcons",!1)
+B.AG=new A.c3(B.a0u,null,B.J,null,null,null)
 B.a16=new A.c3(B.i5,24,B.r,null,null,null)
 B.Uw=new A.E(0.6,0,0,0,B.i)
 B.p=new A.n(0,0)
@@ -169534,17 +169534,17 @@ B.a1a=new A.c3(B.rX,20,B.r,null,null,null)
 B.a1b=new A.c3(B.t3,36,B.l,null,null,null)
 B.a00=new A.b_(57926,"MaterialIcons",!1)
 B.a1c=new A.c3(B.a00,null,null,null,null,null)
-B.a0n=new A.b_(63084,"MaterialIcons",!1)
-B.a1d=new A.c3(B.a0n,14,B.J,null,null,null)
+B.a0l=new A.b_(63084,"MaterialIcons",!1)
+B.a1d=new A.c3(B.a0l,14,B.J,null,null,null)
 B.AH=new A.c3(B.mQ,null,null,null,null,null)
 B.t4=new A.b_(983181,"MaterialIcons",!1)
 B.a1e=new A.c3(B.t4,16,B.l,null,null,null)
-B.a1f=new A.c3(B.a0o,null,B.r,null,null,null)
+B.a1f=new A.c3(B.a0m,null,B.r,null,null,null)
 B.a0C=new A.b_(983273,"MaterialIcons",!1)
 B.AI=new A.c3(B.a0C,null,B.r,null,null,null)
 B.a0A=new A.b_(983183,"MaterialIcons",!1)
 B.a1g=new A.c3(B.a0A,null,null,null,null,null)
-B.a1h=new A.c3(B.At,26,B.l,null,null,null)
+B.a1h=new A.c3(B.Av,26,B.l,null,null,null)
 B.a1i=new A.c3(B.t0,null,B.m,null,null,null)
 B.a1j=new A.c3(B.db,22,B.N,null,null,null)
 B.a0F=new A.b_(983372,"MaterialIcons",!1)
@@ -169562,12 +169562,12 @@ B.AK=new A.c3(B.t0,null,null,null,null,null)
 B.AL=new A.c3(B.mO,18,null,null,null,null)
 B.a0y=new A.b_(63728,"MaterialIcons",!1)
 B.a1r=new A.c3(B.a0y,34,B.r,null,null,null)
-B.a1s=new A.c3(B.As,null,null,null,null,null)
+B.a1s=new A.c3(B.Au,null,null,null,null,null)
 B.a1u=new A.c3(B.rX,24,B.r,null,null,null)
 B.a0H=new A.b_(983602,"MaterialIcons",!1)
 B.a1v=new A.c3(B.a0H,null,null,null,null,null)
-B.a0i=new A.b_(62834,"MaterialIcons",!0)
-B.a1w=new A.c3(B.a0i,null,null,null,null,null)
+B.a0g=new A.b_(62834,"MaterialIcons",!0)
+B.a1w=new A.c3(B.a0g,null,null,null,null,null)
 B.a0G=new A.b_(983508,"MaterialIcons",!1)
 B.a1x=new A.c3(B.a0G,18,B.l,null,null,null)
 B.a1y=new A.c3(B.mQ,20,null,null,null,null)
@@ -170859,25 +170859,25 @@ B.k1=s([B.fB,B.e1,B.lb,B.lc,B.pB],t.QP)
 B.aeL=s([15,15,15,15,15,15,15,15,0,23,17,17,17,23,23,23,23,23,15],t.t)
 B.aeP=s([B.jN,B.jO,B.rN,B.mE,B.rO,B.zX,B.mD,B.zY,B.jP,B.jQ],A.W("m<lj>"))
 B.aFZ=new A.pG(0,"plan")
-B.aG8=new A.o4(B.mR,"Plan treningowy","Plan pod 5 km, 10 km, p\xf3\u0142maraton albo maraton, z odhaczaniem trening\xf3w.",B.aFZ)
-B.a0k=new A.b_(63023,"MaterialIcons",!1)
+B.aG9=new A.o4(B.mR,"Plan treningowy","Plan pod 5 km, 10 km, p\xf3\u0142maraton albo maraton, z odhaczaniem trening\xf3w.",B.aFZ)
+B.a0i=new A.b_(63023,"MaterialIcons",!1)
 B.aG_=new A.pG(1,"chat")
-B.aGc=new A.o4(B.a0k,"Czat AI trenera i diety","Trener zna Twoje biegi i profil. Pytaj o trening, tempo i jedzenie.",B.aG_)
+B.aGd=new A.o4(B.a0i,"Czat AI trenera i diety","Trener zna Twoje biegi i profil. Pytaj o trening, tempo i jedzenie.",B.aG_)
 B.Pi=new A.pG(2,"stats")
-B.aGa=new A.o4(null,"Zaawansowane statystyki i rekordy","Najlepsze czasy na 1, 5 i 10 km, trend tempa i obj\u0119to\u015b\u0107 trening\xf3w.",B.Pi)
+B.aGb=new A.o4(null,"Zaawansowane statystyki i rekordy","Najlepsze czasy na 1, 5 i 10 km, trend tempa i obj\u0119to\u015b\u0107 trening\xf3w.",B.Pi)
 B.aG0=new A.pG(3,"routes")
 B.aG5=new A.o4(B.t6,"Planowanie tras","P\u0119tle o wybranej d\u0142ugo\u015bci poprowadzone prawdziwymi drogami.",B.aG0)
 B.aG1=new A.pG(4,"challenges")
 B.aG4=new A.o4(null,"Wyzwania premium","Trudniejsze misje tygodniowe i miesi\u0119czne z wi\u0119kszymi nagrodami.",B.aG1)
 B.aG2=new A.pG(5,"badges")
 B.aG6=new A.o4(B.i4,"Odznaki premium","Z\u0142ote odznaki za serie, setki kilometr\xf3w i d\u0142ugie biegi.",B.aG2)
-B.a0m=new A.b_(63033,"MaterialIcons",!1)
+B.a0k=new A.b_(63033,"MaterialIcons",!1)
 B.Pj=new A.pG(6,"skins")
-B.aG7=new A.o4(B.a0m,"20% taniej na skiny TRAZKA","Ca\u0142y skin za 480 zamiast 600 TRAZK\xd3W.",B.Pj)
+B.aG7=new A.o4(B.a0k,"20% taniej na skiny TRAZKA","Ca\u0142y skin za 480 zamiast 600 TRAZK\xd3W.",B.Pj)
 B.a05=new A.b_(61137,"MaterialIcons",!1)
 B.aG3=new A.pG(7,"ads")
-B.aG9=new A.o4(B.a05,"Bez reklam","Premium nigdy nie pokazuje reklam.",B.aG3)
-B.aeQ=s([B.aG8,B.aGc,B.aGa,B.aG5,B.aG4,B.aG6,B.aG7,B.aG9],A.W("m<o4>"))
+B.aGa=new A.o4(B.a05,"Bez reklam","Premium nigdy nie pokazuje reklam.",B.aG3)
+B.aeQ=s([B.aG9,B.aGd,B.aGb,B.aG5,B.aG4,B.aG6,B.aG7,B.aGa],A.W("m<o4>"))
 B.aeS=s([B.uy,B.uz,B.uA],t.Wy)
 B.jW=s([1,0],t.t)
 B.Bw=s([7,0],t.t)
@@ -172455,8 +172455,8 @@ B.amE=new A.aU(1/0,1/0)
 B.nT=new A.zD(null)
 B.M3=new A.I(0,0)
 B.amG=new A.I(0,!0)
-B.a0g=new A.b_(62742,"MaterialIcons",!1)
-B.amH=new A.I("\u015anieg",B.a0g)
+B.a0e=new A.b_(62742,"MaterialIcons",!1)
+B.amH=new A.I("\u015anieg",B.a0e)
 B.a0N=new A.b_(983726,"MaterialIcons",!1)
 B.amJ=new A.I("Bezchmurnie",B.a0N)
 B.amK=new A.I(0.78,0.46)
@@ -172586,8 +172586,8 @@ B.axW=new A.A(!0,B.l,null,null,null,null,12,B.z,null,0.6,null,null,null,null,nul
 B.aBB=new A.a3("PREMIUM",null,B.axW,null,null,null,null,null,null)
 B.aeV=s([B.amf,B.en,B.aBB],t.p)
 B.apa=new A.je(B.b_,B.h,B.ag,B.n,null,B.bR,null,0,B.aeV,null)
-B.a0l=new A.b_(63030,"MaterialIcons",!1)
-B.a18=new A.c3(B.a0l,22,B.r,null,null,null)
+B.a0j=new A.b_(63030,"MaterialIcons",!1)
+B.a18=new A.c3(B.a0j,22,B.r,null,null,null)
 B.aq=new A.aN(10,null,null,null)
 B.av3=new A.A(!0,null,null,null,null,null,15,null,null,null,null,null,1.4,null,null,null,null,null,null,null,null,null,null,null,null,null)
 B.aA2=new A.a3("Za darmo zostaj\u0105: strefy, dru\u017cyny, rankingi i znajomi. Premium dok\u0142ada trening, nie zamyka gry.",null,B.av3,null,null,null,null,null,null)
@@ -173935,9 +173935,9 @@ B.aFX=new A.R7("Historia przej\u0119\u0107",!0,!1,null)
 B.aFY=new A.vP(18,B.r,null)
 B.bH=new A.Gx(0,"forward")
 B.p1=new A.Gx(1,"reverse")
-B.aGb=new A.GB(B.Ax,B.bk,"Prawdziwe dzielnice i wsie na ca\u0142ym \u015bwiecie",null)
-B.aGd=new A.GB(B.db,B.bv,"Rankingi, wyzwania i TRAZEK do ubrania",null)
-B.aGe=new A.GB(B.Aw,B.bM,"Trzy dru\u017cyny: P\u0142omie\u0144, Fala i B\u0142ysk",null)
+B.aG8=new A.GB(B.Ap,B.bM,"Trzy dru\u017cyny: P\u0142omie\u0144, Fala i B\u0142ysk",null)
+B.aGc=new A.GB(B.Aq,B.bk,"Prawdziwe dzielnice i wsie na ca\u0142ym \u015bwiecie",null)
+B.aGe=new A.GB(B.db,B.bv,"Rankingi, wyzwania i TRAZEK do ubrania",null)
 B.aGf=new A.RB(0,"checkbox")
 B.aGg=new A.RB(1,"radio")
 B.aGh=new A.RB(2,"toggle")
