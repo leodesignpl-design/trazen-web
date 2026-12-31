@@ -1133,6 +1133,47 @@ input,select,textarea{font-size:16px!important}
 .profile-subtabs{position:sticky;top:0;background:var(--bg);z-index:30}
 .disc-xp span{font-size:8.5px;letter-spacing:0}
 #splash .bar{display:none}
+/* Nagłówek Dziś: logo w siatce, nigdy absolutnie nad dzwonkiem i awatarem.
+   Selektor header .logoimg celowo, bo wcześniejsze header .logoimg miało
+   wyższą specyficzność niż samo .logoimg i trzymało pozycjonowanie absolutne. */
+header{grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);column-gap:8px}
+header .logoimg{position:static;left:auto;transform:none;justify-self:center;width:min(104px,30vw);height:auto;max-height:27px;object-fit:contain;pointer-events:none}
+header .head-actions{min-width:0;flex-wrap:nowrap}
+header .head-actions:last-child{justify-content:flex-end}
+header #headTrazek{flex:0 0 auto;line-height:0}
+header #who{flex:0 0 auto}
+@media(max-width:374px){header #headTrazek{display:none}header .logoimg{width:min(92px,29vw)}}
+/* Audyt trening/Strefy: kolejność przycisków i pojedynczy glif celownika */
+.map-tools #centerBtn{font-size:0!important}
+.map-tools #centerBtn::before{content:"⌖";font-size:22px;line-height:1}
+.map-wrap.zones-mode .zoom-pill{order:1}
+.map-wrap.zones-mode #compassBtn{order:2}
+.map-wrap.train-mode .map-tools{top:12px}
+.map-wrap.train-mode .weather-pill{top:12px;right:68px;max-width:calc(100% - 220px)}
+#statsCardBtn .row-ic svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round}
+
+/* Audyt menu: skala bliżej nagrania, słupki, emblematy, kudosy */
+.tab-title{font-size:30px}
+#homeGreeting{font-size:29px}
+#todayTitle{font-size:23px}
+.act-title{font-size:20px}.act-stats b{font-size:21px}
+.detail-title{font-size:28px}.detail-big{font-size:40px}
+.plusbtn{width:44px;height:44px}
+.flame-badge{width:54px;height:54px}
+.act-card .trazek3d.tiny{width:34px;height:56px}
+#headTrazek .trazek3d{width:24px;height:44px}
+.week-bars .bar{min-height:34px!important}
+.week-cal .today.done b{background:#fff!important;color:#000!important}
+.team-emblems .emblem-sm{width:32px;height:32px;margin-right:-9px;filter:none}
+.act-chips button[disabled]{opacity:1}
+.trophy-badge{border-radius:50%}
+.chips{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none}
+.chips::-webkit-scrollbar{display:none}
+.friend-chips{flex-wrap:nowrap;overflow-x:auto;scroll-snap-type:x mandatory;scrollbar-width:none}
+.friend-chips::-webkit-scrollbar{display:none}
+.friend-chips>*{scroll-snap-align:start;flex:0 0 auto}
+.record-pill .line-ic{width:13px;height:13px;vertical-align:-2px}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}button:active{transform:none}}
 </style>
 
 <div id="splash"><img src="/logo.jpg" alt="TRAZEN"><div class="bar"><i></i></div></div>
@@ -1320,7 +1361,7 @@ input,select,textarea{font-size:16px!important}
    <span id="liveOverlay">Gracze na żywo: wyłączone</span>
    <span id="zoneOverlay">Strefa: nieznana</span>
   </div>
-  <span id="weatherOverlay" class="weather-pill">☁ Brak danych o pogodzie</span>
+  <span id="weatherOverlay" class="weather-pill">Brak danych o pogodzie</span>
   <div class="map-top">
    <div class="live-pills">
     <div class="live-pill"><span data-i18n="liveTotal">Gracze na żywo łącznie</span><b id="liveTotal">0</b></div>
@@ -1513,7 +1554,7 @@ input,select,textarea{font-size:16px!important}
    <button class="btn2" id="progressAddManual" style="width:100%;margin-top:10px">+ Dodaj aktywność ręcznie</button></div>
   <button class="card row-card" id="teamCard"><span class="team-ic" id="teamCardIcon"></span>
    <span class="grow"><b id="teamCardTitle">Drużyna</b><span class="muted" id="teamCardText"></span></span><span class="chev">›</span></button>
-  <button class="card row-card" id="statsCardBtn"><span class="row-ic green-ic">▥</span>
+  <button class="card row-card" id="statsCardBtn"><span class="row-ic green-ic"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 20V10M12 20V4M19 20v-7"/></svg></span>
    <span class="grow"><b>Statystyki i rekordy</b><span class="muted">Tygodnie, tempo i najlepsze wyniki</span></span><span class="chev">›</span></button>
   <div class="card badges-card"><h3><svg class="line-ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="14" r="5"/><path d="M9 10 6 3h4l2 4 2-4h4l-3 7"/></svg> Odznaki</h3><p class="muted" id="badgesZoneSub" style="margin-top:0"></p><div id="badgesZoneList" class="muted"></div></div>
   <div class="card badges-card"><h3>✦ Odznaki premium <span class="premium-tag">♛ PREMIUM</span></h3><div id="badgesPremium" class="muted"></div></div>

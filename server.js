@@ -11,8 +11,8 @@ const SKINS=[
  {id:'zolty',name:'Żółty strój',price:0,colors:['#ffd60a','#111']},
  {id:'niebieski',name:'Niebieski strój',price:0,colors:['#3da9fc','#fff']},
  {id:'czerwony',name:'Czerwony strój',price:0,colors:['#ff4d4d','#fff']},
- {id:'bohater-trazen',name:'Bohater TRAZEN',price:2200,colors:['#d7263d','#14213d']},
- {id:'nocny-bohater',name:'Nocny Bohater',price:2200,colors:['#050505','#444']},
+ {id:'bohater-trazen',name:'Bohater TRAZEN',price:600,colors:['#d7263d','#14213d']},
+ {id:'nocny-bohater',name:'Nocny Bohater',price:600,colors:['#050505','#444']},
 ];
 const PACKS=[{trazki:450,price:'4,99 zł'},{trazki:650,price:'6,99 zł'},{trazki:1400,price:'13,99 zł'},{trazki:2600,price:'22,99 zł'},{trazki:5800,price:'44,99 zł'}];
 // Czarna lista tylko do nickow przy rejestracji (Dawid 29.12.2026):
