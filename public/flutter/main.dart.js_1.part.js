@@ -188,17 +188,17 @@ A.bo4(x,0.02,B.Mr,B.e9,B.r3)},
 N(d){var x,w,v,u=this,t=null,s=$.cC().a,r=s==null,q=A.a9(r?t:s.h(0,"character")),p=J.d(r?t:s.h(0,"premium"),!0),o=J.d(r?t:s.h(0,"moderator"),!0),n=u.d
 r=n==null?t:n.h(0,"ad")
 y.h.a(r)
-n=A.ks(C.aBf)
+n=A.ks(C.aBe)
 x=y.p
-w=A.a([C.aAT,B.aN,new A.QQ(u.gaR6(),t)],x)
-if(o)B.c.K(w,A.a([B.ah,C.aAw],x))
+w=A.a([C.aAS,B.aN,new A.QQ(u.gaR6(),t)],x)
+if(o)B.c.K(w,A.a([B.ah,C.aAv],x))
 w.push(B.d1)
-w.push(new D.adP(A.aQi("Idle",1,!1,q,!1,t,new A.cf(q,y.b),!0,t,u.e,!1),t))
+w.push(new D.adP(A.aQi("Idle",1,!1,q,!1,t,new A.cc(q,y.b),!0,t,u.e,!1),t))
 w.push(B.W)
-w.push(C.azz)
+w.push(C.azy)
 w.push(B.d1)
 if(u.f)w.push(B.I8)
-else if(u.r||u.gVe().gt(0)===0)w.push(A.az(A.a([C.aA6,B.W,A.f6(B.dE,new D.bbC(u),t)],x),B.n,t,B.h,B.i))
+else if(u.r||u.gVe().gt(0)===0)w.push(A.az(A.a([C.aA5,B.W,A.f6(B.dE,new D.bbC(u),t)],x),B.n,t,B.h,B.i))
 else{v=A.a([],x)
 if(J.d(r==null?t:r.h(0,"enabled"),!0)){r.toString
 B.c.K(v,A.a([new A.OM(r,u.x,u.gaVC(),t),B.d1],x))}v.push(A.bmv(B.NH,new D.bbD(u,q,p,o),J.b2(u.gVe().a),B.nI,!0))
@@ -213,7 +213,7 @@ v.push(new A.QR(J.ee(r,y.P),p,o,u.gayu(),u.y))
 B.c.K(w,v)}return A.hw(n,A.ho(w,B.zt,t,!1),t)}}
 D.adP.prototype={
 N(d){var x=null,w=A.a2(24),v=y.p
-return A.bM(x,x,x,new A.aL(x,372,A.u4(A.m5(A.a2(24),A.eE(B.bj,A.a([C.a1o,A.fV(14,new A.fR(!0,A.az(A.a([A.am(x,x,B.k,x,x,new A.ad(x,x,A.bY(B.r,1.6),C.QY,C.adx,C.a2F,B.t),x,34,x,x,x,x,x,x),A.am(x,x,B.k,x,x,C.Rq,x,10,x,C.Ye,x,x,x,x)],v),B.n,C.aEy,B.h,B.i),x),x,x,34,34,x,x),this.c],v),B.x,B.vR,x)),new A.ad(x,x,x,w,x,B.LX,B.t),B.ds),C.aED),!1,x,x,x,!1,x,x,x,x,x,x,x,x,"Podium TRAZKA z zielon\u0105 po\u015bwiat\u0105",x,x,x,x,x,x,x,x,x,x,x,x,x,x,x,x,x,x,x,x,x,x,x,x,x,x)}}
+return A.bM(x,x,x,new A.aL(x,372,A.u4(A.m5(A.a2(24),A.eE(B.bj,A.a([C.a1n,A.fV(14,new A.fR(!0,A.az(A.a([A.am(x,x,B.k,x,x,new A.ad(x,x,A.bY(B.r,1.6),C.QY,C.adw,C.a2E,B.t),x,34,x,x,x,x,x,x),A.am(x,x,B.k,x,x,C.Rq,x,10,x,C.Ye,x,x,x,x)],v),B.n,C.aEx,B.h,B.i),x),x,x,34,34,x,x),this.c],v),B.x,B.vR,x)),new A.ad(x,x,x,w,x,B.LX,B.t),B.ds),C.aEC),!1,x,x,x,!1,x,x,x,x,x,x,x,x,"Podium TRAZKA z zielon\u0105 po\u015bwiat\u0105",x,x,x,x,x,x,x,x,x,x,x,x,x,x,x,x,x,x,x,x,x,x,x,x,x,x)}}
 var z=a.updateTypes(["ar<~>()","ar<~>(a5<p,@>)","~()"])
 D.bbu.prototype={
 $0(){var x,w=this.a
@@ -274,36 +274,36 @@ x(D.bbD,A.JR)
 x(D.adP,A.ae)})()
 A.bAs(b.typeUniverse,JSON.parse('{"Ra":{"a8":[],"h":[]},"Wa":{"aa":["Ra"]},"adP":{"ae":[],"h":[]}}'))
 var y=(function rtii(){var x=A.W
-return{O:x("l<E>"),p:x("l<h>"),A:x("c9<aa<a8>>"),P:x("a5<p,@>"),N:x("p"),W:x("cf<p>"),b:x("cf<p?>"),q:x("HT"),z:x("@"),g:x("G<@>?"),h:x("a5<p,@>?"),H:x("~")}})();(function constants(){var x=a.makeConstList
+return{O:x("l<E>"),p:x("l<h>"),A:x("c9<aa<a8>>"),P:x("a5<p,@>"),N:x("p"),W:x("cc<p>"),b:x("cc<p?>"),q:x("HT"),z:x("@"),g:x("G<@>?"),h:x("a5<p,@>?"),H:x("~")}})();(function constants(){var x=a.makeConstList
 C.nW=new A.aN(220,34)
 C.QY=new A.ch(C.nW,C.nW,C.nW,C.nW)
 C.LY=new A.aN(180,12)
 C.QV=new A.ch(B.Z,B.Z,C.LY,C.LY)
 C.TZ=new A.E(1,0.10980392156862745,0.1803921568627451,0.054901960784313725,B.j)
 C.UI=new A.E(1,0.047058823529411764,0.0784313725490196,0.023529411764705882,B.j)
-C.a8w=x([C.TZ,C.UI],y.O)
-C.a2L=new A.eA(B.dn,B.bT,B.aF,C.a8w,null,null)
-C.Rq=new A.ad(null,null,null,C.QV,null,C.a2L,B.t)
+C.a8v=x([C.TZ,C.UI],y.O)
+C.a2K=new A.eA(B.dn,B.bT,B.aF,C.a8v,null,null)
+C.Rq=new A.ad(null,null,null,C.QV,null,C.a2K,B.t)
 C.Ye=new A.a7(26,0,26,0)
 C.PQ=new A.fc(0,0.55)
 C.UJ=new A.E(0.25098039215686274,0.5686274509803921,0.9568627450980393,0.13725490196078433,B.j)
-C.a8u=x([C.UJ,B.qc],y.O)
-C.afV=x([0,0.75],A.W("l<B>"))
-C.amj=new A.jY(C.PQ,0.85,B.aF,null,0,C.a8u,C.afV,null)
-C.Rm=new A.ad(null,null,null,null,null,C.amj,B.t)
+C.a8t=x([C.UJ,B.qc],y.O)
+C.afU=x([0,0.75],A.W("l<B>"))
+C.ami=new A.jY(C.PQ,0.85,B.aF,null,0,C.a8t,C.afU,null)
+C.Rm=new A.ad(null,null,null,null,null,C.ami,B.t)
 C.Wf=new A.xp(C.Rm,B.ds,null,null)
-C.a1o=new A.fR(!0,C.Wf,null)
+C.a1n=new A.fR(!0,C.Wf,null)
 C.US=new A.E(1,0.17254901960784313,0.25882352941176473,0.0784313725490196,B.j)
-C.a3E=x([C.US,B.y0],y.O)
-C.a2F=new A.eA(B.dn,B.bT,B.aF,C.a3E,null,null)
+C.a3D=x([C.US,B.y0],y.O)
+C.a2E=new A.eA(B.dn,B.bT,B.aF,C.a3D,null,null)
 C.UK=new A.E(0.3333333333333333,0.5686274509803921,0.9568627450980393,0.13725490196078433,B.j)
 C.Rx=new A.eG(2,B.db,C.UK,B.o,26)
-C.adx=x([C.Rx],A.W("l<eG>"))
-C.azz=new A.a3("Przeci\u0105gnij palcem, \u017ceby zobaczy\u0107 str\xf3j z ka\u017cdej strony. Dotknij kart\u0119 stroju, \u017ceby go przymierzy\u0107.",null,B.oQ,B.ay,null,null,null,null,null)
-C.aA6=new A.a3("Nie uda\u0142o si\u0119 pobra\u0107 stroj\xf3w. Sprawd\u017a po\u0142\u0105czenie.",null,B.a0,B.ay,null,null,null,null,null)
-C.aAw=new A.a3("Moderator: skiny za darmo \xb7 sklep TRAZK\xd3W widzisz i kupujesz tak jak wszyscy.",null,B.oQ,null,null,null,null,null,null)
-C.aAT=new A.a3("Skiny jako ca\u0142e stroje. Przymierz na podium, kupiony zak\u0142adasz od razu.",null,B.w5,null,null,null,null,null,null)
-C.aBf=new A.a3("Ubierz TRAZKA",null,null,null,null,null,null,null,null)
-C.aEy=new A.cf("trazen-podium-platform",y.W)
-C.aED=new A.cf("trazen-podium",y.W)})()};
-(a=>{a["0OimFDbZ71TqfizDyzm89xtpC+g="]=a.current})($__dart_deferred_initializers__);
+C.adw=x([C.Rx],A.W("l<eG>"))
+C.azy=new A.a3("Przeci\u0105gnij palcem, \u017ceby zobaczy\u0107 str\xf3j z ka\u017cdej strony. Dotknij kart\u0119 stroju, \u017ceby go przymierzy\u0107.",null,B.oQ,B.ay,null,null,null,null,null)
+C.aA5=new A.a3("Nie uda\u0142o si\u0119 pobra\u0107 stroj\xf3w. Sprawd\u017a po\u0142\u0105czenie.",null,B.a0,B.ay,null,null,null,null,null)
+C.aAv=new A.a3("Moderator: skiny za darmo \xb7 sklep TRAZK\xd3W widzisz i kupujesz tak jak wszyscy.",null,B.oQ,null,null,null,null,null,null)
+C.aAS=new A.a3("Skiny jako ca\u0142e stroje. Przymierz na podium, kupiony zak\u0142adasz od razu.",null,B.w5,null,null,null,null,null,null)
+C.aBe=new A.a3("Ubierz TRAZKA",null,null,null,null,null,null,null,null)
+C.aEx=new A.cc("trazen-podium-platform",y.W)
+C.aEC=new A.cc("trazen-podium",y.W)})()};
+(a=>{a["duIbySo1Z6OU6aB8h1kKmKgznx8="]=a.current})($__dart_deferred_initializers__);
