@@ -20,6 +20,8 @@ jobs:
           find /tmp/pkg -maxdepth 3 -print | head -n 200
           SRC=$(dirname "$(find /tmp/pkg -name server.js -print -quit)")
           test -n "$SRC"
+          rm -f "$SRC/data.json" "$SRC/test/test-data.json"
+          rm -rf "$SRC/node_modules"
           ls -la "$SRC"
           echo "SRC=$SRC" >> "$GITHUB_ENV"
           test -f "$SRC/server.js"
