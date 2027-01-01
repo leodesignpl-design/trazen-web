@@ -13,9 +13,9 @@ jobs:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           set -euo pipefail
-          gh release download trazen-20261231-1821 --pattern 'trazen-wdrozenie-31-12-1821-wszystko.zip' --clobber
+          gh release download trazen-20270101-1317 --pattern 'trazen-wdrozenie-01-01-1317-wszystko.zip' --clobber
           mkdir -p /tmp/pkg
-          unzip -q -o trazen-wdrozenie-31-12-1821-wszystko.zip -d /tmp/pkg
+          unzip -q -o trazen-wdrozenie-01-01-1317-wszystko.zip -d /tmp/pkg
           ls -la /tmp/pkg
           find /tmp/pkg -maxdepth 3 -print | head -n 200
           SRC=$(dirname "$(find /tmp/pkg -name server.js -print -quit)")
@@ -43,7 +43,7 @@ jobs:
           set -euo pipefail
           rm -rf public zones test server.js package.json render.yaml
           cp -a "$SRC"/. .
-          rm -f trazen-wdrozenie-31-12-1821-wszystko.zip data.json test/test-data.json
+          rm -f trazen-wdrozenie-01-01-1317-wszystko.zip data.json test/test-data.json
           rm -rf node_modules
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
