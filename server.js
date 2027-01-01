@@ -1,5 +1,7 @@
 'use strict';
 const http=require('http'),https=require('https'),fs=require('fs'),path=require('path'),crypto=require('crypto');
+const polygonClipping=require('polygon-clipping');
+const {Delaunay}=require('d3-delaunay');
 const PORT=process.env.PORT||3000;
 const DATA_FILE=process.env.DATA_FILE||path.join(__dirname,'data.json');
 const TEAMS=['plomien','fala','blysk'];
@@ -278,7 +280,7 @@ function zoneSharesFor(u,body,an,legacy){
   shares=[{zoneKey:legacy.zoneKey,zoneName:legacy.zoneName,city:legacy.city,country:legacy.country,km:an.creditedKm,lat:an.points[0]?.lat??null,lng:an.points[0]?.lng??null}];
  const total=shares.reduce((sum,x)=>sum+x.km,0);
  if(total>an.creditedKm&&total>0){const scale=an.creditedKm/total;shares.forEach(x=>{x.km*=scale;});}
- return shares.filter(x=>x.km>0.0005).sort((a,b)=>b.km-a.km);
+ return shares.filter(x=>x.km>0.005).sort((a,b)=>b.km-a.km);
 }
 function createActivity(u,body,source='gps'){
  const discipline=body.discipline;
@@ -586,11 +588,141 @@ function stitchRings(ways){
  }
  return rings;
 }
-function simplifyRing(ring,max=400){
- if(ring.length<=max)return ring;
- const step=Math.ceil(ring.length/max),out=ring.filter((_,i)=>i%step===0);
- if(out[out.length-1]!==ring[ring.length-1])out.push(ring[ring.length-1]);
- return out;
+// Upraszczanie granicy Douglas-Peucker w przeskalowanych stopniach
+// (x = lng*cos(lat), y = lat, wiec tolerancja jest rowna w obu osiach).
+// Wczesniej co n-ty punkt: proste ciecie przez zakrety robilo dziwne
+// kwadraty i kliny na granicach stref (Dawid 1 stycznia 2027 r.:
+// „Popraw te strefy żeby miały bardziej normalne granice, gdzieś są
+// jakieś dziwne kwadraty i białe miejsce gdzie niby nic nie ma,
+// tak jak w muse dzielnice, nie musi być dokładnie co do metra
+// granica ale żeby to ładnie wyglądało,”).
+function simplifyRing(ring,tol=0.00015){
+ const pts=ring.slice(0,-1);if(pts.length<4)return ring;
+ const keep=new Array(pts.length).fill(false);keep[0]=keep[pts.length-1]=true;
+ const stack=[[0,pts.length-1]];
+ while(stack.length){const[a,b]=stack.pop();let dmax=0,idx=-1;const A=pts[a],B=pts[b];
+  const dx=B[0]-A[0],dy=B[1]-A[1],len=Math.hypot(dx,dy)||1e-12;
+  for(let i=a+1;i<b;i++){const d=Math.abs(dy*pts[i][0]-dx*pts[i][1]+B[0]*A[1]-B[1]*A[0])/len;
+   if(d>dmax){dmax=d;idx=i;}}
+  if(dmax>tol&&idx>0){keep[idx]=true;stack.push([a,idx],[idx,b]);}}
+ const out=pts.filter((_,i)=>keep[i]);out.push(out[0]);return out;
+}
+function zoneRingArea(ring){let sum=0;for(let i=0;i<ring.length-1;i++)sum+=ring[i][0]*ring[i+1][1]-ring[i+1][0]*ring[i][1];return sum/2;}
+function zoneGeomArea(geom){return geom.reduce((sum,poly)=>sum+Math.abs(zoneRingArea(poly[0]))-poly.slice(1).reduce((a,r)=>a+Math.abs(zoneRingArea(r)),0),0);}
+function zoneGeomCentroid(geom){
+ let best=null,bestArea=-1;
+ for(const poly of geom){if(!poly.length||!poly[0].length)continue;const a=Math.abs(zoneRingArea(poly[0]));if(a>bestArea){bestArea=a;best=poly[0];}}
+ if(!best)return[0,0];
+ let x=0,y=0;for(const pt of best){x+=pt[0];y+=pt[1];}
+ return[x/best.length,y/best.length];
+}
+// Jedna mozaika stref bez bialych dziur i bez nachodzen, jak dzielnice
+// w prototypie Muse. Surowe granice OSM nie ukladaja sie w pelna mape:
+// solectwa nie pokrywaja calej gminy, kuratorowane osiedla Mielca maja
+// 39 dziur w srodku, poziomy 8/9/10 nachodza na siebie, a dawny limit
+// 250 stref obcinal wsie alfabetycznie od W do Z (m.in. Lawnica przy
+// Mielcu), wiec na mapie byly biale miejsca, gdzie niby nic nie ma.
+// Tutaj: strefy przycinamy do kola regionu 25 km, nachodzenia rozstrzyga
+// pierwszenstwo poziomu (dzielnice 9 przed wsiami 8 przed osiedlami 10,
+// mniejsza przed wieksza), a kazda luka trafia do najblizszej strefy
+// (duze luki dzielimy Voronoiem srodkow stref, zeby jedna wies nie
+// polknela calego lasu). Sasiedzi dziela wspolna krawedz, wypelnienie
+// ma kazda strefa, a kilometry GPS licza sie po tej samej geometrii,
+// ktora widac na mapie, wiec punkt w luce liczy sie do strefy, ktora
+// ja dostala. Blad geometrii zwraca surowe strefy zamiast wywalac mape.
+function buildZoneMosaic(features,lat,lng){
+ const cosLat=Math.cos(lat*Math.PI/180);
+ const scalePt=pt=>[pt[0]*cosLat,pt[1]];
+ const unscalePt=pt=>[+(pt[0]/cosLat).toFixed(6),+pt[1].toFixed(6)];
+ const zones=[];
+ for(const f of features){
+  const g=f.geometry;if(!g)continue;
+  const polys=g.type==='MultiPolygon'?g.coordinates:[g.coordinates];
+  let geom=polys.map(poly=>poly.map(ring=>simplifyRing(ring.map(scalePt)))).filter(poly=>poly.length&&poly[0].length>=4);
+  if(!geom.length)continue;
+  zones.push({properties:f.properties,geom});
+ }
+ if(zones.length<30)return null;
+ const radius=25/111.32,cx=lng*cosLat,cy=lat,cring=[];
+ for(let i=0;i<=72;i++){const a=i/72*2*Math.PI;cring.push([cx+radius*Math.cos(a),cy+radius*Math.sin(a)]);}
+ const circle=[[cring]];
+ const prio={'9':0,'8':1,'10':2};
+ zones.sort((a,b)=>((prio[a.properties.adminLevel]??3)-(prio[b.properties.adminLevel]??3))||(zoneGeomArea(a.geom)-zoneGeomArea(b.geom)));
+ let keptUnion=null;const kept=[];
+ for(const zone of zones){
+  let geom;try{geom=polygonClipping.intersection(zone.geom,circle);}catch(e){continue;}
+  if(!geom.length)continue;
+  if(keptUnion){try{geom=polygonClipping.difference(geom,keptUnion);}catch(e){continue;}}
+  if(!geom.length)continue;
+  zone.geom=geom;kept.push(zone);
+  keptUnion=keptUnion?polygonClipping.union(keptUnion,geom):geom;
+ }
+ if(kept.length<30)return null;
+ const gaps=polygonClipping.difference(circle,keptUnion);
+ const cents=kept.map(z=>zoneGeomCentroid(z.geom));
+ const voronoi=Delaunay.from(cents).voronoi([cx-radius,cy-radius,cx+radius,cy+radius]);
+ const cells=cents.map((_,i)=>voronoi.cellPolygon(i));
+ const assign=kept.map(()=>[]);
+ const nearest=(c)=>{let bi=0,bd=Infinity;
+  for(let i=0;i<cents.length;i++){const d=(cents[i][0]-c[0])**2+(cents[i][1]-c[1])**2;if(d<bd){bd=d;bi=i;}}
+  return bi;};
+ for(const part of gaps){
+  const center=zoneGeomCentroid([part]);
+  // Male luki i dziury w srodku miasta w calosci do najblizszej strefy.
+  if(zoneGeomArea([part])*111.32*111.32<0.3){assign[nearest(center)].push(part);continue;}
+  const candidates=cents.map((pt,i)=>[(pt[0]-center[0])**2+(pt[1]-center[1])**2,i])
+   .sort((a,b)=>a[0]-b[0]).slice(0,8).map(x=>x[1]);
+  let assigned=0;const pieces=[];
+  for(const i of candidates){
+   if(!cells[i])continue;
+   let piece;try{piece=polygonClipping.intersection([part],[cells[i]]);}catch(e){continue;}
+   if(piece.length){assign[i].push(...piece);pieces.push(...piece);assigned+=zoneGeomArea(piece);}
+  }
+  if(assigned<zoneGeomArea([part])*0.99){
+   let rest=[part];
+   try{if(pieces.length)rest=polygonClipping.difference([part],...pieces);}catch(e){}
+   if(rest.length)assign[candidates[0]].push(...rest);
+  }
+ }
+ for(let i=0;i<kept.length;i++){
+  if(!assign[i].length)continue;
+  try{kept[i].geom=polygonClipping.union(kept[i].geom,...assign[i]);}
+  catch(e){for(const part of assign[i]){try{kept[i].geom=polygonClipping.union(kept[i].geom,part);}catch(e2){}}}
+ }
+ // Czyszczenie po mozaice: drobne skrawki i zduplikowane punkty po
+ // zaokragleniu robily samoprzeciecia pierscieni, na ktorych rysunek
+ // wypelnienia MapLibre potrafil zostawic biale kliny.
+ for(const zone of kept){
+  zone.rawGeom=zone.geom.map(poly=>poly.map(ring=>ring.map(unscalePt))).filter(poly=>poly.length&&poly[0].length>=4);
+  zone.geom=zone.geom
+   .map(poly=>poly
+    .map(ring=>{
+     const clean=[];
+     for(const pt of ring){
+      const rounded=unscalePt(pt);
+      if(!clean.length||clean[clean.length-1][0]!==rounded[0]||clean[clean.length-1][1]!==rounded[1])clean.push(rounded);
+     }
+     if(clean.length>1&&(clean[0][0]!==clean[clean.length-1][0]||clean[0][1]!==clean[clean.length-1][1]))clean.push(clean[0]);
+     return clean;
+    })
+    .filter((ring,index)=>ring.length>=4&&(index===0||Math.abs(zoneRingArea(ring.map(scalePt)))*111.32*111.32>0.005)))
+   .filter(poly=>poly.length&&Math.abs(zoneRingArea(poly[0].map(scalePt)))*111.32*111.32>0.005);
+  // Mała strefa w całości poniżej progu skrawków zostaje jako
+  // największy fragment, inaczej znikałaby z mapy bez śladu.
+  if(!zone.geom.length&&zone.rawGeom)zone.geom=zone.rawGeom;
+ }
+ // Najblizsze srodka najpierw: karty stref i podpisy biora najwazniejsze.
+ kept.sort((a,b)=>{
+  const ca=zoneGeomCentroid(a.geom),cb=zoneGeomCentroid(b.geom);
+  return(((ca[0]-lng)*cosLat)**2+(ca[1]-lat)**2)-(((cb[0]-lng)*cosLat)**2+(cb[1]-lat)**2);
+ });
+ return kept.map(zone=>({
+  type:'Feature',properties:zone.properties,
+  geometry:{
+   type:zone.geom.length>1?'MultiPolygon':'Polygon',
+   coordinates:zone.geom.length>1?zone.geom:zone.geom[0],
+  },
+ }));
 }
 async function overpassQuery(q,timeoutMs){
  // Rownolegle do 3 serwerow Overpass: sekwencyjnie pierwsze pobranie po
@@ -615,7 +747,9 @@ function dedupeBoundaryFeatures(features){const seen=new Set(),out=[];
 async function fetchBoundaries(lat,lng){
  // Cache per zaokrąglony środek (Kraków 50.06,19.94 != Warszawa 52.23,21.01),
  // tylko udane odpowiedzi; błąd Overpass nie jest cache'owany.
- const key=`v7:${lat.toFixed(2)},${lng.toFixed(2)}`;
+ // v8: mozaika stref bez bialych dziur (buildZoneMosaic), stary cache
+ // z obcietymi alfabetycznie wsiami i lukami nie moze wrocic.
+ const key=`v8:${lat.toFixed(2)},${lng.toFixed(2)}`;
  const hit=boundaryCache.get(key);
  if(hit&&Date.now()-hit.at<24*3600e3)return{...hit.data,features:dedupeBoundaryFeatures(hit.data.features),cached:true};
  const dbHit=await boundaryDbGet(key);
@@ -650,17 +784,27 @@ async function fetchBoundariesFresh(lat,lng,key){
   if(!name||seen.has(dedup))continue;
   const outer=[],inner=[];
   for(const m of el.members||[]){if(m.type!=='way'||!m.geometry)continue;const coords=m.geometry.filter(g=>isFinite(+g.lat)&&isFinite(+(g.lon??g.lng))).map(g=>[+(+(g.lon??g.lng)).toFixed(6),+(+g.lat).toFixed(6)]);(m.role==='inner'?inner:outer).push(coords);}
-  const rings=stitchRings(outer).map(r=>simplifyRing(r));
+  const rings=stitchRings(outer);
   if(!rings.length)continue;
   seen.add(dedup);
-  features.push({type:'Feature',properties:{name:zoneDisplayName(name),adminLevel:level,osmId:el.id},geometry:{type:rings.length>1?'MultiPolygon':'Polygon',coordinates:rings.length>1?rings.map(r=>[r]):rings}});
+  // Pierścienie wewnętrzne (enklawy) odejmujemy od poligonu zamiast
+  // je wyrzucać: wcześniej strefa przykrywała cudzą enklawę.
+  let geom=rings.map(r=>[r]);
+  const holes=stitchRings(inner).map(r=>[r]);
+  if(holes.length){try{geom=polygonClipping.difference(geom,...holes);}catch(e){}}
+  if(!geom.length)continue;
+  features.push({type:'Feature',properties:{name:zoneDisplayName(name),adminLevel:level,osmId:el.id},geometry:{type:geom.length>1?'MultiPolygon':'Polygon',coordinates:geom.length>1?geom:geom[0]}});
  }
- const priority={'9':0,'8':1,'10':2};
- features.sort((a,b)=>((priority[a.properties.adminLevel]??3)-(priority[b.properties.adminLevel]??3))||a.properties.name.localeCompare(b.properties.name,'pl'));
  const merged=mergeCuratedDistricts(features,lat,lng);
- const sliced=merged.slice(0,250);
+ // Bez limitu alfabetycznego: dawne slice(0,250) po sortowaniu po nazwie
+ // wycinało wsie od W do Ż i robiło białe dziury na mapie. Mozaika
+ // domyka region 25 km w jedną mapę bez luk i nachodzeń; gdy geometria
+ // się wysypie, wracają surowe strefy, ale dalej bez obcinania nazw.
+ let sliced=null;
+ try{sliced=buildZoneMosaic(merged,lat,lng);}catch(e){console.error('zone mosaic',e.stack||e.message);}
+ if(!sliced)sliced=merged;
  const countsByAdminLevel={};sliced.forEach(f=>{countsByAdminLevel[f.properties.adminLevel]=(countsByAdminLevel[f.properties.adminLevel]||0)+1;});
- const out={type:'FeatureCollection',features:sliced,center:{lat,lng},count:sliced.length,totalFound:merged.length,countsByAdminLevel,cached:false,endpoint:result.endpoint,source:'OpenStreetMap Overpass, admin_level 9 (dzielnice) > 8 (wsie/miasta) > 10 (osiedla), 25 km'};
+ const out={type:'FeatureCollection',features:sliced,center:{lat,lng},count:sliced.length,totalFound:merged.length,countsByAdminLevel,cached:false,endpoint:result.endpoint,source:'OpenStreetMap Overpass, admin_level 9 (dzielnice) > 8 (wsie/miasta) > 10 (osiedla), mozaika 25 km bez dziur'};
  boundaryCache.set(key,{at:Date.now(),data:out});boundaryDbSet(key,out);
  return out;
 }
