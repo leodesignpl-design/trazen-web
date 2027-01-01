@@ -48,7 +48,7 @@ jobs:
           rm -rf node_modules
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add -A -f server.js package.json package-lock.json render.yaml public zones test .github
+          git add -A -f server.js zones-geometry.js package.json package-lock.json render.yaml public zones test .github
           git status --short
           git diff --cached --quiet || git commit -m "TRAZEN: plynnosc, granice stref i ludzik od zera"
           git push
