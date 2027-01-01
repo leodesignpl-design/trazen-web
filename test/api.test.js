@@ -363,6 +363,10 @@ function check(name, cond) {
   check('plan 5K Premium', r.data.plan.goalKm === 5);
   r = await b('/api/premium/coach', post({ message: 'Co jeść, dieta i białko?' }));
   check('czat AI trenera/diety odpowiada', r.status === 200 && /białka/.test(r.data.reply));
+  r = await b('/api/premium/coach', post({ message: 'My knee hurts' }));
+  check('czat AI rozumie angielskie pytanie o bol', r.status === 200 && /Przy bólu/.test(r.data.reply));
+  r = await b('/api/premium/coach', post({ message: 'What should I eat after training?' }));
+  check('czat AI rozumie angielskie pytanie o jedzenie', r.status === 200 && /białka/.test(r.data.reply));
   r = await b('/api/premium/stats');
   check('zaawansowane statystyki Premium', r.status === 200 && r.data.stats.last8Weeks.length === 8);
   r = await b('/api/premium/route-plan', post({ name: 'Pętla', discipline: 'bieg', points: [{lat:50.0647,lng:19.945},{lat:50.0747,lng:19.945},{lat:50.0747,lng:19.955}] }));

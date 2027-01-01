@@ -1,11 +1,12 @@
 {
-    "name": "trazen",
-    "short_name": "trazen",
+    "name": "TRAZEN",
+    "short_name": "TRAZEN",
     "start_url": ".",
     "display": "standalone",
-    "background_color": "#0175C2",
-    "theme_color": "#0175C2",
-    "description": "A new Flutter project.",
+    "background_color": "#000000",
+    "theme_color": "#000000",
+    "description": "Marsz, bieg i rower z GPS. Trzy drużyny przejmują prawdziwe dzielnice i wsie kilometrami.",
+    "lang": "pl",
     "orientation": "portrait-primary",
     "prefer_related_applications": false,
     "icons": [
