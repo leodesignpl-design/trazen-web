@@ -563,6 +563,12 @@ function mergeCuratedDistricts(features,lat,lng){
  return [...curated.flatMap(c=>c.features),...rest];
 }
 const boundaryCache=new Map(),boundaryInFlight=new Map();
+let boundaryQueue=Promise.resolve();
+function boundaryCacheSet(key,data){
+ boundaryCache.set(key,{at:Date.now(),data});
+ // Cache w pamieci tylko dla kilku regionow, reszta zyje w bazie.
+ while(boundaryCache.size>4)boundaryCache.delete(boundaryCache.keys().next().value);
+}
 async function boundaryDbGet(key){if(!pool)return null;try{await pool.query('CREATE TABLE IF NOT EXISTS trazen_boundary_cache(key TEXT PRIMARY KEY,at BIGINT,data JSONB)');const r=await pool.query('SELECT at,data FROM trazen_boundary_cache WHERE key=$1',[key]);if(r.rows[0]&&Date.now()-Number(r.rows[0].at)<7*24*3600e3)return r.rows[0].data;}catch(e){console.error('boundary db get',e.message);}return null;}
 async function boundaryDbSet(key,data){if(!pool)return;try{await pool.query('CREATE TABLE IF NOT EXISTS trazen_boundary_cache(key TEXT PRIMARY KEY,at BIGINT,data JSONB)');await pool.query('INSERT INTO trazen_boundary_cache(key,at,data) VALUES($1,$2,$3) ON CONFLICT(key) DO UPDATE SET at=$2,data=$3',[key,Date.now(),JSON.stringify(data)]);}catch(e){console.error('boundary db set',e.message);}}
 const OVERPASS_ENDPOINTS=['https://overpass-api.de/api/interpreter','https://overpass.kumi.systems/api/interpreter','https://overpass.private.coffee/api/interpreter','https://overpass.nchc.org.tw/api/interpreter','https://maps.mail.ru/osm/tools/overpass/api/interpreter'];
@@ -616,85 +622,177 @@ function zoneGeomCentroid(geom){
  let x=0,y=0;for(const pt of best){x+=pt[0];y+=pt[1];}
  return[x/best.length,y/best.length];
 }
+function geomBbox(geom){
+ let minX=Infinity,minY=Infinity,maxX=-Infinity,maxY=-Infinity;
+ for(const poly of geom)for(const ring of poly)for(const pt of ring){
+  if(pt[0]<minX)minX=pt[0];if(pt[0]>maxX)maxX=pt[0];
+  if(pt[1]<minY)minY=pt[1];if(pt[1]>maxY)maxY=pt[1];}
+ return[minX,minY,maxX,maxY];
+}
+function bboxOverlap(a,b){return a[0]<=b[2]&&b[0]<=a[2]&&a[1]<=b[3]&&b[1]<=a[3];}
+function pointInGeom(pt,geom){
+ let inside=false;
+ for(const poly of geom)for(const ring of poly){
+  for(let i=0,j=ring.length-1;i<ring.length;j=i++){
+   const xi=ring[i][0],yi=ring[i][1],xj=ring[j][0],yj=ring[j][1];
+   if(((yi>pt[1])!==(yj>pt[1]))&&(pt[0]<(xj-xi)*(pt[1]-yi)/(yj-yi)+xi))inside=!inside;
+  }
+ }
+ return inside;
+}
+function segmentsCross(a,b,c,d){
+ const o=(p,q,r)=>{const v=(q[0]-p[0])*(r[1]-p[1])-(q[1]-p[1])*(r[0]-p[0]);return v>0?1:v<0?-1:0;};
+ const o1=o(a,b,c),o2=o(a,b,d),o3=o(c,d,a),o4=o(c,d,b);
+ return o1!==o2&&o3!==o4&&o1!==0&&o3!==0;
+}
+function ringSelfIntersects(ring){
+ const n=ring.length-1;
+ for(let i=0;i<n;i++){
+  const a=ring[i],b=ring[i+1];
+  for(let j=i+2;j<n;j++){
+   if(i===0&&j===n-1)continue;
+   const c=ring[j],d=ring[j+1];
+   if(Math.max(a[0],b[0])<Math.min(c[0],d[0])||Math.max(c[0],d[0])<Math.min(a[0],b[0])||
+      Math.max(a[1],b[1])<Math.min(c[1],d[1])||Math.max(c[1],d[1])<Math.min(a[1],b[1]))continue;
+   if(segmentsCross(a,b,c,d))return true;
+  }
+ }
+ return false;
+}
+// Upraszczanie Douglas-Peucker potrafi przeciac waski ksztalt strefy
+// samym soba, a polygon-clipping na takim pierscieniu zjada cala pamiec
+// (Krakow: roznica Paczoltowice wzgledem Czernej, 56 punktow, OOM).
+// Bierzemy najmocniejsze uproszczenie, ktore nie robi samoprzeciecia.
+function simplifyRingSafe(ring){
+ for(const tol of[0.0003,0.00015,0.00007]){
+  const out=simplifyRing(ring,tol);
+  if(!ringSelfIntersects(out))return out;
+ }
+ return ring;
+}
+// Przyciaganie wspolrzednych do siatki ok. 11 m. Bez tego polygon-clipping
+// na prawie wspolliniowych wspolnych granicach sasiednich stref wpada
+// w eksplozje pamieci (Krakow: Paczoltowice minus Czerna, 56 i 12
+// punktow, OOM przy 384 MB; po snapie ta sama operacja trwa 5 ms).
+function snapGeom(geom){
+ const grid=0.0001;
+ return geom.map(poly=>poly.map(ring=>{
+  const out=[];
+  for(const pt of ring){
+   const p=[Math.round(pt[0]/grid)*grid,Math.round(pt[1]/grid)*grid];
+   if(!out.length||out[out.length-1][0]!==p[0]||out[out.length-1][1]!==p[1])out.push(p);
+  }
+  if(out.length>1&&(out[0][0]!==out[out.length-1][0]||out[0][1]!==out[out.length-1][1]))out.push(out[0]);
+  return out;
+ }).filter(ring=>ring.length>=4)).filter(poly=>poly.length);
+}
+function clipIntersection(a,b){return snapGeom(polygonClipping.intersection(a,b));}
+function clipDifference(a,...rest){return snapGeom(polygonClipping.difference(a,...rest));}
+function clipUnion(a,...rest){return snapGeom(polygonClipping.union(a,...rest));}
 // Jedna mozaika stref bez bialych dziur i bez nachodzen, jak dzielnice
-// w prototypie Muse. Surowe granice OSM nie ukladaja sie w pelna mape:
-// solectwa nie pokrywaja calej gminy, kuratorowane osiedla Mielca maja
-// 39 dziur w srodku, poziomy 8/9/10 nachodza na siebie, a dawny limit
-// 250 stref obcinal wsie alfabetycznie od W do Z (m.in. Lawnica przy
-// Mielcu), wiec na mapie byly biale miejsca, gdzie niby nic nie ma.
-// Tutaj: strefy przycinamy do kola regionu 25 km, nachodzenia rozstrzyga
+// w prototypie Muse (Dawid 1 stycznia 2027 r.: „Popraw te strefy żeby
+// miały bardziej normalne granice, gdzieś są jakieś dziwne kwadraty i
+// białe miejsce gdzie niby nic nie ma, tak jak w muse dzielnice, nie
+// musi być dokładnie co do metra granica ale żeby to ładnie wyglądało,”).
+// Wersja lokalna pod darmowy Render 512 MB: poprzednia robila jedna
+// wielka unie wszystkich stref i roznice kazdej strefy wzgledem niej,
+// co przy Krakowie konczylo sie OOM, a przy Mielcu przepelnieniem
+// stosu rekurencji polygon-clipping. Tutaj kazda operacja jest lokalna:
+// strefa odejmuje tylko sasiadow o nachodzacych bboxach, a luki wypelnia
+// komorka Voronoia srodka strefy przycieta do kola regionu i pomniejszona
+// o sasiadujace strefy. Komorki Voronoia dziela kolo bez reszty, wiec
+// kazdy punkt kola nalezy do dokladnie jednej strefy: albo do strefy,
+// ktora go pokrywa, albo do wlasciciela komorki. Nachodzenia rozstrzyga
 // pierwszenstwo poziomu (dzielnice 9 przed wsiami 8 przed osiedlami 10,
-// mniejsza przed wieksza), a kazda luka trafia do najblizszej strefy
-// (duze luki dzielimy Voronoiem srodkow stref, zeby jedna wies nie
-// polknela calego lasu). Sasiedzi dziela wspolna krawedz, wypelnienie
-// ma kazda strefa, a kilometry GPS licza sie po tej samej geometrii,
-// ktora widac na mapie, wiec punkt w luce liczy sie do strefy, ktora
-// ja dostala. Blad geometrii zwraca surowe strefy zamiast wywalac mape.
+// mniejsza przed wieksza), osiedla w srodku dzielnicy odpadaja od razu.
+// Sasiedzi dziela wspolna krawedz, wypelnienie ma kazda strefa, a
+// kilometry GPS licza sie po tej samej geometrii, ktora widac na mapie.
+// Blad geometrii zwraca surowe strefy zamiast wywalac mape.
 function buildZoneMosaic(features,lat,lng){
  const cosLat=Math.cos(lat*Math.PI/180);
  const scalePt=pt=>[pt[0]*cosLat,pt[1]];
  const unscalePt=pt=>[+(pt[0]/cosLat).toFixed(6),+pt[1].toFixed(6)];
+ const radius=25/111.32,cx=lng*cosLat,cy=lat,cring=[];
+ for(let i=0;i<=72;i++){const a=i/72*2*Math.PI;cring.push([cx+radius*Math.cos(a),cy+radius*Math.sin(a)]);}
+ const circle=[[cring]];
+ const circleBbox=[cx-radius,cy-radius,cx+radius,cy+radius];
  const zones=[];
  for(const f of features){
   const g=f.geometry;if(!g)continue;
   const polys=g.type==='MultiPolygon'?g.coordinates:[g.coordinates];
-  let geom=polys.map(poly=>poly.map(ring=>simplifyRing(ring.map(scalePt)))).filter(poly=>poly.length&&poly[0].length>=4);
+  // Upraszczanie przed operacjami: tolerancja ok. 33 m, granica nie
+  // musi byc co do metra, a liczba wierzcholkow spada kilkukrotnie.
+  let geom=snapGeom(polys.map(poly=>poly.map(ring=>simplifyRingSafe(ring.map(scalePt)))).filter(poly=>poly.length&&poly[0].length>=4));
   if(!geom.length)continue;
-  zones.push({properties:f.properties,geom});
+  const bbox=geomBbox(geom);
+  if(!bboxOverlap(bbox,circleBbox))continue;
+  zones.push({properties:f.properties,geom,bbox});
  }
  if(zones.length<30)return null;
- const radius=25/111.32,cx=lng*cosLat,cy=lat,cring=[];
- for(let i=0;i<=72;i++){const a=i/72*2*Math.PI;cring.push([cx+radius*Math.cos(a),cy+radius*Math.sin(a)]);}
- const circle=[[cring]];
  const prio={'9':0,'8':1,'10':2};
  zones.sort((a,b)=>((prio[a.properties.adminLevel]??3)-(prio[b.properties.adminLevel]??3))||(zoneGeomArea(a.geom)-zoneGeomArea(b.geom)));
- let keptUnion=null;const kept=[];
- for(const zone of zones){
-  let geom;try{geom=polygonClipping.intersection(zone.geom,circle);}catch(e){continue;}
+ const allCents=zones.map(z=>zoneGeomCentroid(z.geom));
+ const allVoronoi=Delaunay.from(allCents).voronoi([cx-radius,cy-radius,cx+radius,cy+radius]);
+ const kept=[];
+ if(process.env.ZONE_DEBUG)console.log('mosaic zones',zones.length,'rssMB',Math.round(process.memoryUsage().rss/1048576));
+ for(let zi=0;zi<zones.length;zi++){
+  const zone=zones[zi];
+  // Osiedle, ktorego srodek lezy w dzielnicy albo wsi o wyzszym
+  // pierwszenstwie, i tak znikneloby po odjeciu sasiadow.
+  if(zone.properties.adminLevel==='10'){
+   const c=zoneGeomCentroid(zone.geom);
+   if(kept.some(k=>bboxOverlap(k.bbox,[c[0],c[1],c[0],c[1]])&&pointInGeom(c,k.geom)))continue;
+  }
+  let geom;try{geom=clipIntersection(zone.geom,circle);}catch(e){continue;}
+  zone.geom=null;
   if(!geom.length)continue;
-  if(keptUnion){try{geom=polygonClipping.difference(geom,keptUnion);}catch(e){continue;}}
+  let bbox=geomBbox(geom);
+  // Wielka strefa tla (cale miasto/gmina, np. Krakow 326 km2) odejmujaca
+  // setki sasiadow fragmentowala geometrie i wywalala pamiec. Gdy jej
+  // srodek lezy w strefie o wyzszym pierwszenstwie, jest tylko tlem
+  // dzielnic i odpada, luki wypelni Voronoi sasiadow. Inaczej przycinamy
+  // ja do jej komorki Voronoia, czyli terytorium najblizszego srodka.
+  const overlaps=kept.reduce((n,k)=>n+(bboxOverlap(bbox,k.bbox)?1:0),0);
+  if(zoneGeomArea(geom)*111.32*111.32>80||overlaps>60){
+   const c=allCents[zi];
+   if(kept.some(k=>bboxOverlap(k.bbox,[c[0],c[1],c[0],c[1]])&&pointInGeom(c,k.geom)))continue;
+   const cell=allVoronoi.cellPolygon(zi);
+   if(cell){try{geom=clipIntersection(geom,[cell]);}catch(e){continue;}}
+   if(!geom.length)continue;
+   bbox=geomBbox(geom);
+  }
+  for(const other of kept){
+   if(!bboxOverlap(bbox,other.bbox))continue;
+   try{geom=clipDifference(geom,other.geom);}catch(e){geom=[];break;}
+   if(!geom.length)break;
+   bbox=geomBbox(geom);
+  }
   if(!geom.length)continue;
-  zone.geom=geom;kept.push(zone);
-  keptUnion=keptUnion?polygonClipping.union(keptUnion,geom):geom;
+  kept.push({properties:zone.properties,geom,bbox});
  }
  if(kept.length<30)return null;
- const gaps=polygonClipping.difference(circle,keptUnion);
+ if(process.env.ZONE_DEBUG)console.log('mosaic kept',kept.length,'rssMB',Math.round(process.memoryUsage().rss/1048576),'heapMB',Math.round(process.memoryUsage().heapUsed/1048576));
  const cents=kept.map(z=>zoneGeomCentroid(z.geom));
  const voronoi=Delaunay.from(cents).voronoi([cx-radius,cy-radius,cx+radius,cy+radius]);
- const cells=cents.map((_,i)=>voronoi.cellPolygon(i));
- const assign=kept.map(()=>[]);
- const nearest=(c)=>{let bi=0,bd=Infinity;
-  for(let i=0;i<cents.length;i++){const d=(cents[i][0]-c[0])**2+(cents[i][1]-c[1])**2;if(d<bd){bd=d;bi=i;}}
-  return bi;};
- for(const part of gaps){
-  const center=zoneGeomCentroid([part]);
-  // Male luki i dziury w srodku miasta w calosci do najblizszej strefy.
-  if(zoneGeomArea([part])*111.32*111.32<0.3){assign[nearest(center)].push(part);continue;}
-  const candidates=cents.map((pt,i)=>[(pt[0]-center[0])**2+(pt[1]-center[1])**2,i])
-   .sort((a,b)=>a[0]-b[0]).slice(0,8).map(x=>x[1]);
-  let assigned=0;const pieces=[];
-  for(const i of candidates){
-   if(!cells[i])continue;
-   let piece;try{piece=polygonClipping.intersection([part],[cells[i]]);}catch(e){continue;}
-   if(piece.length){assign[i].push(...piece);pieces.push(...piece);assigned+=zoneGeomArea(piece);}
-  }
-  if(assigned<zoneGeomArea([part])*0.99){
-   let rest=[part];
-   try{if(pieces.length)rest=polygonClipping.difference([part],...pieces);}catch(e){}
-   if(rest.length)assign[candidates[0]].push(...rest);
-  }
- }
  for(let i=0;i<kept.length;i++){
-  if(!assign[i].length)continue;
-  try{kept[i].geom=polygonClipping.union(kept[i].geom,...assign[i]);}
-  catch(e){for(const part of assign[i]){try{kept[i].geom=polygonClipping.union(kept[i].geom,part);}catch(e2){}}}
+  const cell=voronoi.cellPolygon(i);
+  if(!cell)continue;
+  let piece;try{piece=clipIntersection([cell],circle);}catch(e){continue;}
+  if(!piece.length)continue;
+  let pieceBbox=geomBbox(piece);
+  for(let j=0;j<kept.length&&piece.length;j++){
+   if(j===i||!bboxOverlap(pieceBbox,kept[j].bbox))continue;
+   try{piece=clipDifference(piece,kept[j].geom);}catch(e){piece=[];break;}
+   if(piece.length)pieceBbox=geomBbox(piece);
+  }
+  if(!piece.length)continue;
+  try{kept[i].geom=clipUnion(kept[i].geom,piece);}catch(e){}
+  kept[i].bbox=geomBbox(kept[i].geom);
  }
- // Czyszczenie po mozaice: drobne skrawki i zduplikowane punkty po
- // zaokragleniu robily samoprzeciecia pierscieni, na ktorych rysunek
- // wypelnienia MapLibre potrafil zostawic biale kliny.
+ // Czyszczenie: drobne skrawki i zduplikowane punkty po zaokragleniu
+ // robily samoprzeciecia pierscieni i biale kliny na wypelnieniu.
  for(const zone of kept){
-  zone.rawGeom=zone.geom.map(poly=>poly.map(ring=>ring.map(unscalePt))).filter(poly=>poly.length&&poly[0].length>=4);
-  zone.geom=zone.geom
+  const cleaned=zone.geom
    .map(poly=>poly
     .map(ring=>{
      const clean=[];
@@ -707,16 +805,18 @@ function buildZoneMosaic(features,lat,lng){
     })
     .filter((ring,index)=>ring.length>=4&&(index===0||Math.abs(zoneRingArea(ring.map(scalePt)))*111.32*111.32>0.005)))
    .filter(poly=>poly.length&&Math.abs(zoneRingArea(poly[0].map(scalePt)))*111.32*111.32>0.005);
-  // Mała strefa w całości poniżej progu skrawków zostaje jako
-  // największy fragment, inaczej znikałaby z mapy bez śladu.
-  if(!zone.geom.length&&zone.rawGeom)zone.geom=zone.rawGeom;
+  // Mala strefa w calosci ponizej progu skrawkow zostaje jako
+  // najwiekszy fragment, inaczej znikalaby z mapy bez sladu.
+  zone.geom=cleaned.length?cleaned:zone.geom.map(poly=>poly.map(ring=>ring.map(unscalePt))).filter(poly=>poly.length&&poly[0].length>=4);
  }
- // Najblizsze srodka najpierw: karty stref i podpisy biora najwazniejsze.
+ // Dzielnice przed wsiami i osiedlami, w poziomie najblizsze srodka najpierw.
  kept.sort((a,b)=>{
+  const pa=prio[a.properties.adminLevel]??3,pb=prio[b.properties.adminLevel]??3;
+  if(pa!==pb)return pa-pb;
   const ca=zoneGeomCentroid(a.geom),cb=zoneGeomCentroid(b.geom);
   return(((ca[0]-lng)*cosLat)**2+(ca[1]-lat)**2)-(((cb[0]-lng)*cosLat)**2+(cb[1]-lat)**2);
  });
- return kept.map(zone=>({
+ return kept.filter(z=>z.geom.length).map(zone=>({
   type:'Feature',properties:zone.properties,
   geometry:{
    type:zone.geom.length>1?'MultiPolygon':'Polygon',
@@ -725,16 +825,23 @@ function buildZoneMosaic(features,lat,lng){
  }));
 }
 async function overpassQuery(q,timeoutMs){
- // Rownolegle do 3 serwerow Overpass: sekwencyjnie pierwsze pobranie po
- // uspieniu Rendera trwalo 17-27 s i granice wygladaly na niewidoczne.
+ // Sekwencyjnie, jeden serwer naraz: rownolegle pobieranie z 3 serwerow
+ // trzymalo 3 kopie wielkiej odpowiedzi Overpass w pamieci i zabijalo
+ // darmowa instancje Render 512 MB. Pierwszy, ktory odpowie, wygrywa,
+ // nastepny probujemy dopiero po bledzie albo timeoucie poprzedniego.
  const errors=[];
- const attempt=(endpoint,mode)=> (mode==='https'
-   ?httpsJson(endpoint,{method:'POST',headers:{'Content-Type':'application/x-www-form-urlencoded'},body:'data='+encodeURIComponent(q)},timeoutMs)
-   :fetchJson(endpoint,{method:'POST',headers:{'Content-Type':'application/x-www-form-urlencoded'},body:'data='+encodeURIComponent(q)},timeoutMs,'fetch'))
-  .then(data=>{if(!data||!Array.isArray(data.elements))throw new Error('overpass bez elements');return{data,endpoint};})
-  .catch(e=>{errors.push(mode+' '+endpoint.split('/')[2]+': '+e.message);throw e;});
- try{return await Promise.any(OVERPASS_ENDPOINTS.slice(0,3).map(ep=>attempt(ep,'fetch')));}catch{}
- try{return await Promise.any(OVERPASS_ENDPOINTS.map(ep=>attempt(ep,'https')));}catch{}
+ const perAttempt=Math.min(timeoutMs,20000);
+ for(const mode of['fetch','https']){
+  for(const endpoint of OVERPASS_ENDPOINTS){
+   try{
+    const data=mode==='fetch'
+     ?await fetchJson(endpoint,{method:'POST',headers:{'Content-Type':'application/x-www-form-urlencoded'},body:'data='+encodeURIComponent(q)},perAttempt,'fetch')
+     :await httpsJson(endpoint,{method:'POST',headers:{'Content-Type':'application/x-www-form-urlencoded'},body:'data='+encodeURIComponent(q)},perAttempt);
+    if(!data||!Array.isArray(data.elements))throw new Error('overpass bez elements');
+    return{data,endpoint};
+   }catch(e){errors.push(mode+' '+endpoint.split('/')[2]+': '+e.message);}
+  }
+ }
  throw new Error('Overpass niedostępny ('+errors.join('; ')+')');
 }
 // Stary cache granic (baza/localStorage) mogl trzymac nazwy z numerami
@@ -747,15 +854,18 @@ function dedupeBoundaryFeatures(features){const seen=new Set(),out=[];
 async function fetchBoundaries(lat,lng){
  // Cache per zaokrąglony środek (Kraków 50.06,19.94 != Warszawa 52.23,21.01),
  // tylko udane odpowiedzi; błąd Overpass nie jest cache'owany.
- // v8: mozaika stref bez bialych dziur (buildZoneMosaic), stary cache
+ // v9: mozaika stref liczona lokalnie pod 512 MB Rendera, stary cache
  // z obcietymi alfabetycznie wsiami i lukami nie moze wrocic.
- const key=`v8:${lat.toFixed(2)},${lng.toFixed(2)}`;
+ const key=`v9:${lat.toFixed(2)},${lng.toFixed(2)}`;
  const hit=boundaryCache.get(key);
  if(hit&&Date.now()-hit.at<24*3600e3)return{...hit.data,features:dedupeBoundaryFeatures(hit.data.features),cached:true};
  const dbHit=await boundaryDbGet(key);
- if(dbHit){const clean={...dbHit,features:dedupeBoundaryFeatures(dbHit.features)};boundaryCache.set(key,{at:Date.now(),data:clean});return{...clean,cached:true};}
+ if(dbHit){const clean={...dbHit,features:dedupeBoundaryFeatures(dbHit.features)};boundaryCacheSet(key,clean);return{...clean,cached:true};}
  if(boundaryInFlight.has(key))return boundaryInFlight.get(key);
- const work=fetchBoundariesFresh(lat,lng,key);
+ // Jedno ciezkie obliczenie regionu naraz w calym procesie: rownolegle
+ // regiony sumowaly szczyty pamieci i restartowaly darmowy Render.
+ const work=boundaryQueue.then(()=>fetchBoundariesFresh(lat,lng,key));
+ boundaryQueue=work.catch(()=>{});
  boundaryInFlight.set(key,work);
  try{return await work;}finally{boundaryInFlight.delete(key);}
 }
@@ -791,10 +901,12 @@ async function fetchBoundariesFresh(lat,lng,key){
   // je wyrzucać: wcześniej strefa przykrywała cudzą enklawę.
   let geom=rings.map(r=>[r]);
   const holes=stitchRings(inner).map(r=>[r]);
-  if(holes.length){try{geom=polygonClipping.difference(geom,...holes);}catch(e){}}
+  if(holes.length){try{geom=clipDifference(geom,...holes);}catch(e){}}
   if(!geom.length)continue;
   features.push({type:'Feature',properties:{name:zoneDisplayName(name),adminLevel:level,osmId:el.id},geometry:{type:geom.length>1?'MultiPolygon':'Polygon',coordinates:geom.length>1?geom:geom[0]}});
  }
+ result.data=null; // surowa odpowiedz Overpass nie moze wisiec w pamieci przy mozaice
+ if(process.env.ZONE_DEBUG)console.log('zones extracted',features.length,'rssMB',Math.round(process.memoryUsage().rss/1048576),'heapMB',Math.round(process.memoryUsage().heapUsed/1048576));
  const merged=mergeCuratedDistricts(features,lat,lng);
  // Bez limitu alfabetycznego: dawne slice(0,250) po sortowaniu po nazwie
  // wycinało wsie od W do Ż i robiło białe dziury na mapie. Mozaika
@@ -805,7 +917,7 @@ async function fetchBoundariesFresh(lat,lng,key){
  if(!sliced)sliced=merged;
  const countsByAdminLevel={};sliced.forEach(f=>{countsByAdminLevel[f.properties.adminLevel]=(countsByAdminLevel[f.properties.adminLevel]||0)+1;});
  const out={type:'FeatureCollection',features:sliced,center:{lat,lng},count:sliced.length,totalFound:merged.length,countsByAdminLevel,cached:false,endpoint:result.endpoint,source:'OpenStreetMap Overpass, admin_level 9 (dzielnice) > 8 (wsie/miasta) > 10 (osiedla), mozaika 25 km bez dziur'};
- boundaryCache.set(key,{at:Date.now(),data:out});boundaryDbSet(key,out);
+ boundaryCacheSet(key,out);boundaryDbSet(key,out);
  return out;
 }
 const routes={

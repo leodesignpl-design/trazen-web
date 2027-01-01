@@ -10,7 +10,7 @@
   "name": "trazen-web",
   "private": true,
   "scripts": {
-    "start": "node server.js",
+    "start": "node --max-old-space-size=384 server.js",
     "test": "node test/api.test.js && node test/dom-smoke.test.js"
   },
   "type": "commonjs",

@@ -398,14 +398,14 @@ function check(name, cond) {
   const origFetch = global.fetch;
   const square = (lat, lon) => [{lat,lon},{lat:lat+0.01,lon},{lat:lat+0.01,lon:lon+0.01},{lat,lon:lon+0.01},{lat,lon}]; // format Overpass: {lat, lon}
   const fakeElements = [];
-  for (let i = 1; i <= 18; i++) fakeElements.push({ id: 1000 + i, tags: { name: `Dzielnica ${i} Kraków`, admin_level: '9' }, members: [{ type: 'way', role: 'outer', geometry: square(50.0 + i * 0.02, 19.9) }] });
+  for (let i = 1; i <= 18; i++) fakeElements.push({ id: 1000 + i, tags: { name: `Dzielnica ${i} Kraków`, admin_level: '9' }, members: [{ type: 'way', role: 'outer', geometry: square(50.0 + i * 0.01, 19.9) }] });
   for (let i = 1; i <= 220; i++) fakeElements.push({ id: 2000 + i, tags: { name: `Osiedle ${i}`, admin_level: '10' }, members: [{ type: 'way', role: 'outer', geometry: square(50.0 + i * 0.001, 20.1) }] });
-  fakeElements.push({ id: 3001, tags: { name: 'Dzielnica 1 Kraków', admin_level: '8' }, members: [{ type: 'way', role: 'outer', geometry: square(50.5, 19.9) }] });
-  fakeElements.push({ id: 3002, tags: { name: 'Złotniki', admin_level: '8' }, members: [{ type: 'way', role: 'outer', geometry: square(50.6, 19.9) }] });
-  fakeElements.push({ id: 3003, tags: { name: 'Złotniki', admin_level: '10' }, members: [{ type: 'way', role: 'outer', geometry: square(50.7, 19.9) }] });
-  fakeElements.push({ id: 3004, tags: { name: 'Złotniki 2', admin_level: '8' }, members: [{ type: 'way', role: 'outer', geometry: square(50.8, 19.9) }] });
-  fakeElements.push({ id: 3005, tags: { name: 'Złotniki 3', admin_level: '10' }, members: [{ type: 'way', role: 'outer', geometry: square(50.9, 19.9) }] });
-  fakeElements.push({ id: 3006, tags: { name: 'Wola Mielecka 8', admin_level: '8' }, members: [{ type: 'way', role: 'outer', geometry: square(51.0, 19.9) }] });
+  fakeElements.push({ id: 3001, tags: { name: 'Dzielnica 1 Kraków', admin_level: '8' }, members: [{ type: 'way', role: 'outer', geometry: square(50.02, 19.75) }] });
+  fakeElements.push({ id: 3002, tags: { name: 'Złotniki', admin_level: '8' }, members: [{ type: 'way', role: 'outer', geometry: square(50.04, 19.75) }] });
+  fakeElements.push({ id: 3003, tags: { name: 'Złotniki', admin_level: '10' }, members: [{ type: 'way', role: 'outer', geometry: square(50.06, 19.75) }] });
+  fakeElements.push({ id: 3004, tags: { name: 'Złotniki 2', admin_level: '8' }, members: [{ type: 'way', role: 'outer', geometry: square(50.08, 19.75) }] });
+  fakeElements.push({ id: 3005, tags: { name: 'Złotniki 3', admin_level: '10' }, members: [{ type: 'way', role: 'outer', geometry: square(50.10, 19.75) }] });
+  fakeElements.push({ id: 3006, tags: { name: 'Wola Mielecka 8', admin_level: '8' }, members: [{ type: 'way', role: 'outer', geometry: square(50.12, 19.75) }] });
   let overpassCalls = 0;
   global.fetch = async (url, opts) => {
     const u = String(url);
