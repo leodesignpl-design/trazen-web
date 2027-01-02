@@ -2,6 +2,7 @@
 const http=require('http'),https=require('https'),fs=require('fs'),path=require('path'),crypto=require('crypto');
 const polygonClipping=require('polygon-clipping');
 const {Delaunay}=require('d3-delaunay');
+const zonesGeometry=require('./zones-geometry');
 const PORT=process.env.PORT||3000;
 const DATA_FILE=process.env.DATA_FILE||path.join(__dirname,'data.json');
 const TEAMS=['plomien','fala','blysk'];
@@ -670,10 +671,14 @@ function simplifyRingSafe(ring){
  }
  return ring;
 }
-// Przyciaganie wspolrzednych do siatki ok. 11 m. Bez tego polygon-clipping
-// na prawie wspolliniowych wspolnych granicach sasiednich stref wpada
-// w eksplozje pamieci (Krakow: Paczoltowice minus Czerna, 56 i 12
-// punktow, OOM przy 384 MB; po snapie ta sama operacja trwa 5 ms).
+// Przyciaganie wspolrzednych wejsciowych do siatki ok. 11 m. Bez tego
+// polygon-clipping na prawie wspolliniowych wspolnych granicach
+// sasiednich stref wpada w eksplozje pamieci (Krakow: Paczoltowice
+// minus Czerna, 56 i 12 punktow, OOM przy 384 MB; po snapie ta sama
+// operacja trwa 5 ms). Wynikow operacji cięcia NIE snapujemy: snap po
+// kazdym cieciu odciagal wierzcholki przeciec od odcinkow sasiada i
+// robil kliny, zeby oraz nakladki (v9: Mielec 0,52 km2, Krakow
+// 0,65 km2). Bez snapa wynikow nakladki to ok. 0,0001 km2.
 function snapGeom(geom){
  const grid=0.0001;
  return geom.map(poly=>poly.map(ring=>{
@@ -686,9 +691,9 @@ function snapGeom(geom){
   return out;
  }).filter(ring=>ring.length>=4)).filter(poly=>poly.length);
 }
-function clipIntersection(a,b){return snapGeom(polygonClipping.intersection(a,b));}
-function clipDifference(a,...rest){return snapGeom(polygonClipping.difference(a,...rest));}
-function clipUnion(a,...rest){return snapGeom(polygonClipping.union(a,...rest));}
+function clipIntersection(a,b){return polygonClipping.intersection(a,b);}
+function clipDifference(a,...rest){return polygonClipping.difference(a,...rest);}
+function clipUnion(a,...rest){return polygonClipping.union(a,...rest);}
 // Jedna mozaika stref bez bialych dziur i bez nachodzen, jak dzielnice
 // w prototypie Muse (Dawid 1 stycznia 2027 r.: „Popraw te strefy żeby
 // miały bardziej normalne granice, gdzieś są jakieś dziwne kwadraty i
@@ -717,18 +722,47 @@ function buildZoneMosaic(features,lat,lng){
  const circle=[[cring]];
  const circleBbox=[cx-radius,cy-radius,cx+radius,cy+radius];
  const zones=[];
+ let inputVerts=0;
  for(const f of features){
   const g=f.geometry;if(!g)continue;
   const polys=g.type==='MultiPolygon'?g.coordinates:[g.coordinates];
-  // Upraszczanie przed operacjami: tolerancja ok. 33 m, granica nie
-  // musi byc co do metra, a liczba wierzcholkow spada kilkukrotnie.
-  let geom=snapGeom(polys.map(poly=>poly.map(ring=>simplifyRingSafe(ring.map(scalePt)))).filter(poly=>poly.length&&poly[0].length>=4));
+  // Tylko snap do siatki ok. 11 m (bez niego polygon-clipping wpada
+  // w OOM na prawie wspolliniowych granicach, Krakow). Upraszczanie
+  // robi wspolny przebieg lancuchow nizej, raz dla obu sasiadow:
+  // osobne upraszczanie kazdej strefy (v9, DP ok. 33 m na pierscien)
+  // rozjezdzalo wspolna granice o metry i robilo kliny oraz zeby.
+  let geom=snapGeom(polys.map(poly=>poly.map(ring=>ring.map(scalePt))).filter(poly=>poly.length&&poly[0].length>=4));
   if(!geom.length)continue;
   const bbox=geomBbox(geom);
   if(!bboxOverlap(bbox,circleBbox))continue;
+  for(const poly of geom)for(const ring of poly)inputVerts+=ring.length-1;
   zones.push({properties:f.properties,geom,bbox});
  }
  if(zones.length<30)return null;
+ // Granice od nowa pod wyglad (Dawid 1 stycznia 2027 r. 23:39:
+ // granice proste fajne jak ulice, nie metr do metra): wspolne
+ // lancuchy krawedzi sasiednich stref upraszczane raz, DP ok. 72 m,
+ // scinanie ostrych zebow, lagodne sciecie ostrych naroznikow.
+ // Walidacja w zones-geometry.js; przy bledzie mniejsza tolerancja,
+ // na koncu stare upraszczanie osobno na pierscien, zawsze z logiem.
+ // Bardzo gesty region (graf lancuchow za duzy na 512 MB Rendera)
+ // idzie stara droga upraszczania, tez z logiem.
+ let arcDone=false;
+ if(inputVerts>240000)console.error('arc simplify pominiete: za duzo wierzcholkow wejscia',inputVerts);
+ else for(const tol of[0.00065,0.0005,0.00035]){
+  const res=zonesGeometry.simplifySharedArcs(zones.map(z=>z.geom),{tol,grid:0.0001,chamfer:0.00018});
+  if(res.geoms){
+   zones.forEach((z,i)=>{z.geom=res.geoms[i];z.bbox=geomBbox(z.geom);});
+   arcDone=true;
+   if(process.env.ZONE_DEBUG)console.log('arc simplify tol',tol,JSON.stringify(res.stats),'rssMB',Math.round(process.memoryUsage().rss/1048576));
+   break;
+  }
+  console.error('arc simplify odrzucone tol',tol,res.stats.fail);
+ }
+ if(!arcDone){
+  console.error('arc simplify: powrot do upraszczania osobno na pierscien');
+  for(const z of zones){z.geom=snapGeom(z.geom.map(poly=>poly.map(ring=>simplifyRingSafe(ring)))).filter(poly=>poly.length&&poly[0].length>=4);z.bbox=geomBbox(z.geom);}
+ }
  const prio={'9':0,'8':1,'10':2};
  zones.sort((a,b)=>((prio[a.properties.adminLevel]??3)-(prio[b.properties.adminLevel]??3))||(zoneGeomArea(a.geom)-zoneGeomArea(b.geom)));
  const allCents=zones.map(z=>zoneGeomCentroid(z.geom));
@@ -789,6 +823,28 @@ function buildZoneMosaic(features,lat,lng){
   try{kept[i].geom=clipUnion(kept[i].geom,piece);}catch(e){}
   kept[i].bbox=geomBbox(kept[i].geom);
  }
+ // Male samotne skrawki (czesci strefy ponizej 0,05 km2 poza
+ // najwieksza czescia) do sasiada o najdluzszej wspolnej granicy,
+ // potem lekki przebieg lancuchow na gotowej mozaice: scina zeby na
+ // styku wypelnienia Voronoia z granica strefy. Przy nieudanej
+ // walidacji zostaje geometria sprzed przebiegu, z logiem.
+ {
+  const scrap=zonesGeometry.removeSmallParts(kept.map(z=>z.geom),0.05,(a,b)=>polygonClipping.union(a,b));
+  kept.forEach((z,i)=>{z.geom=scrap.geoms[i];z.bbox=geomBbox(z.geom);});
+  if(process.env.ZONE_DEBUG)console.log('scraps removed',scrap.removed);
+  let finalDone=false;
+  for(const tol of[0.00035,0.00022]){
+   const res=zonesGeometry.simplifySharedArcs(kept.map(z=>z.geom),{tol,chamfer:0.00015});
+   if(res.geoms){
+    kept.forEach((z,i)=>{z.geom=res.geoms[i];z.bbox=geomBbox(z.geom);});
+    finalDone=true;
+    if(process.env.ZONE_DEBUG)console.log('final arc tol',tol,JSON.stringify(res.stats));
+    break;
+   }
+   console.error('final arc odrzucone tol',tol,res.stats.fail);
+  }
+  if(!finalDone)console.error('final arc: zostaje geometria mozaiki bez wygadzania koncowego');
+ }
  // Czyszczenie: drobne skrawki i zduplikowane punkty po zaokragleniu
  // robily samoprzeciecia pierscieni i biale kliny na wypelnieniu.
  for(const zone of kept){
@@ -801,13 +857,18 @@ function buildZoneMosaic(features,lat,lng){
       if(!clean.length||clean[clean.length-1][0]!==rounded[0]||clean[clean.length-1][1]!==rounded[1])clean.push(rounded);
      }
      if(clean.length>1&&(clean[0][0]!==clean[clean.length-1][0]||clean[0][1]!==clean[clean.length-1][1]))clean.push(clean[0]);
-     return clean;
+     return zonesGeometry.repairRing(clean);
     })
     .filter((ring,index)=>ring.length>=4&&(index===0||Math.abs(zoneRingArea(ring.map(scalePt)))*111.32*111.32>0.005)))
    .filter(poly=>poly.length&&Math.abs(zoneRingArea(poly[0].map(scalePt)))*111.32*111.32>0.005);
   // Mala strefa w calosci ponizej progu skrawkow zostaje jako
   // najwiekszy fragment, inaczej znikalaby z mapy bez sladu.
-  zone.geom=cleaned.length?cleaned:zone.geom.map(poly=>poly.map(ring=>ring.map(unscalePt))).filter(poly=>poly.length&&poly[0].length>=4);
+  if(cleaned.length)zone.geom=cleaned;
+  else{
+   const parts=zone.geom.map(poly=>poly.map(ring=>ring.map(unscalePt))).filter(poly=>poly.length&&poly[0].length>=4);
+   parts.sort((a,b)=>Math.abs(zoneRingArea(b[0].map(scalePt)))-Math.abs(zoneRingArea(a[0].map(scalePt))));
+   zone.geom=parts.slice(0,1);
+  }
  }
  // Dzielnice przed wsiami i osiedlami, w poziomie najblizsze srodka najpierw.
  kept.sort((a,b)=>{
@@ -854,9 +915,11 @@ function dedupeBoundaryFeatures(features){const seen=new Set(),out=[];
 async function fetchBoundaries(lat,lng){
  // Cache per zaokrąglony środek (Kraków 50.06,19.94 != Warszawa 52.23,21.01),
  // tylko udane odpowiedzi; błąd Overpass nie jest cache'owany.
- // v9: mozaika stref liczona lokalnie pod 512 MB Rendera, stary cache
- // z obcietymi alfabetycznie wsiami i lukami nie moze wrocic.
- const key=`v9:${lat.toFixed(2)},${lng.toFixed(2)}`;
+ // v10: granice od nowa pod wyglad, wspolne lancuchy krawedzi
+ // upraszczane raz, bez snapa po cieciach, skrawki do sasiadow.
+ // Stara kanciasta geometria v9 nie moze wrocic z cache bazy ani
+ // pamieci, wiec klucz jest nowy.
+ const key=`v10:${lat.toFixed(2)},${lng.toFixed(2)}`;
  const hit=boundaryCache.get(key);
  if(hit&&Date.now()-hit.at<24*3600e3)return{...hit.data,features:dedupeBoundaryFeatures(hit.data.features),cached:true};
  const dbHit=await boundaryDbGet(key);
@@ -916,7 +979,7 @@ async function fetchBoundariesFresh(lat,lng,key){
  try{sliced=buildZoneMosaic(merged,lat,lng);}catch(e){console.error('zone mosaic',e.stack||e.message);}
  if(!sliced)sliced=merged;
  const countsByAdminLevel={};sliced.forEach(f=>{countsByAdminLevel[f.properties.adminLevel]=(countsByAdminLevel[f.properties.adminLevel]||0)+1;});
- const out={type:'FeatureCollection',features:sliced,center:{lat,lng},count:sliced.length,totalFound:merged.length,countsByAdminLevel,cached:false,endpoint:result.endpoint,source:'OpenStreetMap Overpass, admin_level 9 (dzielnice) > 8 (wsie/miasta) > 10 (osiedla), mozaika 25 km bez dziur'};
+ const out={type:'FeatureCollection',features:sliced,center:{lat,lng},count:sliced.length,totalFound:merged.length,countsByAdminLevel,cached:false,endpoint:result.endpoint,source:'OpenStreetMap Overpass, admin_level 9 (dzielnice) > 8 (wsie/miasta) > 10 (osiedla), mozaika 25 km bez dziur, granice upraszczane wspolnie dla sasiadow'};
  boundaryCacheSet(key,out);boundaryDbSet(key,out);
  return out;
 }
