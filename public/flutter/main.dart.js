@@ -166816,21 +166816,21 @@ s=p}for(;;)switch(s){case 0:a5=++n.e
 p=4
 m=A.bXz()
 i=m
-h=n.a.Q
-i.RG=h?1.28:1.12
-i.t=h?1.1:1.04
-g=i.aj.a
-g.a=!0
-g.b=B.yc
-g.f=h?1.1:1.06
-g.r=h?0.08:0.06
-g.d=h?1.03:1.02
-h=new A.F(new Float32Array(3))
-h.dG(0.008)
-g.y=h
-h=new A.F(new Float32Array(3))
-h.dG(0.985)
-g.z=h
+n.a.toString
+i.RG=1.12
+i.t=1.04
+h=i.aj.a
+h.a=!0
+h.b=B.yc
+h.f=1.06
+h.r=0.06
+h.d=1.02
+g=new A.F(new Float32Array(3))
+g.dG(0.008)
+h.y=g
+g=new A.F(new Float32Array(3))
+g.dG(0.985)
+h.z=g
 h=new A.F(new Float32Array(3))
 h.aX(-0.35,-0.8,-0.5)
 g=new A.F(new Float32Array(3))
