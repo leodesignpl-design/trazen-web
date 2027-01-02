@@ -490,7 +490,7 @@ function check(name, cond) {
     && appJs.includes("if(normName(newCity)!==normName(viewCity||city||me?.city||''))clearStaleBoundaries(newCity);")
     && appJs.includes('if(regionKey!==lastZonesRegionKey){lastZonesRegionKey=regionKey;clearStaleBoundaries(c);}'));
   check('podgląd innego miasta: spóźnione granice starego miasta nie rysują się', appJs.includes("stale:true"));
-  check('cache granic osobno dla każdego miasta', appJs.includes('Cache osobno dla kazdego miasta') && appJs.includes('v8|'));
+  check('cache granic osobno dla każdego miasta', appJs.includes('Cache osobno dla kazdego miasta') && appJs.includes('v12|'));
   // pauza/skok GPS: segment break nie liczy sie do dystansu ani strefy
   const breakT0 = Date.now() - 180000;
   r = await a('/api/activities', post({ discipline: 'bieg', durationSec: 180, points: [

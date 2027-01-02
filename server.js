@@ -750,7 +750,7 @@ function buildZoneMosaic(features,lat,lng){
  let arcDone=false;
  if(inputVerts>240000)console.error('arc simplify pominiete: za duzo wierzcholkow wejscia',inputVerts);
  else for(const tol of[0.00065,0.0005,0.00035]){
-  const res=zonesGeometry.simplifySharedArcs(zones.map(z=>z.geom),{tol,grid:0.0001,chamfer:0.00018});
+  const res=zonesGeometry.simplifySharedArcs(zones.map(z=>z.geom),{tol,grid:0.0001,chamfer:0.00022,teethAngle:50,teethHeight:0.0022,shortSeg:0.0006,shortHeight:0.0007});
   if(res.geoms){
    zones.forEach((z,i)=>{z.geom=res.geoms[i];z.bbox=geomBbox(z.geom);});
    arcDone=true;
@@ -844,8 +844,20 @@ function buildZoneMosaic(features,lat,lng){
   }
   if(process.env.ZONE_DEBUG)console.log('merge small zones',JSON.stringify(mergedZones.stats),JSON.stringify(mergedZones.removed));
   let finalDone=false;
-  for(const tol of[0.00035,0.00022]){
-   const res=zonesGeometry.simplifySharedArcs(kept.map(z=>z.geom),{tol,chamfer:0.00015});
+  // v12: v11 odrzucala cale koncowe wygadzanie, gdy powstaly 1-2
+  // samoprzeciecia (srodek Dawida 50.290,21.415 i Berlin), wiec
+  // granice zostawaly kanciaste jak przed zmiana. Teraz proby ida
+  // od mocnych prostych linii jak ulice do slabszych, a pojedyncze
+  // samoprzeciecia (do 3) naprawia czyszczenie pierscieni nizej
+  // (repairRing), zamiast kasowac wygadzanie calego regionu.
+  for(const attempt of[
+   {tol:0.0005,chamfer:0.00025,teethAngle:55,teethHeight:0.0026,shortSeg:0.0007,shortHeight:0.0008,maxSelfXIncrease:3,maxTotalAreaLoss:0.0006},
+   {tol:0.00035,chamfer:0.0002,teethAngle:50,teethHeight:0.0022,shortSeg:0.0006,shortHeight:0.0007,maxSelfXIncrease:3,maxTotalAreaLoss:0.0006},
+   {tol:0.00022,chamfer:0.00015,maxSelfXIncrease:2,maxTotalAreaLoss:0.0006},
+   {tol:0.00015,chamfer:0.0001,maxSelfXIncrease:1},
+   {tol:0.0001,chamfer:0}]){
+   const tol=attempt.tol;
+   const res=zonesGeometry.simplifySharedArcs(kept.map(z=>z.geom),attempt);
    if(res.geoms){
     kept.forEach((z,i)=>{z.geom=res.geoms[i];z.bbox=geomBbox(z.geom);});
     finalDone=true;
@@ -949,16 +961,19 @@ function dedupeBoundaryFeatures(features){const seen=new Set(),out=[];
 async function fetchBoundaries(lat,lng){
  // Cache per zaokrąglony środek (Kraków 50.06,19.94 != Warszawa 52.23,21.01),
  // tylko udane odpowiedzi; błąd Overpass nie jest cache'owany.
- // v11: jak v10 (wspolne lancuchy krawedzi upraszczane raz, bez
- // snapa po cieciach) plus regula laczenia malych niepodpisanych
- // kawalkow na caly swiat i kontrakt podpisow areaKm2/labelPoint/
- // parts. Stara geometria v10 z malymi niepodpisanymi kawalami nie
- // moze wrocic z cache bazy ani pamieci, wiec klucz jest nowy.
- const key=`v11:${lat.toFixed(2)},${lng.toFixed(2)}`;
+ // v12: regula laczenia wzmocniona po screenie Dawida z 2 stycznia
+ // 2027 r. 03:56 (male kawalki przy Kopernika, Lotnikow i centrum
+ // Mielca): strefy ponizej 0,45 km2 i waskie kliny ponizej
+ // 0,65 km2 lacza sie z wiekszym sasiadem na calym swiecie, takze
+ // kuratorowane, a granice sa upraszczane mocniej pod proste linie
+ // jak ulice. Stara geometria v11 nie moze wrocic z cache bazy ani
+ // pamieci, wiec klucz jest nowy, a odpowiedz niesie
+ // geometryVersion v12 i naglowek Cache-Control no-store.
+ const key=`v12:${lat.toFixed(2)},${lng.toFixed(2)}`;
  const hit=boundaryCache.get(key);
- if(hit&&Date.now()-hit.at<24*3600e3)return{...hit.data,features:dedupeBoundaryFeatures(hit.data.features),cached:true};
+ if(hit&&Date.now()-hit.at<24*3600e3)return{...hit.data,geometryVersion:'v12',features:dedupeBoundaryFeatures(hit.data.features),cached:true};
  const dbHit=await boundaryDbGet(key);
- if(dbHit){const clean={...dbHit,features:dedupeBoundaryFeatures(dbHit.features)};boundaryCacheSet(key,clean);return{...clean,cached:true};}
+ if(dbHit){const clean={...dbHit,geometryVersion:'v12',features:dedupeBoundaryFeatures(dbHit.features)};boundaryCacheSet(key,clean);return{...clean,cached:true};}
  if(boundaryInFlight.has(key))return boundaryInFlight.get(key);
  // Jedno ciezkie obliczenie regionu naraz w calym procesie: rownolegle
  // regiony sumowaly szczyty pamieci i restartowaly darmowy Render.
@@ -979,7 +994,7 @@ async function fetchBoundariesFresh(lat,lng,key){
  for(const q of attempts){try{result=await overpassQuery(q,timeoutMs);break;}catch(e){lastErr=e;}}
  if(!result){
   const only=mergeCuratedDistricts([],lat,lng);
-  if(only.length)return{type:'FeatureCollection',features:enrichZoneFeatures(only,lat),center:{lat,lng},count:only.length,totalFound:only.length,countsByAdminLevel:{'9':only.length},cached:false,source:'kuratorowane dzielnice (OSM niedostępne)'};
+  if(only.length)return{type:'FeatureCollection',geometryVersion:'v12',features:enrichZoneFeatures(only,lat),center:{lat,lng},count:only.length,totalFound:only.length,countsByAdminLevel:{'9':only.length},cached:false,source:'kuratorowane dzielnice (OSM niedostępne)'};
   throw lastErr||new Error('overpass niedostępny');
  }
  const features=[],seen=new Set();
@@ -1015,7 +1030,7 @@ async function fetchBoundariesFresh(lat,lng,key){
  if(!sliced)sliced=merged;
  enrichZoneFeatures(sliced,lat);
  const countsByAdminLevel={};sliced.forEach(f=>{countsByAdminLevel[f.properties.adminLevel]=(countsByAdminLevel[f.properties.adminLevel]||0)+1;});
- const out={type:'FeatureCollection',features:sliced,center:{lat,lng},count:sliced.length,totalFound:merged.length,countsByAdminLevel,cached:false,endpoint:result.endpoint,source:'OpenStreetMap Overpass, admin_level 9 (dzielnice) > 8 (wsie/miasta) > 10 (osiedla), mozaika 25 km bez dziur, granice upraszczane wspolnie dla sasiadow'};
+ const out={type:'FeatureCollection',geometryVersion:'v12',features:sliced,center:{lat,lng},count:sliced.length,totalFound:merged.length,countsByAdminLevel,cached:false,endpoint:result.endpoint,source:'OpenStreetMap Overpass, admin_level 9 (dzielnice) > 8 (wsie/miasta) > 10 (osiedla), mozaika 25 km bez dziur, granice upraszczane wspolnie dla sasiadow'};
  boundaryCacheSet(key,out);boundaryDbSet(key,out);
  return out;
 }
@@ -1098,7 +1113,7 @@ const routes={
  'GET /api/feed':async(req,res)=>{const u=needUser(req,res);if(!u)return;const ids=new Set(mem.friendships.flatMap(f=>f.a===u.id?[f.b]:f.b===u.id?[f.a]:[]));const byDate=(x,y)=>new Date(y.createdAt)-new Date(x.createdAt);send(res,200,{feed:mem.activities.filter(a=>ids.has(a.userId)&&!a.manual&&a.published!==false).sort(byDate).slice(0,100).map(a=>activityView(a,u)),mine:mem.activities.filter(a=>a.userId===u.id).sort(byDate).slice(0,200).map(a=>activityView(a,u))});},
  'POST /api/activities/kudos':async(req,res,body)=>{const u=needUser(req,res);if(!u)return;const a=mem.activities.find(x=>x.id===body.activityId);if(!a||!canViewActivity(u,a))return send(res,404,{error:'Nie ma takiej aktywności.'});if(a.manual)return send(res,400,{error:'Wpis ręczny nie ma kudosów.'});if(a.userId===u.id)return send(res,400,{error:'Nie możesz dać kudosa własnej aktywności.'});const i=mem.kudos.findIndex(k=>k.activityId===a.id&&k.userId===u.id);if(i>=0)mem.kudos.splice(i,1);else{mem.kudos.push({activityId:a.id,userId:u.id,createdAt:now()});if(a.userId!==u.id)notify(a.userId,`${u.username} dał Ci kudos.`);}saveSoon();send(res,200,{activity:activityView(a,u)});},
  'POST /api/activities/comment':async(req,res,body)=>{const u=needUser(req,res);if(!u)return;const a=mem.activities.find(x=>x.id===body.activityId);const text=String(body.text||'').trim().slice(0,300);if(!a||!canViewActivity(u,a))return send(res,404,{error:'Nie ma takiej aktywności.'});if(a.manual)return send(res,400,{error:'Wpis ręczny nie ma komentarzy.'});if(!text)return send(res,400,{error:'Wpisz komentarz.'});mem.comments.push({id:uid(),activityId:a.id,userId:u.id,username:u.username,text,createdAt:now()});if(a.userId!==u.id)notify(a.userId,`${u.username} skomentował Twój trening.`);saveSoon();send(res,201,{activity:activityView(a,u)});},
- 'GET /api/zone-boundaries':async(req,res,body,url)=>{const u=needUser(req,res);if(!u)return;const lat=parseFloat(url.searchParams.get('lat')),lng=parseFloat(url.searchParams.get('lng'));if(!isFinite(lat)||!isFinite(lng)||Math.abs(lat)>90||Math.abs(lng)>180)return send(res,400,{error:'Brak środka mapy.',features:[]});try{send(res,200,await fetchBoundaries(lat,lng));}catch(e){console.error('zone-boundaries',lat,lng,e.message);send(res,502,{error:'Nie udało się pobrać granic z OpenStreetMap.',detail:String(e.message||e).slice(0,400),features:[],center:{lat,lng},count:0});}},
+ 'GET /api/zone-boundaries':async(req,res,body,url)=>{const u=needUser(req,res);if(!u)return;const lat=parseFloat(url.searchParams.get('lat')),lng=parseFloat(url.searchParams.get('lng'));const noStore={'Cache-Control':'no-store'};if(!isFinite(lat)||!isFinite(lng)||Math.abs(lat)>90||Math.abs(lng)>180)return send(res,400,{error:'Brak środka mapy.',geometryVersion:'v12',features:[]},noStore);try{send(res,200,await fetchBoundaries(lat,lng),noStore);}catch(e){console.error('zone-boundaries',lat,lng,e.message);send(res,502,{error:'Nie udało się pobrać granic z OpenStreetMap.',detail:String(e.message||e).slice(0,400),geometryVersion:'v12',features:[],center:{lat,lng},count:0},noStore);}},
  'GET /api/zones':async(req,res,body,url)=>{const u=needUser(req,res);if(!u)return;const disc=url.searchParams.get('discipline'),region=regionFilter(url);
   const keys=Object.keys(mem.zoneTotals).filter(k=>region.zone(mem.zoneTotals[k]));
   const zones=keys.map(k=>zoneView(k,disc)).sort((a,b)=>(b.totals.plomien+b.totals.fala+b.totals.blysk)-(a.totals.plomien+a.totals.fala+a.totals.blysk));

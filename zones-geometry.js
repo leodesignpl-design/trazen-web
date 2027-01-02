@@ -409,6 +409,19 @@ function simplifySharedArcs(geomsIn, opts = {}) {
         }
       }
     }
+    // Mocne upraszczanie scina tez brzeg kola regionu do wewnatrz
+    // (Mielec srodek Dawida: tol 0,0005 zabierala 0,1% pola, czyli
+    // 1,9 km2 pierscienia dziury na brzegu). Limit utraty pola
+    // calosci odrzuca taka probe i wolajacy schodzi do slabszej.
+    if (opts.maxTotalAreaLoss != null) {
+      const before = areasBefore.reduce((a, b) => a + b, 0);
+      const after = areasAfter.reduce((a, b) => a + b, 0);
+      stats.areaLossShare = before > 0 ? (before - after) / before : 0;
+      if (stats.areaLossShare > opts.maxTotalAreaLoss) {
+        stats.fail = 'utrata pola calosci ' + (100 * stats.areaLossShare).toFixed(3) + '%';
+        return { geoms: null, stats };
+      }
+    }
     const selfXAfter = countSelfIntersections(finalGeoms);
     stats.selfXBefore = selfXBefore;
     stats.selfXAfter = selfXAfter;
@@ -533,41 +546,68 @@ function sharedEdgeStats(geoms) {
 // Regula na caly swiat (Dawid 2 stycznia 2027 r. 03:01: "z jednej
 // np lotnikow zrob jedna wieksza a nie jedna lotnikow a obok z 7
 // malych niepodpisanych, bez czegos takiego. I napraw to na calym
-// swiecie nie tylko w Mielcu").
+// swiecie nie tylko w Mielcu"; 03:55: "granice stref sie wgl Nie
+// zmienily?"; 03:56 screen kadru Kopernika, Lotnikow i centrum).
 //
-// W API kazda strefa ma nazwe, wiec "niepodpisane" kawalki na mapie
-// to: (a) oderwane czesci strefy (MultiPolygon), bo podpis stoi
-// tylko przy najwiekszej czesci, (b) skrawki stref na brzegu regionu
-// (wies, z ktorej w kole 25 km zostalo 0,001 km2), (c) male strefy
-// admin_level 10. Pomiary v10 (Mielec, Krakow, Berlin, Toronto,
-// Sydney): czesci oderwanych 2-6 na region, prawie wszystkie
-// 0,05-0,6 km2 albo ponizej 20% pola strefy; stref calych ponizej
-// 0,08 km2 jest 0-11 na region i to skrawki brzegowe, a prawdziwe
-// male dzielnice i osiedla (Sydney 0,2-0,5 km2, osiedla Mielca
-// 0,27-0,61 km2, dzielnice Krakowa) sa wieksze. Stad progi:
+// Dlaczego v11 nie bylo widac: v11 usuwala tylko oderwane czesci
+// i skrawki ponizej 0,08 km2, a kuratorowane osiedla i dzielnice
+// od 0,08 km2 nigdy nie znikaly. W kadrze Dawida (promien 3,2 km
+// od centrum Mielca) przed i po v11 bylo tych samych 16 stref,
+// a male osiedla centrum Kusocinskiego 0,275, Kopernika 0,288-0,313,
+// Szafera 0,347-0,357 i Niepodleglosci 0,394-0,399 km2 zostaly co
+// do metra; oderwane czesci z tego promienia (Szafera 0,051,
+// Wolnosci 0,137, Kilinskiego 0,250 km2) lezaly na brzegu kadru.
+// Do tego dla srodka Dawida 50.290,21.415 koncowe wygadzanie
+// lancuchow v11 zostalo odrzucone przez walidacje (samoprzeciecia
+// 0 -> 2 przy obu tolerancjach), wiec granice zostaly kanciaste:
+// 8790 wierzcholkow i 95 ostrych katow ponizej 45 stopni, prawie
+// jak przed v11 (8744 i 103).
+//
+// Pomiary progow, dane przed v11 z 5 regionow (Mielec, Krakow,
+// Berlin, Toronto, Sydney), strefy cale ponizej progu:
+//   prog      Mielec  Krakow  Berlin  Toronto  Sydney
+//   0,35 km2    8      14       9        1       18
+//   0,45 km2   13      18      10        1       29
+//   0,60 km2   14      20      13        1       47
+// Najmniejsza dzielnica Krakowa ma 3,67 km2, wiec prog 0,45 km2
+// nie rusza zadnej z 18 dzielnic Krakowa ani Toronto (najmniejsza
+// dzielnica 6,01 km2). W Sydney laczy 29 z 428 malych przedmiesc
+// (6,8%), w Berlinie 10 z 179, glownie skrawki brzegowe. Prog
+// 0,60 km2 kasowalby juz podpisane i akceptowane w kadrze
+// Zeromskiego 0,584-0,605 i Kazimierza Wielkiego 0,589-0,604 km2,
+// dlatego 0,45 km2: znikaja dokladnie male kawalki kadru
+// (Kusocinskiego, Kopernika, Szafera, Niepodleglosci), a wieksze
+// podpisane osiedla zostaja. Kazda polaczona strefa jest nazwana
+// w logu polaczen i w properties.mergedNames sasieda, takze
+// kuratorowane osiedla Mielca: wyjatek kuratorowany z v11
+// usuwamy, bo to on blokowal widoczna zmiane.
+//
+// Regula v12:
 // - czesc oderwana mniejsza niz 0,6 km2 LUB mniejsza niz 20% pola
 //   strefy idzie do sasiada o najdluzszej wspolnej granicy;
-//   wiekszy drugi kawal (np. Franzosisch Buchholz 2,49 km2, 36%)
-//   zostaje i dostaje wlasny punkt podpisu w API (parts),
+//   wiekszy drugi kawal zostaje i dostaje wlasny punkt podpisu,
 // - cala strefa bez nazwy laczy sie zawsze,
-// - cala strefa ponizej 0,08 km2 laczy sie, chyba ze kuratorowana,
-// - strefa admin_level 10 ponizej 0,15 km2 albo waski pasek
-//   (pole < 0,25 km2 i krotszy bok bbox < 120 m) laczy sie,
-// - kuratorowane osiedla oraz dzielnice (9) i wsie/miasta (8)
-//   o polu co najmniej 0,08 km2 nigdy nie znikaja.
-// Sasiad docelowy: nazwany, o najdluzszej wspolnej granicy;
-// przy remisie wiekszy. Nazwa polaczonej strefy to nazwa sasiada,
-// kilometry GPS licza sie po nowej geometrii, bo to ta sama
-// geometria, ktora widac na mapie. Laczenie przez unie, wiec bez
-// dziur i nakladek; iterujemy, az nic sie nie zmienia.
+// - cala strefa ponizej 0,45 km2 laczy sie zawsze, takze
+//   kuratorowana i admin_level 9 (jedna wieksza zamiast kilku
+//   malych niepodpisanych obok),
+// - waski klin ponizej 0,65 km2 (krotszy bok bbox ponizej 250 m
+//   albo luz podpisu ponizej 100 m) laczy sie,
+// - sasiad docelowy: nazwany, sam niepodlegajacy laczeniu
+//   (co najmniej 0,45 km2), o najdluzszej wspolnej granicy;
+//   przy remisie wiekszy. Nazwa polaczonej to nazwa sasiada,
+//   mergedNames zbiera tez nazwy wczesniej wchloniete przez
+//   laczone strefy. Kilometry GPS licza sie po nowej geometrii,
+//   bo to ta sama geometria, ktora widac na mapie. Laczenie
+//   przez unie, wiec bez dziur i nakladek; iterujemy do skutku.
 
 const MERGE_DEFAULTS = {
   partMaxKm2: 0.6,
   partMaxShare: 0.2,
-  zoneMinKm2: 0.08,
+  zoneMinKm2: 0.45,
   level10MinKm2: 0.15,
-  narrowMaxKm2: 0.25,
-  narrowWidthKm: 0.12,
+  narrowMaxKm2: 0.65,
+  narrowWidthKm: 0.25,
+  narrowClearanceKm: 0.1,
 };
 
 function partAreaKm2(poly) {
@@ -630,16 +670,20 @@ function sharedBorderLengths(rings, segs, selfIdx) {
     }
   return byZone;
 }
-function pickNeighbor(zones, byZone) {
+function pickNeighbor(zones, byZone, minStableKm2) {
   let best = -1, bestScore = null;
   for (const [zi, len] of byZone) {
     const z = zones[zi];
     if (!z || !z.geom || !z.geom.length) continue;
     const named = z.name && String(z.name).trim() ? 1 : 0;
-    const score = [named, len, geomAreaKm2(z.geom)];
-    if (!bestScore || score[0] > bestScore[0] ||
-        (score[0] === bestScore[0] && (score[1] > bestScore[1] ||
-         (score[1] === bestScore[1] && score[2] > bestScore[2])))) {
+    const area = geomAreaKm2(z.geom);
+    // Sasiad, ktory sam zaraz zniknie w laczeniu, jest gorszym
+    // celem niz stabilna wieksza strefa: kawalek ma trafic od razu
+    // do jednej wiekszej strefy, a nie wedrowac lancuchem.
+    const stable = area >= (minStableKm2 ?? MERGE_DEFAULTS.zoneMinKm2) ? 1 : 0;
+    const score = [named, stable, len, area];
+    if (!bestScore || score.some((v, i) => v !== bestScore[i] &&
+        score.slice(0, i).every((w, j) => w === bestScore[j]) && v > bestScore[i])) {
       best = zi; bestScore = score;
     }
   }
@@ -660,16 +704,23 @@ function mergeSmallZones(zonesIn, opts, unionFn) {
   const zoneMergeReason = z => {
     const area = geomAreaKm2(z.geom);
     if (!isNamed(z)) return 'bez nazwy';
-    if (z.curated) return null;
-    if (area < o.zoneMinKm2) return 'skrawek ponizej ' + o.zoneMinKm2 + ' km2';
-    if (String(z.adminLevel) === '10') {
-      if (area < o.level10MinKm2) return 'male osiedle admin_level 10';
-      if (area < o.narrowMaxKm2 && z.geom.length === 1) {
-        const b = partBbox(z.geom[0]);
-        const w = Math.min(b[2] - b[0], b[3] - b[1]) * KM_PER_DEG;
-        if (w < o.narrowWidthKm) return 'waski pasek admin_level 10';
-      }
+    // v12: takze kuratorowane osiedla i dzielnice ponizej progu
+    // lacza sie z sasiadem (nazwa trafia do mergedNames i logu).
+    // Wyjatek kuratorowany z v11 blokowal widoczna zmiane w kadrze
+    // Dawida, a prog 0,45 km2 nie rusza dzielnic Krakowa (min.
+    // 3,67 km2) ani Toronto (min. 6,01 km2).
+    if (area < o.zoneMinKm2) return 'mala strefa ponizej ' + o.zoneMinKm2 + ' km2';
+    if (area < o.narrowMaxKm2 && z.geom.length === 1) {
+      const b = partBbox(z.geom[0]);
+      const w = Math.min(b[2] - b[0], b[3] - b[1]) * KM_PER_DEG;
+      if (w < o.narrowWidthKm) return 'waski klin ponizej ' + o.narrowMaxKm2 + ' km2';
+      const lp = labelPointForPart(z.geom[0]);
+      const clearance = Math.min(...z.geom[0].map(r => distToRing(lp, r))) * KM_PER_DEG;
+      if (clearance < o.narrowClearanceKm)
+        return 'waski klin, luz podpisu ponizej ' + Math.round(o.narrowClearanceKm * 1000) + ' m';
     }
+    if (String(z.adminLevel) === '10' && area < o.level10MinKm2)
+      return 'male osiedle admin_level 10';
     return null;
   };
 
@@ -688,7 +739,7 @@ function mergeSmallZones(zonesIn, opts, unionFn) {
         const area = areas[pi];
         if (area >= o.partMaxKm2 && total > 0 && area / total >= o.partMaxShare) continue;
         const segs = buildSegmentIndex(zones);
-        const target = pickNeighbor(zones, sharedBorderLengths(z.geom[pi], segs, zi));
+        const target = pickNeighbor(zones, sharedBorderLengths(z.geom[pi], segs, zi), o.zoneMinKm2);
         if (target < 0) { stats.stuck++; continue; }
         try {
           const u = unionFn(zones[target].geom, [z.geom[pi]]);
@@ -714,7 +765,7 @@ function mergeSmallZones(zonesIn, opts, unionFn) {
       if (!reason) continue;
       const segs = buildSegmentIndex(zones);
       const rings = z.geom.flatMap(poly => poly);
-      let target = pickNeighbor(zones, sharedBorderLengths(rings, segs, zi));
+      let target = pickNeighbor(zones, sharedBorderLengths(rings, segs, zi), o.zoneMinKm2);
       if (target < 0) {
         // Wyspa bez wspolnej krawedzi: najblizsza nazwana strefa.
         const c = partBbox(z.geom[0]);
@@ -733,7 +784,7 @@ function mergeSmallZones(zonesIn, opts, unionFn) {
         const u = unionFn(zones[target].geom, z.geom);
         if (!u || !u.length) { stats.stuck++; continue; }
         zones[target].geom = u;
-        if (isNamed(z)) zones[target].mergedNames.push(z.name);
+        if (isNamed(z)) zones[target].mergedNames.push(z.name, ...(z.mergedNames || []));
         removed.push({ name: z.name || '(bez nazwy)', into: zones[target].name || '(bez nazwy)',
           areaKm2: +area.toFixed(3), reason });
         if (!isNamed(z)) stats.unnamedMerged++;

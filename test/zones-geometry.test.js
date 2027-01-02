@@ -176,12 +176,18 @@ const zoneB = G([[0.01, 0], [0.02, 0], [0.02, 0.02], [0.01, 0.02],
     JSON.stringify(zg.repairRing(simple)) === JSON.stringify(simple));
 }
 
-// 6. Nowy klucz cache granic, stara geometria v10 z malymi
-// niepodpisanymi kawalami nie wraca.
+// 6. Nowy klucz cache granic v12, stara geometria v11 z malymi
+// kawalkami kadru Dawida nie wraca; odpowiedz API niesie
+// geometryVersion v12 i Cache-Control no-store.
 {
   const server = fs.readFileSync(path.join(__dirname, '..', 'server.js'), 'utf8');
-  check('klucz cache granic v11', server.includes('`v11:${lat.toFixed(2)},${lng.toFixed(2)}`'));
-  check('brak klucza cache v10 i v9', !server.includes('`v10:') && !server.includes('`v9:'));
+  check('klucz cache granic v12', server.includes('`v12:${lat.toFixed(2)},${lng.toFixed(2)}`'));
+  check('brak klucza cache v11, v10 i v9',
+    !server.includes('`v11:') && !server.includes('`v10:') && !server.includes('`v9:'));
+  check('geometryVersion v12 w odpowiedziach granic',
+    (server.match(/geometryVersion:'v12'/g) || []).length >= 4);
+  check('Cache-Control no-store na endpoincie granic',
+    server.includes("'Cache-Control':'no-store'"));
 }
 
 // 7. Regula na caly swiat: oderwana czesc strefy idzie do sasiada
@@ -192,9 +198,9 @@ const zoneB = G([[0.01, 0], [0.02, 0], [0.02, 0.02], [0.01, 0.02],
   // dluzsza granica dotyka B (prawa) niz C (gora).
   const aMain = [[0, 0], [0.01, 0], [0.01, 0.02], [0, 0.02], [0, 0]];
   const piece = [[0.01, 0.005], [0.014, 0.005], [0.014, 0.015], [0.01, 0.015], [0.01, 0.005]];
-  const b = [[0.014, 0], [0.024, 0], [0.024, 0.02], [0.014, 0.02], [0.014, 0]];
-  const c = [[0.01, 0.015], [0.014, 0.015], [0.014, 0.02], [0.01, 0.02], [0.01, 0.015]];
-  const d = [[0.01, 0], [0.014, 0], [0.014, 0.005], [0.01, 0.005], [0.01, 0]];
+  const b = [[0.014, 0], [0.03, 0], [0.03, 0.02], [0.014, 0.02], [0.014, 0]];
+  const c = [[0.01, 0.015], [0.014, 0.015], [0.014, 0.035], [0.01, 0.035], [0.01, 0.015]];
+  const d = [[0.01, -0.02], [0.014, -0.02], [0.014, 0.005], [0.01, 0.005], [0.01, -0.02]];
   const zones = [
     { name: 'Osiedle Lotników', adminLevel: '9', geom: [[aMain], [piece]] },
     { name: 'Osiedle Kopernika', adminLevel: '9', geom: [[b]] },
@@ -215,8 +221,9 @@ const zoneB = G([[0.01, 0], [0.02, 0], [0.02, 0.02], [0.01, 0.02],
     overlapKm2(out.map(z => z.geom)) < 1e-6);
 }
 
-// 8. Strefa bez nazwy i skrawek ponizej 0,08 km2 lacza sie z
-// sasiadem; prawdziwa mala dzielnica i kuratorowane osiedle zostaja.
+// 8. Regula v12: strefa bez nazwy, skrawek, male admin_level 10
+// i takze kuratorowane osiedle ponizej 0,45 km2 lacza sie z
+// sasiadem; dzielnica powyzej progu zostaje.
 {
   const big = [[0, 0], [0.02, 0], [0.02, 0.02], [0, 0.02], [0, 0]];
   const unnamed = [[0.02, 0], [0.03, 0], [0.03, 0.02], [0.02, 0.02], [0.02, 0]];
@@ -238,12 +245,13 @@ const zoneB = G([[0.01, 0], [0.02, 0], [0.02, 0.02], [0.01, 0.02],
   check('bez nazwy: strefa znika jako samodzielna', !names.includes(''));
   check('skrawek ponizej 0,08 km2 polaczony', !names.includes('Skrawkowa'));
   check('male admin_level 10 polaczone', !names.includes('Male Osiedle'));
-  check('prawdziwa mala dzielnica zostaje', names.includes('Mala Dzielnica'));
-  check('kuratorowane osiedle zostaje mimo malej powierzchni',
-    names.includes('Osiedle Kuratorowane'));
+  check('dzielnica powyzej progu 0,45 km2 zostaje', names.includes('Mala Dzielnica'));
+  check('kuratorowane osiedle ponizej 0,45 km2 polaczone w v12',
+    !names.includes('Osiedle Kuratorowane') &&
+    removed.some(r => r.name === 'Osiedle Kuratorowane' && r.into));
   check('kazda zostajaca strefa ma nazwe', out.every(z => z.name && z.name.trim()));
   check('raport polaczen ma nazwy i powody',
-    removed.length === 3 && removed.every(r => r.into && r.reason));
+    removed.length === 4 && removed.every(r => r.into && r.reason));
 }
 
 // 9. Duzy drugi kawal strefy zostaje i dostaje wlasny punkt
@@ -270,6 +278,47 @@ const zoneB = G([[0.01, 0], [0.02, 0], [0.02, 0.02], [0.01, 0.02],
   const lp = zg.labelPointForPart(concave);
   const inConcave = (lp[0] < 0.01 && lp[1] < 0.02) || lp[1] < 0.01;
   check('punkt podpisu wewnatrz wkleslej strefy', inConcave && lp[0] > 0 && lp[1] > 0);
+}
+
+// 10. V12 kadr Dawida w miniaturze: male osiedla ponizej 0,45 km2
+// (Kusocinskiego, Kopernika) i waski klin ponizej 0,65 km2 ida do
+// stabilnego wiekszego sasiada, nie do siebie nawzajem; nazwy
+// trafiaja do mergedNames, pole calosci zachowane.
+{
+  const lot = [[0, 0], [0.02, 0], [0.02, 0.02], [0, 0.02], [0, 0]];
+  const kus = [[0.02, 0.012], [0.0235, 0.012], [0.0235, 0.02], [0.02, 0.02], [0.02, 0.012]];
+  const kop = [[0.0235, 0.012], [0.027, 0.012], [0.027, 0.02], [0.0235, 0.02], [0.0235, 0.012]];
+  const kaz = [[0.02, 0], [0.04, 0], [0.04, 0.012], [0.02, 0.012], [0.02, 0]];
+  const klin = [[0.027, 0.012], [0.0285, 0.012], [0.0285, 0.032], [0.027, 0.032], [0.027, 0.012]];
+  const wschod = [[0.0285, 0.012], [0.05, 0.012], [0.05, 0.032], [0.0285, 0.032], [0.0285, 0.012]];
+  const zones = [
+    { name: 'Osiedle Lotnikow', adminLevel: '9', curated: true, geom: [[lot]] },
+    { name: 'Osiedle Kusocinskiego', adminLevel: '9', curated: true, geom: [[kus]] },
+    { name: 'Osiedle Kopernika', adminLevel: '9', curated: true, geom: [[kop]] },
+    { name: 'Osiedle Kazimierza', adminLevel: '9', curated: true, geom: [[kaz]] },
+    { name: 'Waski Klin', adminLevel: '9', geom: [[klin]] },
+    { name: 'Wschod', adminLevel: '9', geom: [[wschod]] },
+  ];
+  const totalBefore = zones.reduce((sum, z) => sum + zg.geomAreaKm2(z.geom), 0);
+  const { zones: out, removed } = zg.mergeSmallZones(zones, null,
+    (x, y) => polygonClipping.union(x, y));
+  const names = out.map(z => z.name);
+  check('v12: male osiedla kadru znikaja jako samodzielne',
+    !names.includes('Osiedle Kusocinskiego') && !names.includes('Osiedle Kopernika'));
+  check('v12: waski klin ponizej 0,65 km2 polaczony', !names.includes('Waski Klin'));
+  check('v12: wieksze strefy zostaja',
+    names.includes('Osiedle Lotnikow') && names.includes('Osiedle Kazimierza') &&
+    names.includes('Wschod'));
+  check('v12: male trafiaja do stabilnych sasiadow, nie do siebie',
+    removed.filter(r => r.name.startsWith('Osiedle K'))
+      .every(r => ['Osiedle Lotnikow', 'Osiedle Kazimierza'].includes(r.into)));
+  check('v12: nazwy polaczonych w mergedNames sasiadow',
+    out.some(z => (z.mergedNames || []).includes('Osiedle Kusocinskiego')) &&
+    out.some(z => (z.mergedNames || []).includes('Osiedle Kopernika')) &&
+    out.some(z => (z.mergedNames || []).includes('Waski Klin')));
+  check('v12: pole calosci zachowane, brak nakladek',
+    Math.abs(out.reduce((sum, z) => sum + zg.geomAreaKm2(z.geom), 0) - totalBefore) < 1e-6 &&
+    overlapKm2(out.map(z => z.geom)) < 1e-6);
 }
 
 console.log(`\n${passed} testow geometrii OK`);

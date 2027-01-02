@@ -62,13 +62,32 @@
 </head>
 <body>
   <!--
-    You can customize the "flutter_bootstrap.js" script.
-    This is useful to provide a custom configuration to the Flutter loader
-    or to give the user feedback during the initialization process.
-
-    For more details:
-    * https://docs.flutter.dev/platform-integration/web/initialization
+    Wersja builda podstawiana przez flutter build (losowa przy
+    kazdym buildzie). Dawid 2 stycznia 2027 r. 03:55 CET po
+    paczce Live: „Em granice stref się wgl Nie zmieniły?”.
+    Bez wersji Safari mogla trzymac stary flutter_bootstrap.js
+    i stary main.dart.js z cache, wiec nowa paczka wygladala
+    jak stara. Bootstrap laduje sie z parametrem wersji, a on
+    doklada te sama wersje do main.dart.js
+    (web/flutter_bootstrap.js).
   -->
-  <script src="flutter_bootstrap.js" async></script>
+  <script>
+    // Powrot z cache wstecznego Safari (bfcache) pokazuje stara
+    // strone bez sieci; przeladowanie wymusza swiezy index.html
+    // i nowy build po wdrozeniu.
+    window.addEventListener('pageshow', function (event) {
+      if (event.persisted) {
+        window.location.reload();
+      }
+    });
+    var trazenBuildVersion = "3310867286" /* Flutter's service worker is deprecated and will be removed in a future Flutter release. */;
+    var trazenBootstrap = document.createElement('script');
+    trazenBootstrap.src = 'flutter_bootstrap.js' +
+      (trazenBuildVersion
+        ? '?v=' + encodeURIComponent(trazenBuildVersion)
+        : '');
+    trazenBootstrap.async = true;
+    document.body.appendChild(trazenBootstrap);
+  </script>
 </body>
 </html>

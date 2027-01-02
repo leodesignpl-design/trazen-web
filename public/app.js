@@ -809,7 +809,7 @@ async function drawBoundaries(zones){
  if(!center)return{features:[],error:''};
  if(!ensureMap())return{features:[],error:'Mapa nie załadowała się w przeglądarce. Odśwież stronę.'};
  lastBoundaryCenter=center;
- const key=`v10|${center.lat.toFixed(2)},${center.lng.toFixed(2)}`;
+ const key=`v12|${center.lat.toFixed(2)},${center.lng.toFixed(2)}`;
  try{
   if(!boundaryCache[key]){try{const hit=JSON.parse(localStorage.getItem('trazen_bound_'+key)||'null');
    if(hit&&hit.at&&Date.now()-hit.at<7*24*3600e3&&(hit.data.features||[]).length)boundaryCache[key]=hit.data;}catch{}}
