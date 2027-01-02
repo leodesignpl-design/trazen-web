@@ -13,9 +13,9 @@ jobs:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           set -euo pipefail
-          gh release download trazen-20270102-0417 --pattern 'trazen-wdrozenie-02-01-0417-granice.zip' --clobber
+          gh release download trazen-20270102-1329 --pattern 'trazen-wdrozenie-02-01-1329-poprzedni-trazek.zip' --clobber
           mkdir -p /tmp/pkg
-          unzip -q -o trazen-wdrozenie-02-01-0417-granice.zip -d /tmp/pkg
+          unzip -q -o trazen-wdrozenie-02-01-1329-poprzedni-trazek.zip -d /tmp/pkg
           ls -la /tmp/pkg
           find /tmp/pkg -maxdepth 3 -print | head -n 200
           SRC=$(dirname "$(find /tmp/pkg -name server.js -print -quit)")
@@ -44,11 +44,11 @@ jobs:
           set -euo pipefail
           rm -rf public zones test server.js package.json package-lock.json render.yaml
           cp -a "$SRC"/. .
-          rm -f trazen-wdrozenie-02-01-0417-granice.zip data.json test/test-data.json
+          rm -f trazen-wdrozenie-02-01-1329-poprzedni-trazek.zip data.json test/test-data.json
           rm -rf node_modules
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add -A -f server.js zones-geometry.js package.json package-lock.json render.yaml public zones test .github
           git status --short
-          git diff --cached --quiet || git commit -m "TRAZEN: granice v12, podpisy i chip"
+          git diff --cached --quiet || git commit -m "TRAZEN: poprzedni TRAZEK, tekstury 2048"
           git push
