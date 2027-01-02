@@ -528,9 +528,302 @@ function sharedEdgeStats(geoms) {
   return { uniqueEdges: edges.size, byUse };
 }
 
+
+// ------------------------------------------------------------------
+// Regula na caly swiat (Dawid 2 stycznia 2027 r. 03:01: "z jednej
+// np lotnikow zrob jedna wieksza a nie jedna lotnikow a obok z 7
+// malych niepodpisanych, bez czegos takiego. I napraw to na calym
+// swiecie nie tylko w Mielcu").
+//
+// W API kazda strefa ma nazwe, wiec "niepodpisane" kawalki na mapie
+// to: (a) oderwane czesci strefy (MultiPolygon), bo podpis stoi
+// tylko przy najwiekszej czesci, (b) skrawki stref na brzegu regionu
+// (wies, z ktorej w kole 25 km zostalo 0,001 km2), (c) male strefy
+// admin_level 10. Pomiary v10 (Mielec, Krakow, Berlin, Toronto,
+// Sydney): czesci oderwanych 2-6 na region, prawie wszystkie
+// 0,05-0,6 km2 albo ponizej 20% pola strefy; stref calych ponizej
+// 0,08 km2 jest 0-11 na region i to skrawki brzegowe, a prawdziwe
+// male dzielnice i osiedla (Sydney 0,2-0,5 km2, osiedla Mielca
+// 0,27-0,61 km2, dzielnice Krakowa) sa wieksze. Stad progi:
+// - czesc oderwana mniejsza niz 0,6 km2 LUB mniejsza niz 20% pola
+//   strefy idzie do sasiada o najdluzszej wspolnej granicy;
+//   wiekszy drugi kawal (np. Franzosisch Buchholz 2,49 km2, 36%)
+//   zostaje i dostaje wlasny punkt podpisu w API (parts),
+// - cala strefa bez nazwy laczy sie zawsze,
+// - cala strefa ponizej 0,08 km2 laczy sie, chyba ze kuratorowana,
+// - strefa admin_level 10 ponizej 0,15 km2 albo waski pasek
+//   (pole < 0,25 km2 i krotszy bok bbox < 120 m) laczy sie,
+// - kuratorowane osiedla oraz dzielnice (9) i wsie/miasta (8)
+//   o polu co najmniej 0,08 km2 nigdy nie znikaja.
+// Sasiad docelowy: nazwany, o najdluzszej wspolnej granicy;
+// przy remisie wiekszy. Nazwa polaczonej strefy to nazwa sasiada,
+// kilometry GPS licza sie po nowej geometrii, bo to ta sama
+// geometria, ktora widac na mapie. Laczenie przez unie, wiec bez
+// dziur i nakladek; iterujemy, az nic sie nie zmienia.
+
+const MERGE_DEFAULTS = {
+  partMaxKm2: 0.6,
+  partMaxShare: 0.2,
+  zoneMinKm2: 0.08,
+  level10MinKm2: 0.15,
+  narrowMaxKm2: 0.25,
+  narrowWidthKm: 0.12,
+};
+
+function partAreaKm2(poly) {
+  return Math.abs(ringAreaDeg(poly[0])) * KM_PER_DEG * KM_PER_DEG -
+    poly.slice(1).reduce((s, r) => s + Math.abs(ringAreaDeg(r)) * KM_PER_DEG * KM_PER_DEG, 0);
+}
+function partBbox(poly) {
+  let minX = Infinity, minY = Infinity, maxX = -Infinity, maxY = -Infinity;
+  for (const pt of poly[0]) {
+    if (pt[0] < minX) minX = pt[0]; if (pt[0] > maxX) maxX = pt[0];
+    if (pt[1] < minY) minY = pt[1]; if (pt[1] > maxY) maxY = pt[1];
+  }
+  return [minX, minY, maxX, maxY];
+}
+// Wspolne granice: lista odcinkow wszystkich stref. Sasiedzi nie
+// zawsze dziela krawedz co do punktu (dluzszy odcinek sasiada
+// przeciety wierzcholkiem drugiej strony, skrzyzowanie T), wiec
+// dlugosc wspolnej granicy liczymy jako nakladanie odcinkow
+// wspolliniowych, a nie identyczne klucze krawedzi.
+function buildSegmentIndex(zones) {
+  const segs = [];
+  zones.forEach((z, zi) => {
+    if (!z || !z.geom || !z.geom.length) return;
+    for (const poly of z.geom) for (const ring of poly)
+      for (let i = 0; i < ring.length - 1; i++)
+        segs.push({ zi, a: ring[i], b: ring[i + 1] });
+  });
+  return segs;
+}
+// Dlugosc nakladania odcinka c-d na odcinek a-b, gdy sa
+// wspolliniowe (odleglosc prostopadla ponizej ok. 0,2 m).
+function collinearOverlap(a, b, c, d) {
+  const dx = b[0] - a[0], dy = b[1] - a[1];
+  const len = Math.hypot(dx, dy);
+  if (!len) return 0;
+  const ux = dx / len, uy = dy / len;
+  const perp = p => Math.abs((p[0] - a[0]) * uy - (p[1] - a[1]) * ux);
+  if (perp(c) > 2e-6 || perp(d) > 2e-6) return 0;
+  const proj = p => (p[0] - a[0]) * ux + (p[1] - a[1]) * uy;
+  const lo = Math.max(0, Math.min(proj(c), proj(d)));
+  const hi = Math.min(len, Math.max(proj(c), proj(d)));
+  return Math.max(0, hi - lo);
+}
+// Sasiedzi danego kawalka (lista pierscieni) z dlugoscia wspolnej
+// granicy, bez strefy macierzystej.
+function sharedBorderLengths(rings, segs, selfIdx) {
+  const byZone = new Map();
+  for (const ring of rings)
+    for (let i = 0; i < ring.length - 1; i++) {
+      const a = ring[i], b = ring[i + 1];
+      const minX = Math.min(a[0], b[0]) - 3e-6, maxX = Math.max(a[0], b[0]) + 3e-6;
+      const minY = Math.min(a[1], b[1]) - 3e-6, maxY = Math.max(a[1], b[1]) + 3e-6;
+      for (const s of segs) {
+        if (s.zi === selfIdx) continue;
+        if (Math.max(s.a[0], s.b[0]) < minX || Math.min(s.a[0], s.b[0]) > maxX ||
+            Math.max(s.a[1], s.b[1]) < minY || Math.min(s.a[1], s.b[1]) > maxY) continue;
+        const ov = collinearOverlap(a, b, s.a, s.b);
+        if (ov > 0) byZone.set(s.zi, (byZone.get(s.zi) || 0) + ov);
+      }
+    }
+  return byZone;
+}
+function pickNeighbor(zones, byZone) {
+  let best = -1, bestScore = null;
+  for (const [zi, len] of byZone) {
+    const z = zones[zi];
+    if (!z || !z.geom || !z.geom.length) continue;
+    const named = z.name && String(z.name).trim() ? 1 : 0;
+    const score = [named, len, geomAreaKm2(z.geom)];
+    if (!bestScore || score[0] > bestScore[0] ||
+        (score[0] === bestScore[0] && (score[1] > bestScore[1] ||
+         (score[1] === bestScore[1] && score[2] > bestScore[2])))) {
+      best = zi; bestScore = score;
+    }
+  }
+  return best;
+}
+
+// zones: [{name, adminLevel, curated, geom}] w przeskalowanych
+// stopniach. Zwraca {zones: zostajace (te same obiekty, geom
+// zaktualizowane), removed: [{name, into, areaKm2, reason}],
+// stats}. unionFn(a, b) to polygon-clipping union.
+function mergeSmallZones(zonesIn, opts, unionFn) {
+  const o = { ...MERGE_DEFAULTS, ...(opts || {}) };
+  const zones = zonesIn.map(z => ({ ...z, geom: z.geom ? z.geom.slice() : z.geom, mergedNames: [] }));
+  const removed = [];
+  const stats = { partsMerged: 0, zonesMerged: 0, unnamedMerged: 0, passes: 0, stuck: 0 };
+  const isNamed = z => !!(z.name && String(z.name).trim());
+
+  const zoneMergeReason = z => {
+    const area = geomAreaKm2(z.geom);
+    if (!isNamed(z)) return 'bez nazwy';
+    if (z.curated) return null;
+    if (area < o.zoneMinKm2) return 'skrawek ponizej ' + o.zoneMinKm2 + ' km2';
+    if (String(z.adminLevel) === '10') {
+      if (area < o.level10MinKm2) return 'male osiedle admin_level 10';
+      if (area < o.narrowMaxKm2 && z.geom.length === 1) {
+        const b = partBbox(z.geom[0]);
+        const w = Math.min(b[2] - b[0], b[3] - b[1]) * KM_PER_DEG;
+        if (w < o.narrowWidthKm) return 'waski pasek admin_level 10';
+      }
+    }
+    return null;
+  };
+
+  for (let pass = 0; pass < 12; pass++) {
+    stats.passes = pass + 1;
+    let changed = false;
+    // 1. Oderwane czesci stref.
+    for (let zi = 0; zi < zones.length; zi++) {
+      const z = zones[zi];
+      if (!z || !z.geom || z.geom.length < 2) continue;
+      const areas = z.geom.map(partAreaKm2);
+      const total = areas.reduce((s, a) => s + a, 0);
+      const maxIdx = areas.indexOf(Math.max(...areas));
+      for (let pi = z.geom.length - 1; pi >= 0; pi--) {
+        if (pi === maxIdx) continue;
+        const area = areas[pi];
+        if (area >= o.partMaxKm2 && total > 0 && area / total >= o.partMaxShare) continue;
+        const segs = buildSegmentIndex(zones);
+        const target = pickNeighbor(zones, sharedBorderLengths(z.geom[pi], segs, zi));
+        if (target < 0) { stats.stuck++; continue; }
+        try {
+          const u = unionFn(zones[target].geom, [z.geom[pi]]);
+          if (!u || !u.length) { stats.stuck++; continue; }
+          zones[target].geom = u;
+          z.geom.splice(pi, 1);
+          stats.partsMerged++; changed = true;
+          removed.push({ name: z.name || '(bez nazwy)', into: zones[target].name || '(bez nazwy)',
+            areaKm2: +area.toFixed(3), reason: 'oderwana czesc strefy' });
+        } catch (e) { stats.stuck++; }
+      }
+    }
+    // 2. Cale male albo nienazwane strefy, najmniejsze najpierw,
+    // zeby skrawek nie wchlanial wiekszego sasiada.
+    const order = zones.map((z, i) => [z && z.geom && z.geom.length ? geomAreaKm2(z.geom) : Infinity, i])
+      .sort((a, b) => a[0] - b[0]).map(x => x[1]);
+    for (const zi of order) {
+      const z = zones[zi];
+      if (!z || !z.geom || !z.geom.length) continue;
+      const alive = zones.filter(x => x && x.geom && x.geom.length).length;
+      if (alive <= 1) break;
+      const reason = zoneMergeReason(z);
+      if (!reason) continue;
+      const segs = buildSegmentIndex(zones);
+      const rings = z.geom.flatMap(poly => poly);
+      let target = pickNeighbor(zones, sharedBorderLengths(rings, segs, zi));
+      if (target < 0) {
+        // Wyspa bez wspolnej krawedzi: najblizsza nazwana strefa.
+        const c = partBbox(z.geom[0]);
+        const cx = (c[0] + c[2]) / 2, cy = (c[1] + c[3]) / 2;
+        let bd = Infinity;
+        zones.forEach((x, xi) => {
+          if (xi === zi || !x || !x.geom || !x.geom.length || !isNamed(x)) return;
+          const b = partBbox(x.geom[0]);
+          const d = Math.hypot((b[0] + b[2]) / 2 - cx, (b[1] + b[3]) / 2 - cy);
+          if (d < bd) { bd = d; target = xi; }
+        });
+      }
+      if (target < 0) { stats.stuck++; continue; }
+      const area = geomAreaKm2(z.geom);
+      try {
+        const u = unionFn(zones[target].geom, z.geom);
+        if (!u || !u.length) { stats.stuck++; continue; }
+        zones[target].geom = u;
+        if (isNamed(z)) zones[target].mergedNames.push(z.name);
+        removed.push({ name: z.name || '(bez nazwy)', into: zones[target].name || '(bez nazwy)',
+          areaKm2: +area.toFixed(3), reason });
+        if (!isNamed(z)) stats.unnamedMerged++;
+        stats.zonesMerged++; changed = true;
+        zones[zi] = null;
+      } catch (e) { stats.stuck++; }
+    }
+    if (!changed) break;
+  }
+  return { zones: zones.filter(Boolean), removed, stats };
+}
+
+// Punkt podpisu czesci strefy: srodek ciezkosci, a gdy wypada poza
+// poligonem albo tuz przy granicy, punkt siatki najdalej od granicy
+// (przybliżony biegun niedostepnosci). Wspolrzedne przeskalowane.
+function pointInRing(pt, ring) {
+  let inside = false;
+  for (let i = 0, j = ring.length - 1; i < ring.length; j = i++) {
+    const xi = ring[i][0], yi = ring[i][1], xj = ring[j][0], yj = ring[j][1];
+    if (((yi > pt[1]) !== (yj > pt[1])) && (pt[0] < (xj - xi) * (pt[1] - yi) / (yj - yi) + xi))
+      inside = !inside;
+  }
+  return inside;
+}
+function pointInPart(pt, poly) {
+  if (!pointInRing(pt, poly[0])) return false;
+  for (let i = 1; i < poly.length; i++) if (pointInRing(pt, poly[i])) return false;
+  return true;
+}
+function distToRing(pt, ring) {
+  let best = Infinity;
+  for (let i = 0; i < ring.length - 1; i++) {
+    const a = ring[i], b = ring[i + 1];
+    const dx = b[0] - a[0], dy = b[1] - a[1];
+    const len2 = dx * dx + dy * dy || 1e-18;
+    let t = ((pt[0] - a[0]) * dx + (pt[1] - a[1]) * dy) / len2;
+    t = Math.max(0, Math.min(1, t));
+    const d = Math.hypot(pt[0] - (a[0] + dx * t), pt[1] - (a[1] + dy * t));
+    if (d < best) best = d;
+  }
+  return best;
+}
+function labelPointForPart(poly) {
+  const ring = poly[0];
+  let cx = 0, cy = 0, a2 = 0;
+  for (let i = 0; i < ring.length - 1; i++) {
+    const cross = ring[i][0] * ring[i + 1][1] - ring[i + 1][0] * ring[i][1];
+    a2 += cross;
+    cx += (ring[i][0] + ring[i + 1][0]) * cross;
+    cy += (ring[i][1] + ring[i + 1][1]) * cross;
+  }
+  const centroid = Math.abs(a2) > 1e-18 ? [cx / (3 * a2), cy / (3 * a2)]
+    : [ring[0][0], ring[0][1]];
+  const clearance = pt => Math.min(...poly.map(r => distToRing(pt, r)));
+  if (pointInPart(centroid, poly) && clearance(centroid) > 0.0004) return centroid;
+  const b = partBbox(poly);
+  let best = null, bestD = -1;
+  const N = 20;
+  for (let ix = 0; ix <= N; ix++) for (let iy = 0; iy <= N; iy++) {
+    const pt = [b[0] + (b[2] - b[0]) * ix / N, b[1] + (b[3] - b[1]) * iy / N];
+    if (!pointInPart(pt, poly)) continue;
+    const d = clearance(pt);
+    if (d > bestD) { bestD = d; best = pt; }
+  }
+  return best || centroid;
+}
+// Informacje dla klienta do podpisow: pole calej strefy, punkt
+// podpisu najwiekszej czesci i punkty kazdej czesci, ktora zostala
+// jako osobny kawal (klient podpisuje kazdy kawal, zeby zaden nie
+// byl niepodpisany). Geom w przeskalowanych stopniach.
+function zoneLabelInfo(geom) {
+  const parts = geom.map(poly => ({
+    areaKm2: +partAreaKm2(poly).toFixed(3),
+    labelPoint: labelPointForPart(poly),
+  })).sort((a, b) => b.areaKm2 - a.areaKm2);
+  return {
+    areaKm2: +geomAreaKm2(geom).toFixed(3),
+    labelPoint: parts.length ? parts[0].labelPoint : [0, 0],
+    parts,
+  };
+}
+
 module.exports = {
   simplifySharedArcs,
   removeSmallParts,
+  mergeSmallZones,
+  zoneLabelInfo,
+  labelPointForPart,
+  partAreaKm2,
+  MERGE_DEFAULTS,
   sharedEdgeStats,
   geomAreaKm2,
   ringAreaDeg,

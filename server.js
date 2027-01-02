@@ -823,15 +823,26 @@ function buildZoneMosaic(features,lat,lng){
   try{kept[i].geom=clipUnion(kept[i].geom,piece);}catch(e){}
   kept[i].bbox=geomBbox(kept[i].geom);
  }
- // Male samotne skrawki (czesci strefy ponizej 0,05 km2 poza
- // najwieksza czescia) do sasiada o najdluzszej wspolnej granicy,
- // potem lekki przebieg lancuchow na gotowej mozaice: scina zeby na
- // styku wypelnienia Voronoia z granica strefy. Przy nieudanej
- // walidacji zostaje geometria sprzed przebiegu, z logiem.
+ // Regula na caly swiat (Dawid 2 stycznia 2027 r. 03:01: jedna
+ // wieksza strefa zamiast strefy i okolo 7 malych niepodpisanych
+ // obok, na calym swiecie): oderwane czesci, skrawki, strefy bez
+ // nazwy i male admin_level 10 ida do nazwanego sasiada o
+ // najdluzszej wspolnej granicy. Progi i uzasadnienie liczbami w
+ // zones-geometry.js (mergeSmallZones). Potem lekki przebieg
+ // lancuchow na gotowej mozaice: scina zeby na styku wypelnienia
+ // Voronoia z granica strefy. Przy nieudanej walidacji zostaje
+ // geometria sprzed przebiegu, z logiem.
  {
-  const scrap=zonesGeometry.removeSmallParts(kept.map(z=>z.geom),0.05,(a,b)=>polygonClipping.union(a,b));
-  kept.forEach((z,i)=>{z.geom=scrap.geoms[i];z.bbox=geomBbox(z.geom);});
-  if(process.env.ZONE_DEBUG)console.log('scraps removed',scrap.removed);
+  const mergedZones=zonesGeometry.mergeSmallZones(
+   kept.map(z=>({name:z.properties.name,adminLevel:z.properties.adminLevel,curated:!!z.properties.curated,geom:z.geom,ref:z})),
+   null,(a,b)=>polygonClipping.union(a,b));
+  kept.length=0;
+  for(const mz of mergedZones.zones){
+   mz.ref.geom=mz.geom;mz.ref.bbox=geomBbox(mz.geom);
+   if(mz.mergedNames&&mz.mergedNames.length)mz.ref.properties={...mz.ref.properties,mergedNames:mz.mergedNames};
+   kept.push(mz.ref);
+  }
+  if(process.env.ZONE_DEBUG)console.log('merge small zones',JSON.stringify(mergedZones.stats),JSON.stringify(mergedZones.removed));
   let finalDone=false;
   for(const tol of[0.00035,0.00022]){
    const res=zonesGeometry.simplifySharedArcs(kept.map(z=>z.geom),{tol,chamfer:0.00015});
@@ -877,13 +888,36 @@ function buildZoneMosaic(features,lat,lng){
   const ca=zoneGeomCentroid(a.geom),cb=zoneGeomCentroid(b.geom);
   return(((ca[0]-lng)*cosLat)**2+(ca[1]-lat)**2)-(((cb[0]-lng)*cosLat)**2+(cb[1]-lat)**2);
  });
- return kept.filter(z=>z.geom.length).map(zone=>({
-  type:'Feature',properties:zone.properties,
-  geometry:{
-   type:zone.geom.length>1?'MultiPolygon':'Polygon',
-   coordinates:zone.geom.length>1?zone.geom:zone.geom[0],
-  },
- }));
+ return kept.filter(z=>z.geom.length).map(zone=>{
+  // Kontrakt dla klienta do podpisow: kazda strefa ma nazwe, pole
+  // areaKm2 i punkt podpisu labelPoint wewnatrz najwiekszej czesci;
+  // strefa z wiekszym drugim kawalkiem ma dodatkowo parts z punktem
+  // podpisu kazdej czesci, zeby zaden kawal nie byl niepodpisany.
+  const info=zonesGeometry.zoneLabelInfo(zone.geom.map(poly=>poly.map(ring=>ring.map(scalePt))));
+  const lp=pt=>({lat:+pt[1].toFixed(6),lng:+(pt[0]/cosLat).toFixed(6)});
+  const properties={...zone.properties,areaKm2:info.areaKm2,labelPoint:lp(info.labelPoint)};
+  if(info.parts.length>1)properties.parts=info.parts.map(p=>({areaKm2:p.areaKm2,labelPoint:lp(p.labelPoint)}));
+  return{type:'Feature',properties,
+   geometry:{
+    type:zone.geom.length>1?'MultiPolygon':'Polygon',
+    coordinates:zone.geom.length>1?zone.geom:zone.geom[0],
+   }};
+ });
+}
+// Ten sam kontrakt podpisow dla stref spoza mozaiki (surowe granice
+// albo same kuratorowane, gdy Overpass niedostepny): areaKm2,
+// labelPoint i parts dla stref wieloczesciowych.
+function enrichZoneFeatures(features,lat){
+ const cosLat=Math.cos(lat*Math.PI/180);
+ for(const f of features||[]){
+  if(!f.geometry||f.properties.areaKm2!=null)continue;
+  const polys=f.geometry.type==='MultiPolygon'?f.geometry.coordinates:[f.geometry.coordinates];
+  const info=zonesGeometry.zoneLabelInfo(polys.map(poly=>poly.map(ring=>ring.map(pt=>[pt[0]*cosLat,pt[1]]))));
+  const lp=pt=>({lat:+pt[1].toFixed(6),lng:+(pt[0]/cosLat).toFixed(6)});
+  f.properties={...f.properties,areaKm2:info.areaKm2,labelPoint:lp(info.labelPoint)};
+  if(info.parts.length>1)f.properties.parts=info.parts.map(p=>({areaKm2:p.areaKm2,labelPoint:lp(p.labelPoint)}));
+ }
+ return features;
 }
 async function overpassQuery(q,timeoutMs){
  // Sekwencyjnie, jeden serwer naraz: rownolegle pobieranie z 3 serwerow
@@ -915,11 +949,12 @@ function dedupeBoundaryFeatures(features){const seen=new Set(),out=[];
 async function fetchBoundaries(lat,lng){
  // Cache per zaokrąglony środek (Kraków 50.06,19.94 != Warszawa 52.23,21.01),
  // tylko udane odpowiedzi; błąd Overpass nie jest cache'owany.
- // v10: granice od nowa pod wyglad, wspolne lancuchy krawedzi
- // upraszczane raz, bez snapa po cieciach, skrawki do sasiadow.
- // Stara kanciasta geometria v9 nie moze wrocic z cache bazy ani
- // pamieci, wiec klucz jest nowy.
- const key=`v10:${lat.toFixed(2)},${lng.toFixed(2)}`;
+ // v11: jak v10 (wspolne lancuchy krawedzi upraszczane raz, bez
+ // snapa po cieciach) plus regula laczenia malych niepodpisanych
+ // kawalkow na caly swiat i kontrakt podpisow areaKm2/labelPoint/
+ // parts. Stara geometria v10 z malymi niepodpisanymi kawalami nie
+ // moze wrocic z cache bazy ani pamieci, wiec klucz jest nowy.
+ const key=`v11:${lat.toFixed(2)},${lng.toFixed(2)}`;
  const hit=boundaryCache.get(key);
  if(hit&&Date.now()-hit.at<24*3600e3)return{...hit.data,features:dedupeBoundaryFeatures(hit.data.features),cached:true};
  const dbHit=await boundaryDbGet(key);
@@ -944,7 +979,7 @@ async function fetchBoundariesFresh(lat,lng,key){
  for(const q of attempts){try{result=await overpassQuery(q,timeoutMs);break;}catch(e){lastErr=e;}}
  if(!result){
   const only=mergeCuratedDistricts([],lat,lng);
-  if(only.length)return{type:'FeatureCollection',features:only,center:{lat,lng},count:only.length,totalFound:only.length,countsByAdminLevel:{'9':only.length},cached:false,source:'kuratorowane dzielnice (OSM niedostępne)'};
+  if(only.length)return{type:'FeatureCollection',features:enrichZoneFeatures(only,lat),center:{lat,lng},count:only.length,totalFound:only.length,countsByAdminLevel:{'9':only.length},cached:false,source:'kuratorowane dzielnice (OSM niedostępne)'};
   throw lastErr||new Error('overpass niedostępny');
  }
  const features=[],seen=new Set();
@@ -978,6 +1013,7 @@ async function fetchBoundariesFresh(lat,lng,key){
  let sliced=null;
  try{sliced=buildZoneMosaic(merged,lat,lng);}catch(e){console.error('zone mosaic',e.stack||e.message);}
  if(!sliced)sliced=merged;
+ enrichZoneFeatures(sliced,lat);
  const countsByAdminLevel={};sliced.forEach(f=>{countsByAdminLevel[f.properties.adminLevel]=(countsByAdminLevel[f.properties.adminLevel]||0)+1;});
  const out={type:'FeatureCollection',features:sliced,center:{lat,lng},count:sliced.length,totalFound:merged.length,countsByAdminLevel,cached:false,endpoint:result.endpoint,source:'OpenStreetMap Overpass, admin_level 9 (dzielnice) > 8 (wsie/miasta) > 10 (osiedla), mozaika 25 km bez dziur, granice upraszczane wspolnie dla sasiadow'};
  boundaryCacheSet(key,out);boundaryDbSet(key,out);
